@@ -1,0 +1,21 @@
+---
+description: Avinash's design-theme overrides (Airbnb + Cleartrip). Loaded last; wins over the frontend-design skill, the Vercel skills and DESIGN.md.
+alwaysApply: true
+---
+
+# Design theme overrides (final layer)
+
+Load order for design work: 1) Anthropic frontend-design skill, 2) Vercel web design and React best-practice skills, 3) `DESIGN.md`, 4) this file. This file is last and overrides the others where they conflict.
+
+## Theme
+
+- Look and feel is **Airbnb + Cleartrip**, modelled on https://globalairtravels.github.io/cabs-website/ (repo https://github.com/globalairtravels/cabs-website). Cleartrip: white sticky header, outlined pill Login, segmented bordered search bar, orange CTA, result cards. Airbnb: soft 16px cards, pill chips, large circular imagery.
+- Use the tokens in `DESIGN.md` exactly (orange `#F26B1F` CTA, navy `#0B3D91` state/focus, page `#F4F6F9`, cards `#FFFFFF`, border `#E2E8F0`, text `#1A1A1A` / `#4D4D4D`).
+- System font stack only. Radius: 8px default, 16px cards, 50px pills, 50% circles. Soft shadows only (`0 4px 16px rgba(0,0,0,0.06)` for cards).
+- One orange primary action per view. No second accent colour. No heavy gradients, no neon, no decorative web fonts, even if the frontend-design skill suggests a bolder style.
+- Reuse the CSS variables; never hardcode colours, radii or shadows.
+- Mobile first.
+
+## Admin
+
+Same tokens, denser: 0.85rem base text, 32 to 36px controls, tables over cards, 8px panel radius, sticky table headers. Desktop first, usable at 768px.
