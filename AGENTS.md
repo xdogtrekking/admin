@@ -15,7 +15,7 @@ Load these in this exact sequence. When two layers conflict, the later one wins.
 
 1. Anthropic `frontend-design` skill at `.cursor/skills/frontend-design/`.
 2. Vercel web design guidelines at `.cursor/skills/web-design-guidelines/` and React best practices at `.cursor/skills/react-best-practices/`.
-3. `DESIGN.md` at the repo root (Dembrandt format, seeded with the Airbnb + Cleartrip theme). Draft Dembrandt extraction output under `design/dembrandt/` is a reference only; root `DESIGN.md` remains the source of truth.
+3. `DESIGN.md` at the repo root (Dembrandt format, seeded with the Airbnb + Cleartrip theme). Draft Dembrandt extraction output under `design/dembrandt/` is a reference only; root `DESIGN.md` remains the source of truth. Dembrandt MCP is wired in `.mcp.json` (`npx -y dembrandt mcp`) for live refreshes; do not overwrite root `DESIGN.md` with raw MCP output.
 4. `.cursor/rules/design-theme.mdc`: Avinash's custom rules, loaded last as the final override.
 
 ## Visual theme: Airbnb + Cleartrip
