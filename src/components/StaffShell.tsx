@@ -1,0 +1,125 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { httpsCallable } from "firebase/functions";
+import { SiteHeader } from "@/components/SiteHeader";
+import { useAuth } from "@/components/AuthProvider";
+import { useStaffWatch } from "@/components/StaffSession";
+import { getFirebaseFunctions } from "@/lib/firebase";
+import { signOutUser } from "@/lib/phoneAuth";
+import { isStaffRole, SIGN_OUT_REASON_KEY } from "@/lib/staffAccess";
+import styles from "./StaffShell.module.css";
+
+type Access = "loading" | "ready" | "denied" | "error";
+
+export function StaffShell({
+  title,
+  back = false,
+  children,
+}: {
+  title: string;
+  back?: boolean;
+  children: ReactNode;
+}) {
+  const router = useRouter();
+  const { ready, user } = useAuth();
+  const { watchReady } = useStaffWatch();
+  const [access, setAccess] = useState<Access>("loading");
+  const [message, setMessage] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+
+  useEffect(() => {
+    if (!ready || user) return;
+    const reason = sessionStorage.getItem(SIGN_OUT_REASON_KEY);
+    router.replace(reason ? `/?signedOut=${encodeURIComponent(reason)}` : "/");
+  }, [ready, user, router]);
+
+  useEffect(() => {
+    if (!user) return;
+    const current = user;
+    let cancelled = false;
+    setAccess("loading");
+
+    async function confirmRole() {
+      try {
+        const sync = httpsCallable(getFirebaseFunctions(), "syncRoleClaim");
+        await sync();
+        const token = await current.getIdTokenResult(true);
+        if (cancelled) return;
+        if (!isStaffRole(token.claims.role)) {
+          setAccess("denied");
+          setMessage(
+            "This phone has the user role. ops, editor, and admin can open this portal. Admin is set on the customer record, then this phone signs in again.",
+          );
+          return;
+        }
+        setAccess("ready");
+      } catch {
+        if (cancelled) return;
+        setAccess("error");
+        setMessage("Could not confirm this phone's role.");
+      }
+    }
+
+    void confirmRole();
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  async function onSignOut() {
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      await signOutUser();
+      router.replace("/");
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : "Could not sign out.");
+      setSigningOut(false);
+    }
+  }
+
+  const waiting = !ready || !user || !watchReady || access === "loading";
+
+  return (
+    <div className={styles.page}>
+      <SiteHeader
+        homeHref={user ? "/dashboard/" : "/"}
+        phoneLabel={user?.phoneNumber}
+        onSignOut={
+          user
+            ? () => {
+                void onSignOut();
+              }
+            : undefined
+        }
+        signingOut={signingOut}
+      />
+      <main className={styles.main}>
+        <section className={styles.panel}>
+          {back ? (
+            <Link href="/dashboard/" className={styles.back}>
+              Modules
+            </Link>
+          ) : null}
+          <h1 className={styles.title}>{title}</h1>
+          {waiting ? <p className={styles.note}>Loading…</p> : null}
+          {!waiting && access === "ready" ? children : null}
+          {!waiting && access !== "ready" ? (
+            <p className={access === "error" ? styles.error : styles.note} role={access === "error" ? "alert" : "status"}>
+              {message}
+            </p>
+          ) : null}
+          {signOutError ? (
+            <p className={styles.error} role="alert">
+              {signOutError}
+            </p>
+          ) : null}
+        </section>
+      </main>
+    </div>
+  );
+}

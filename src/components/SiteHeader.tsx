@@ -4,16 +4,17 @@ import Link from "next/link";
 import styles from "./SiteHeader.module.css";
 
 type SiteHeaderProps = {
+  homeHref?: string;
   phoneLabel?: string | null;
   onSignOut?: () => void;
   signingOut?: boolean;
 };
 
-export function SiteHeader({ phoneLabel, onSignOut, signingOut }: SiteHeaderProps) {
+export function SiteHeader({ homeHref = "/", phoneLabel, onSignOut, signingOut }: SiteHeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand}>
+        <Link href={homeHref} className={styles.brand}>
           XDog
         </Link>
         {phoneLabel || onSignOut ? (

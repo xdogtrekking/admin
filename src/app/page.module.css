@@ -31,8 +31,13 @@
   }
 }
 
-.loading {
+.loading,
+.notice {
   text-align: center;
   color: var(--text-gray);
   font-size: var(--font-size-14);
+}
+
+.notice {
+  color: var(--text-dark);
 }

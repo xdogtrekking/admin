@@ -1,75 +1,38 @@
-.page {
-  min-height: 100vh;
+/* Admin density: list rows, 1px dividers, row hover --bg-main. Not storefront cards. */
+.modules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.modules a {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-12);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-dark);
+}
+
+.modules li:last-child a {
+  border-bottom: 0;
+}
+
+.modules a:hover {
   background: var(--bg-main);
 }
 
-.main {
-  flex: 1;
-  max-width: var(--content-max);
-  width: 100%;
-  margin-inline: auto;
-  padding: var(--space-16); /* Admin density page padding ~16px */
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12); /* Admin density gaps 8–12px */
-}
-
-@media (min-width: 744px) {
-  .main {
-    padding-inline: var(--space-24);
-  }
-}
-
-@media (min-width: 950px) {
-  .main {
-    padding-inline: var(--space-32);
-  }
-}
-
-/* Admin density (docs): panels use --radius-md, not --radius-card */
-.panel {
-  padding: var(--space-12);
-  background: var(--bg-card);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-}
-
-.title {
-  font-size: var(--font-size-16);
+.moduleName {
+  font-size: var(--font-size-14);
   font-weight: var(--font-weight-semibold);
-  color: var(--text-dark);
 }
 
-.note {
+.moduleDescription {
+  font-size: var(--font-size-12);
   color: var(--text-gray);
-  font-size: var(--font-size-14);
-}
-
-.todo {
-  padding: var(--space-12);
-  border-radius: var(--radius-md);
-  background: var(--color-focus-muted);
-  color: var(--text-dark);
-  border: 1px solid var(--border-color);
-  font-size: var(--font-size-14);
-}
-
-.todo code {
-  font-size: var(--font-size-12); /* Admin density table/meta ~0.8rem */
-}
-
-.loading,
-.error {
-  padding: var(--space-16);
-  text-align: center;
-  color: var(--text-gray);
-}
-
-.error {
-  color: var(--error-red);
 }

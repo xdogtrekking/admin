@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
-import { httpsCallable } from "firebase/functions";
-import { getFirebaseFirestore, getFirebaseFunctions } from "@/lib/firebase";
+import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
 import styles from "./CustomerRecords.module.css";
 
@@ -61,24 +60,10 @@ export function CustomerRecords() {
 
   useEffect(() => {
     if (!user) return;
-    const current = user;
     let cancelled = false;
 
     async function load() {
       try {
-        const sync = httpsCallable(getFirebaseFunctions(), "syncRoleClaim");
-        await sync();
-        const token = await current.getIdTokenResult(true);
-        const role = token.claims.role;
-        if (role !== "ops" && role !== "editor" && role !== "admin") {
-          if (!cancelled) {
-            setStatus("denied");
-            setMessage(
-              "This phone is signed in as a customer. ops, editor, and admin can open this portal. Admin is set on the customer record, then this phone signs in again.",
-            );
-          }
-          return;
-        }
         const snap = await getDocs(collection(getFirebaseFirestore(), "customers"));
         const rows = snap.docs.map((item) => {
           const data = item.data() as Record<string, unknown>;

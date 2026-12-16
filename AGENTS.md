@@ -44,7 +44,7 @@ npm run dev                  # http://localhost:3000
 npm run lint && npm run build
 ```
 
-Client Firebase config: `src/lib/firebase.ts` (admin web app values inlined; not env vars; not the website appId/measurementId). Phone OTP login matches the website +91 pattern. `/dashboard` lists walk-in customers and previews their ID files. That read is allowed only when the ID token has custom claim `role` of `ops`, `editor`, or `admin` (docs `firebase/firestore.rules`). Phone OTP alone stays `user`. `syncRoleClaim` copies `customers.role` onto the token at sign-in. Admin promotion is a manual edit of that field.
+Client Firebase config: `src/lib/firebase.ts` (admin web app values inlined; not env vars; not the website appId/measurementId). Phone OTP login matches the website +91 pattern. After login, `/dashboard` is the module landing (Customers, Orders, Reports, Today). `/customers` lists walk-in customers and previews their ID files. That read is allowed only when the ID token has custom claim `role` of `ops`, `editor`, or `admin` (docs `firebase/firestore.rules`). Phone OTP alone stays `user`. `syncRoleClaim` copies `customers.role` onto the token at sign-in. Admin promotion is a manual edit of that field. A live listener on the signed-in customer signs that phone out when `disabled` is `true`, or when that document disappears after it was seen. Disabling someone is a manual edit of `disabled`.
 
 ## Firebase (rules in docs)
 
