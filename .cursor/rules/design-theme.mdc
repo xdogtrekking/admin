@@ -5,16 +5,16 @@ alwaysApply: true
 
 # Design theme overrides (final layer)
 
-Load order for design work: 1) Anthropic frontend-design skill, 2) Vercel web design and React best-practice skills, 3) `DESIGN.md`, 4) this file. This file is last and overrides the others where they conflict.
+Load order for design work: 1) Anthropic frontend-design skill, 2) Vercel web design and React best-practice skills, 3) `DESIGN.md` (source of truth), 4) this file. This file is last and overrides the others where they conflict.
 
 ## Theme
 
-- Look and feel is **Airbnb-style**: pill search, rounded photo-first cards with soft shadows, pill chips/filters, generous whitespace. System font stack unless a brand font is picked.
-- Use the tokens in `DESIGN.md` exactly. Brand accent and focus colours are **TBD** until XDog's palette is chosen; neutrals (`#FFFFFF` cards, light grey page, dark/grey text, light borders) are fine for chrome. Do not invent a temporary orange, navy, or other stand-in accent.
-- Soft rounded radii (cards ~12–16px, pills for chips/search). Soft shadows only. One primary action per view once accent exists. No heavy gradients, no neon, no decorative web fonts, even if the frontend-design skill suggests a bolder style.
-- Reuse the CSS variables; never hardcode colours, radii or shadows.
-- Mobile first for storefront patterns.
+- Look and feel is **Airbnb-style**: pill search, rounded photo-first cards with soft shadows, pill chips/filters, generous storefront whitespace. System font stack unless a brand font is picked (never load Airbnb Cereal VF).
+- Use the tokens in `DESIGN.md` exactly — including provisional Airbnb accent `#FF385C` / hover `#DA1249`, neutrals `#FFFFFF` / `#F7F7F7` / `#222222` / `#6C6C6C`, radii (4/8/12/14/20/pill), card shadow, and motion `0.25s` + `cubic-bezier(0.2, 0, 0, 1)`.
+- Accent is **provisional** until XDog brand colours are chosen. Do not reintroduce `#F26B1F`, `#0B3D91`, Cleartrip, or Global Air Travels. No second accent, no heavy gradients, no neon.
+- Reuse CSS variables; never hardcode colours, radii, shadows or motion.
+- Website and admin share the same token values; only density differs here.
 
 ## Admin
 
-Same tokens, denser: ~0.85rem base text, 32 to 36px controls, tables over cards, ~8px panel radius, sticky table headers. Desktop first, usable at 768px.
+Same tokens, denser: ~0.85rem base text, 32–36px controls, tables over cards, 8px panel radius (`--radius-md`), sticky table headers. Desktop first, usable at 768px.

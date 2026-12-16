@@ -1,108 +1,121 @@
 # DESIGN.md: XDog Trekking admin
 
-Theme: **Airbnb-style**. Structure and patterns follow an Airbnb-like look (pill search, rounded photo-first cards with soft shadows, pill chips/filters, generous whitespace). XDog's own brand colours and accent are **not chosen yet** — brand/accent tokens below are TBD placeholders. Neutral greys and white are fine until then.
-
-Generate a fresh Dembrandt draft from Airbnb and trim it against this file (do not paste raw output over root `DESIGN.md`):
+Theme: **Airbnb-style**, with tokens seeded from a Dembrandt extraction of https://www.airbnb.com (dembrandt **v0.48.0**, 16 Dec 2026). Root `DESIGN.md` is the single source of truth. Raw drafts live under `design/dembrandt/` and must be trimmed before merge — never paste raw Dembrandt output over this file.
 
 ```bash
-npx dembrandt https://www.airbnb.com --design-md
+npx dembrandt https://www.airbnb.com --design-md --save-output
 ```
 
-Save trimmed drafts under `design/dembrandt/`. Root `DESIGN.md` remains the source of truth.
+**Provisional palette.** XDog's own brand colours are still undecided. Until then, the Airbnb-derived accent and neutrals below are the working palette, marked **provisional**. Replace accent values when XDog's brand is chosen; keep token names. Do not invent unrelated stand-in accents.
 
-Layer 3 in the design stack (after the Anthropic frontend-design skill and the Vercel web-design and React skills). Avinash's override rules in `.cursor/rules/design-theme.mdc` come last and win on conflict. Dembrandt output is a draft: trim anything not in this file.
+Layer 3 in the design stack (after the Anthropic frontend-design skill and the Vercel web-design and React skills). Avinash's override rules in `.cursor/rules/design-theme.mdc` come last and win on conflict.
 
-**Admin variant.** Same tokens as the website, applied as a denser internal tool: see "Admin density" at the bottom.
+**Admin variant.** Same tokens as the website (matching typography, spacing, radius, shadow and motion). Admin is denser: see "Admin density" at the bottom.
 
-## Colors
-
-Brand accent and focus colours are TBD. Keep the token names; fill in values when XDog's palette is chosen. Until then, use neutrals for surfaces and text.
+## Colors (provisional — from Airbnb extraction)
 
 | Token | Value | Use |
 |---|---|---|
-| `--color-accent` | **TBD** | primary CTA, highlights, selected state, hover accents |
-| `--color-accent-hover` | **TBD** | CTA hover |
-| `--color-focus` | **TBD** | active states, focus border, links |
-| `--color-focus-muted` | **TBD** | focus ring fill, light hover tint |
-| `--bg-main` | `#F7F7F7` | page/section background (body itself is white) |
+| `--color-accent` | `#FF385C` *(provisional)* | primary CTA, highlights, selected state (`--palette-bg-primary-core` / Rausch) |
+| `--color-accent-hover` | `#DA1249` *(provisional)* | CTA hover / pressed (`--palette-bg-tertiary-core`) |
+| `--color-accent-muted` | `#FFF5F6` *(provisional)* | selected chip/card tint (`--palette-rausch100`) |
+| `--color-focus` | `#222222` *(provisional)* | focus border / active chrome (`--palette-border-focus`) |
+| `--color-focus-muted` | `#F7F7F7` *(provisional)* | focus ring fill / light hover |
+| `--bg-main` | `#F7F7F7` | page/section background (`--palette-grey100`) |
 | `--bg-card` | `#FFFFFF` | cards, header, inputs, modals |
-| `--text-dark` | `#222222` | headings, values |
-| `--text-gray` | `#6A6A6A` | body, labels, nav |
-| `--text-muted` | `#B0B0B0` | placeholders |
-| `--border-color` | `#DDDDDD` | default 1px borders |
-| `--border-focus` | **TBD** (use `--color-focus` once set) | focused input border |
-| hover border | `#C0C0C0` | hover on cards, inputs, pills |
-| `--success-green` / light | `#008A05` / `#EAF6F0` | success (placeholder; refine with brand) |
-| `--error-red` / light | `#C13515` / `#FDF2F4` | errors (placeholder; refine with brand) |
-| selected card / chip fill | **TBD** (light tint of `--color-accent`) | selected cards and active filters |
-
-Do not hardcode a temporary brand accent (no stand-in orange, navy, or other chromatic CTA) until XDog's colours are decided. Components may use neutrals for chrome and reserve accent tokens for when values exist.
+| `--text-dark` | `#222222` | headings, values (`--palette-text-primary`) |
+| `--text-gray` | `#6C6C6C` | body, labels, secondary (`--palette-text-secondary` / grey700) |
+| `--text-muted` | `#C1C1C1` | placeholders / disabled chrome |
+| `--border-color` | `#DDDDDD` | default 1px borders (neutral chrome) |
+| `--border-focus` | `#222222` | focused input border |
+| hover border | `#C1C1C1` | hover on cards, inputs, pills |
+| `--success-green` / light | `#008A05` / `#EAF6F0` | success (not primary brand; refine later) |
+| `--error-red` / light | `#C13515` / `#FFF5F3` | errors / destructive (`--palette-red100` light) |
 
 ## Typography
 
-- Font: system stack only unless a brand font is picked: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`. Body line-height 1.5, antialiased.
-- Sizes (rem): generous scale for the storefront; most UI text 0.875 to 1.125. Page titles 1.25 to 1.75. Logo text ~1.25.
-- Weights: 400 (body), 500–600 (nav, chips, values), 700 (buttons, titles).
-- Labels above fields: small, medium weight, muted grey — not necessarily uppercase.
-- Input value: ~1rem, medium weight, `--text-dark`; placeholder 400, `--text-muted`.
+- **Font for XDog:** system stack unless a brand font is picked: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`. (Airbnb ships **Airbnb Cereal VF**; do not load that proprietary face — match sizes/weights only.)
+- Observed sizes (px → rem at 16px root): 11, 12, 13, 14, 16, 20, 21, 22, 28. Most UI 14–16px (0.875–1rem). Titles 20–28px (1.25–1.75rem).
+- Weights observed: 400, 500, 600, 700.
+- Body line-height ~1.25–1.43; antialiased.
+- Labels: 14px / 500, muted grey — not forced uppercase.
 - Primary button text: 700.
 
 ## Shape (border radius)
 
-Soft and rounded throughout: ~8px for inputs and compact controls, ~12–16px for cards and photo frames, full pills (~999px / 50px) for search shell, chips, filters, and Login-style controls.
+From extraction (plus full pill):
+
+| Token | Value | Use |
+|---|---|---|
+| `--radius-sm` | `4px` | small controls, badges |
+| `--radius-md` | `8px` | compact buttons, tabs |
+| `--radius-lg` | `12px` | menus, panels |
+| `--radius-xl` | `14px` | photo/card corners (common on listing imagery) |
+| `--radius-2xl` | `20px` | larger buttons / groups |
+| `--radius-pill` | `9999px` | search pill, chips, Login |
+| `--radius-circle` | `50%` | icon buttons, avatars |
+
+Admin panels prefer `--radius-md` (8px); storefront cards/photos prefer `--radius-xl` (14px).
 
 ## Elevation
 
-- Card: soft low-contrast shadow, e.g. `0 6px 16px rgba(0,0,0,0.08)` (tune after Dembrandt pass).
-- Small / hover: lighter lift, e.g. `0 2px 8px rgba(0,0,0,0.06)`.
-- Modal: deeper shadow over a dimmed backdrop.
-- Focus ring: soft ring using `--color-focus-muted` once set; until then a light grey ring is acceptable.
-- Prefer soft shadows over hard borders for photo-first cards; thin borders OK on inputs and table chrome.
+Observed shadows (normalized to `rgba`):
+
+- **Card / control:** `0 0 0 1px rgba(0,0,0,0.02), 0 2px 6px rgba(0,0,0,0.04), 0 4px 8px rgba(0,0,0,0.1)`
+- **Elevated / modal:** `0 0 0 1px rgba(0,0,0,0.02), 0 8px 24px rgba(0,0,0,0.1)`
+- Prefer soft shadow over heavy borders on photo-first cards; thin borders OK on inputs and table chrome.
 
 ## Layout and spacing
 
-- Generous whitespace on the storefront: large gaps between sections, comfortable card padding (~1.5rem+).
-- Content max-width roughly 1120–1280px, centred, with side padding.
-- Breakpoints: mobile first; ~744px / 950px / 1128px-style steps are fine (confirm after Dembrandt).
-- Touch targets: ~48px for primary CTAs on the storefront; denser in admin (see below).
+Observed spacing scale (trimmed to a usable step; prefer these): `2, 4, 6, 8, 10, 12, 16, 24, 32` px.
+
+- Storefront: generous whitespace; card padding ~16–24px; section gaps 24–32px+.
+- Content width: centre content; key Airbnb breakpoints to respect when matching layout — **744px**, **950px**, **1128px** (plus common 480 / 768). Ignore the long raw breakpoint dump.
+- Touch targets: ~48px primary CTA on storefront; denser in admin.
 
 ## Components
 
-- **Header:** white/light, sticky; logo left; text nav; pill Login / account control. Mobile: compact nav or drawer.
-- **Pill search:** prominent pill-shaped search / filter bar (Airbnb-style), soft border or light shadow, generous height; fields inside the pill rather than a sharp segmented box.
-- **Chips and filters:** pill-shaped, light border or soft fill; active state uses accent (when set) or a clear selected treatment.
-- **Buttons:** primary = accent fill (TBD) with high-contrast text; secondary = outlined or ghost. One primary action per view.
-- **Cards:** rounded, photo-first (large rounded image on top or full-bleed in the card), soft shadow, title and meta below; hover lifts slightly. Prefer rectangular rounded photos over circular crops.
-- **Imagery:** product / listing photos as rounded rectangles with consistent aspect ratio (WebP); icons are small SVGs.
-- **Modal / sheets:** rounded, soft shadow, clear dismiss; respect reduced motion.
-- **Forms:** soft borders, rounded inputs, clear focus using `--color-focus` when set.
+- **Header:** white, sticky; logo left; text nav; pill account / Login. Mobile: compact nav or drawer.
+- **Pill search:** prominent pill-shaped search/filter bar, soft border or card shadow, fields inside the pill.
+- **Chips and filters:** `--radius-pill`, light border or soft fill; active uses `--color-accent` / `--color-accent-muted`.
+- **Buttons:** primary = `--color-accent` fill, white 700 text, hover `--color-accent-hover`; secondary = outlined/ghost with `--border-color`. One primary action per view. Press: slight scale with motion tokens below.
+- **Cards:** photo-first, `--radius-xl` image/card, card shadow, title/meta below; hover elevates slightly. Rounded rectangles, not circular crops.
+- **Imagery:** consistent aspect-ratio rounded photos (WebP); small SVG icons.
+- **Modal / sheets:** elevated shadow, rounded (`--radius-lg`+), dimmed backdrop.
+- **Forms:** soft borders, rounded inputs (`--radius-md`), focus with `--border-focus`.
 
 ## Motion
 
-Short, ease-based transitions on hover and colour (~0.15–0.2s); light press scale on buttons; calm fades for content. Respect `prefers-reduced-motion`.
+From Airbnb extraction (use these exact values for website and admin parity):
+
+- **Durations:** `0.1s`, `0.15s`, `0.2s`, `0.25s` (most common), `0.3s`.
+- **Easing:** `cubic-bezier(0.2, 0, 0, 1)` (dominant); `ease` only if needed.
+- **Contexts:** links ~0.2s on color/box-shadow/transform; buttons ~0.25s on transform/box-shadow/background-color/border-color.
+- Respect `prefers-reduced-motion` (disable non-essential transforms and fades).
 
 ## Do
 
-- Use the token names above; never hardcode colours, radii or shadows in components.
-- Keep one primary CTA per view; use accent only for that role once chosen.
-- Keep cards light: soft shadow and rounded photos, no heavy gradients or neon.
-- Mobile first for the storefront; check ~360px width.
-- System font stack until a brand font is picked.
+- Use the token names above; never hardcode colours, radii, shadows or motion in components.
+- Keep website and admin on the **same** token values; only density (spacing/type/control size) differs in admin.
+- Keep one primary CTA per view.
+- Treat accent colours as **provisional** until XDog brand colours are chosen.
+- Mobile first for storefront; check ~360–375px width.
 
 ## Don't
 
-- Don't invent a temporary brand accent colour; leave accent tokens as TBD.
-- Don't introduce a second accent colour once the primary is chosen.
-- Don't use sharp-cornered product images or dense, heavily bordered segmented search rows.
-- Don't add decorative web fonts without updating this file.
+- Don't reintroduce Cleartrip / Global Air Travels references or accents `#F26B1F` / `#0B3D91`.
+- Don't invent a second brand accent on top of the provisional Airbnb palette.
+- Don't load Airbnb Cereal VF; use the system stack (or a future XDog brand font).
+- Don't overwrite this file with raw Dembrandt output.
+- Don't use sharp-cornered product images or dense segmented search rows.
 
-## Admin density (proposed adjustments)
+## Admin density
 
-The admin is an internal operator tool: same colour tokens, fonts and focus language, but denser:
+Same colour, type scale steps, radius, shadow and motion tokens as the website; denser layout:
 
-- Smaller type: base ~0.85rem; table cells ~0.8rem.
-- Tighter spacing: page padding ~1rem; gaps 0.5–0.75rem; control height 32–36px.
+- Base text ~0.85rem (≈13–14px); table cells ~0.8rem (≈12–13px).
+- Tighter spacing: page padding ~16px; gaps 8–12px; control height 32–36px.
 - Tables and lists preferred over image cards; sticky table headers; row hover `--bg-main`; 1px row dividers `--border-color`.
-- Use ~8px radius for panels; keep pills for status badges and filters.
-- Status colours reuse success/error tokens; accent (when set) stays for the primary action only.
-- Desktop first (operators work on laptops) but must remain usable at 768px.
+- Panels use `--radius-md` (8px); pills for status badges and filters.
+- Status colours reuse success/error; accent stays for the primary action only.
+- Desktop first, usable at 768px.
