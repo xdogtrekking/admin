@@ -11,9 +11,9 @@ Guidance for AI coding agents working in the XDog Trekking **admin** repo (`xdog
 
 ## Design: docs is strictly authoritative
 
-**Docs is strictly authoritative.** Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/8d07c576cac4b960d6172e7cf90b5599514e8e3d/design) (docs commit `8d07c576cac4b960d6172e7cf90b5599514e8e3d`):
+**Docs is strictly authoritative.** Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/bf4a0a5717d58bd5268445d96bb638b72b116327/design) (docs commit `bf4a0a5717d58bd5268445d96bb638b72b116327`):
 
-- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/8d07c576cac4b960d6172e7cf90b5599514e8e3d/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density (admin density is defined in docs, not here)
+- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/bf4a0a5717d58bd5268445d96bb638b72b116327/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density (admin density is defined in docs, not here)
 - `design/dembrandt/` — raw Dembrandt drafts (DTCG + raw JSON)
 
 This repo’s root `DESIGN.md`, `design/dembrandt/README.md`, and `.cursor/rules/design-theme.mdc` are **pointers only**. Apps **consume** docs tokens in CSS `:root` when styles exist (this repo has no `:root` yet).

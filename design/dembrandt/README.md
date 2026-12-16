@@ -1,6 +1,6 @@
 # Dembrandt drafts — pointer only
 
-**Docs is strictly authoritative.** Canonical Dembrandt files live in the private **xdogtrekking/docs** repo (commit `8d07c576cac4b960d6172e7cf90b5599514e8e3d`):
+**Docs is strictly authoritative.** Canonical Dembrandt files live in the private **xdogtrekking/docs** repo (commit `bf4a0a5717d58bd5268445d96bb638b72b116327`):
 
 | Canonical path in docs | Role |
 |---|---|
@@ -8,7 +8,7 @@
 | `design/dembrandt/airbnb.tokens.json` | DTCG tokens (incl. breakpoints) |
 | `design/dembrandt/airbnb.raw.json` | Full `--save-output` extraction |
 
-Canonical trimmed design: [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/8d07c576cac4b960d6172e7cf90b5599514e8e3d/design/DESIGN.md) (includes **Responsiveness** and Admin density).
+Canonical trimmed design: [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/bf4a0a5717d58bd5268445d96bb638b72b116327/design/DESIGN.md) (includes **Responsiveness** and Admin density).
 
 **Do not recreate** `airbnb.DESIGN.md`, `airbnb.tokens.json`, or `airbnb.raw.json` in this admin repo.
 
