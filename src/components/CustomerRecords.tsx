@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
 import styles from "./CustomerRecords.module.css";
@@ -17,9 +17,11 @@ type IdFile = { type: string; file: string };
 
 type Customer = {
   id: string;
+  docId: string;
   billingName: string;
   phone: string;
   address: string;
+  enabled: boolean;
   documents: IdFile[];
 };
 
@@ -57,6 +59,8 @@ export function CustomerRecords() {
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [message, setMessage] = useState("");
+  const [pendingId, setPendingId] = useState("");
+  const [rowError, setRowError] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -69,9 +73,11 @@ export function CustomerRecords() {
           const data = item.data() as Record<string, unknown>;
           return {
             id: text(data.id) || item.id,
+            docId: item.id,
             billingName: text(data.billingName),
             phone: text(data.phone),
             address: text(data.address),
+            enabled: data.enabled !== false,
             documents: asDocuments(data),
           };
         });
@@ -102,6 +108,21 @@ export function CustomerRecords() {
     };
   }, [user]);
 
+  async function setEnabled(customer: Customer, enabled: boolean) {
+    setPendingId(customer.docId);
+    setRowError("");
+    try {
+      await updateDoc(doc(getFirebaseFirestore(), "customers", customer.docId), { enabled });
+      setCustomers((rows) =>
+        rows.map((row) => (row.docId === customer.docId ? { ...row, enabled } : row)),
+      );
+    } catch {
+      setRowError(`Could not update ${customer.billingName || customer.id}.`);
+    } finally {
+      setPendingId("");
+    }
+  }
+
   if (status === "loading") return <p className={styles.note}>Loading customers…</p>;
   if (status === "denied" || status === "error") {
     return (
@@ -113,6 +134,7 @@ export function CustomerRecords() {
   if (customers.length === 0) return <p className={styles.note}>No customers yet.</p>;
 
   return (
+    <>
     <ul className={styles.list}>
       {customers.map((customer) => (
         <li key={customer.id} className={styles.card}>
@@ -130,7 +152,21 @@ export function CustomerRecords() {
               <dt>Delivery Address</dt>
               <dd className={styles.address}>{customer.address}</dd>
             </div>
+            <div>
+              <dt>Access</dt>
+              <dd>{customer.enabled ? "Enabled" : "Blacklisted"}</dd>
+            </div>
           </dl>
+          <button
+            type="button"
+            className={styles.blacklist}
+            disabled={pendingId === customer.docId}
+            onClick={() => {
+              void setEnabled(customer, !customer.enabled);
+            }}
+          >
+            {pendingId === customer.docId ? "Saving…" : customer.enabled ? "Blacklist" : "Enable"}
+          </button>
           <h3 className={styles.docsTitle}>Documents</h3>
           {customer.documents.length === 0 ? (
             <p className={styles.note}>No documents on this record.</p>
@@ -158,5 +194,11 @@ export function CustomerRecords() {
         </li>
       ))}
     </ul>
+    {rowError ? (
+      <p className={styles.error} role="alert">
+        {rowError}
+      </p>
+    ) : null}
+    </>
   );
 }

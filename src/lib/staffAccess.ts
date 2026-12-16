@@ -1,6 +1,6 @@
 export const SIGN_OUT_REASON_KEY = "xdog-admin-sign-out";
 
-export type SignOutReason = "disabled" | "removed";
+export type SignOutReason = "blacklisted" | "removed";
 
 export function isStaffRole(role: unknown): boolean {
   return role === "ops" || role === "editor" || role === "admin";
@@ -9,20 +9,21 @@ export function isStaffRole(role: unknown): boolean {
 /**
  * Live customer-doc watch. A missing document does not sign anyone out
  * until this session has already seen that customer's document.
- * `disabled: true` signs them out immediately.
+ * `enabled: false` blacklists them and signs them out immediately.
+ * A missing `enabled` field stays signed in.
  */
 export function sessionEndReason(
   hadCustomer: boolean,
   empty: boolean,
-  disabled: boolean,
+  blacklisted: boolean,
 ): SignOutReason | null {
-  if (!empty && disabled) return "disabled";
+  if (!empty && blacklisted) return "blacklisted";
   if (empty && hadCustomer) return "removed";
   return null;
 }
 
 export function signOutMessage(reason: string): string {
-  if (reason === "disabled") return "This account is disabled.";
+  if (reason === "blacklisted") return "This account is blacklisted.";
   if (reason === "removed") return "This account is no longer available.";
   return "";
 }

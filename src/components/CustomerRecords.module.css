@@ -96,6 +96,27 @@
   text-underline-offset: 0.15em;
 }
 
+/* Outlined pill — docs Components → Pill; Admin density control height 32–36px */
+.blacklist {
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.blacklist:hover {
+  background: var(--color-focus-muted);
+}
+
+.blacklist:disabled {
+  cursor: wait;
+}
+
 .note {
   color: var(--text-gray);
   font-size: var(--font-size-14);

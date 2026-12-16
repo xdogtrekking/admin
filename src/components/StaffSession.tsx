@@ -19,7 +19,7 @@ export function useStaffWatch(): StaffWatch {
 }
 
 /**
- * Listens to the signed-in customer's document. `disabled: true`, or the
+ * Listens to the signed-in customer's document. `enabled: false`, or the
  * document disappearing after it was seen, signs that phone out.
  */
 export function StaffSessionProvider({ children }: { children: ReactNode }) {
@@ -63,8 +63,8 @@ export function StaffSessionProvider({ children }: { children: ReactNode }) {
     const unsub = onSnapshot(
       customers,
       (snap) => {
-        const row = snap.docs[0]?.data() as { disabled?: unknown } | undefined;
-        const reason = sessionEndReason(hadCustomer.current, snap.empty, row?.disabled === true);
+        const row = snap.docs[0]?.data() as { enabled?: unknown } | undefined;
+        const reason = sessionEndReason(hadCustomer.current, snap.empty, row?.enabled === false);
         if (!snap.empty) hadCustomer.current = true;
         if (reason) {
           void endSession(reason);
