@@ -10,7 +10,7 @@ import styles from "./page.module.css";
 
 /**
  * Customers created by the walk-in form. Reads require the admin custom claim
- * `request.auth.token.admin == true` in docs `firebase/firestore.rules`.
+ * `request.auth.token.role` of ops, editor, or admin in docs `firebase/firestore.rules`.
  */
 
 export default function DashboardPage() {

@@ -44,7 +44,7 @@ npm run dev                  # http://localhost:3000
 npm run lint && npm run build
 ```
 
-Client Firebase config: `src/lib/firebase.ts` (admin web app values inlined; not env vars; not the website appId/measurementId). Phone OTP login matches the website +91 pattern. `/dashboard` lists walk-in customers and previews their ID files. That read is allowed only when the ID token has custom claim `request.auth.token.admin == true` (docs `firebase/firestore.rules`). Phone OTP alone must not be treated as admin. Set the claim with the Admin SDK, not from this app.
+Client Firebase config: `src/lib/firebase.ts` (admin web app values inlined; not env vars; not the website appId/measurementId). Phone OTP login matches the website +91 pattern. `/dashboard` lists walk-in customers and previews their ID files. That read is allowed only when the ID token has custom claim `role` of `ops`, `editor`, or `admin` (docs `firebase/firestore.rules`). Phone OTP alone stays `user`. `syncRoleClaim` copies `customers.role` onto the token at sign-in. Admin promotion is a manual edit of that field.
 
 ## Firebase (rules in docs)
 

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { collection, getDocs } from "firebase/firestore";
-import { getFirebaseFirestore } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
+import { getFirebaseFirestore, getFirebaseFunctions } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
 import styles from "./CustomerRecords.module.css";
 
@@ -65,12 +66,15 @@ export function CustomerRecords() {
 
     async function load() {
       try {
+        const sync = httpsCallable(getFirebaseFunctions(), "syncRoleClaim");
+        await sync();
         const token = await current.getIdTokenResult(true);
-        if (token.claims.admin !== true) {
+        const role = token.claims.role;
+        if (role !== "ops" && role !== "editor" && role !== "admin") {
           if (!cancelled) {
             setStatus("denied");
             setMessage(
-              "This phone is signed in, but it is not an admin. Customer documents stay hidden until this account has the admin claim.",
+              "This phone is signed in as a customer. ops, editor, and admin can open this portal. Admin is set on the customer record, then this phone signs in again.",
             );
           }
           return;
