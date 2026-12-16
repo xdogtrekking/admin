@@ -1,13 +1,13 @@
 ---
-description: Design theme pointer to xdogtrekking/docs → design/. Reference only; no local overrides. Loaded last in the design stack.
+description: Design theme pointer to xdogtrekking/docs → design/. Docs is strictly authoritative; reference only; no local overrides. Loaded last in the design stack.
 alwaysApply: true
 ---
 
 # Design theme (reference only)
 
-Load order: 1) Anthropic frontend-design skill, 2) Vercel web-design and React best-practice skills, 3) **DESIGN** = [`xdogtrekking/docs` → `design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/38dd028f3d4e39449da91cf0ec37ef96e2898765/design/DESIGN.md) (docs commit `38dd028f3d4e39449da91cf0ec37ef96e2898765`, includes **Responsiveness** and Admin density), 4) this file.
+**Docs is strictly authoritative.** Load order: 1) Anthropic frontend-design skill, 2) Vercel web-design and React best-practice skills, 3) **DESIGN** = [`xdogtrekking/docs` → `design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/8d07c576cac4b960d6172e7cf90b5599514e8e3d/design/DESIGN.md) (docs commit `8d07c576cac4b960d6172e7cf90b5599514e8e3d`, includes **Responsiveness** and Admin density), 4) this file.
 
-This file is **reference-only**. It does **not** author or override colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness, or component styling.
+This file is a **pointer only**. It does **not** author or override colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness, or component styling. Admin density is defined in docs, not here. This app may consume docs tokens in CSS `:root` when styles exist (none in this repo yet).
 
 **Hard rule.** This repo makes NO local design decisions. Every design decision lives only in `xdogtrekking/docs` → `design/`. This repo may only reference and consume those decisions. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally.
 

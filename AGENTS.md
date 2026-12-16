@@ -9,22 +9,22 @@ Guidance for AI coding agents working in the XDog Trekking **admin** repo (`xdog
 - Order statuses: confirmed, delivered, returned, cancelled, refunded.
 - Do not add other backends or databases. Check `docs/plan.md` "Agreed decisions" before proposing a stack change.
 
-## Design: single source of truth
+## Design: docs is strictly authoritative
 
-**Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/38dd028f3d4e39449da91cf0ec37ef96e2898765/design)** (docs commit `38dd028f3d4e39449da91cf0ec37ef96e2898765`):
+**Docs is strictly authoritative.** Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/8d07c576cac4b960d6172e7cf90b5599514e8e3d/design) (docs commit `8d07c576cac4b960d6172e7cf90b5599514e8e3d`):
 
-- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/38dd028f3d4e39449da91cf0ec37ef96e2898765/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density
+- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/8d07c576cac4b960d6172e7cf90b5599514e8e3d/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density (admin density is defined in docs, not here)
 - `design/dembrandt/` — raw Dembrandt drafts (DTCG + raw JSON)
 
-This repo’s root `DESIGN.md` and `design/dembrandt/README.md` are **pointers only**.
+This repo’s root `DESIGN.md`, `design/dembrandt/README.md`, and `.cursor/rules/design-theme.mdc` are **pointers only**. Apps **consume** docs tokens in CSS `:root` when styles exist (this repo has no `:root` yet).
 
 **Hard rule.** This repo makes NO local design decisions. Every design decision (colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness rules and component styling conventions) lives only in xdogtrekking/docs → design/. This repo may only reference and consume those decisions; it never authors or overrides them. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally.
 
-Any token or responsiveness change is made in **docs first**, then applied here (including CSS `:root` when present). **This repo must stay in sync with docs on every commit.** Do not paste raw Dembrandt output here; re-run Dembrandt from the docs repo.
+Any token or responsiveness change is made in **docs first**, then applied here. **This repo must stay in sync with docs on every commit.** Do not paste raw Dembrandt output here; re-run Dembrandt from the docs repo.
 
 ## Design system: load order
 
-Load these in this exact sequence. When two layers conflict, the later one wins.
+Load these in this exact sequence. When two layers conflict, the later one wins — but **docs remains strictly authoritative** for all design tokens and rules; later layers here are pointers/consumers only, never local design authors.
 
 1. Anthropic `frontend-design` skill at `.cursor/skills/frontend-design/`.
 2. Vercel web design guidelines at `.cursor/skills/web-design-guidelines/` and React best practices at `.cursor/skills/react-best-practices/`.
