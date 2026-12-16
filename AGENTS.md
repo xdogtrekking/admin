@@ -9,25 +9,31 @@ Guidance for AI coding agents working in the XDog Trekking **admin** repo (`xdog
 - Order statuses: confirmed, delivered, returned, cancelled, refunded.
 - Do not add other backends or databases. Check `docs/plan.md` "Agreed decisions" before proposing a stack change.
 
+## Design: single source of truth
+
+**Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/38dd028f3d4e39449da91cf0ec37ef96e2898765/design)** (docs commit `38dd028f3d4e39449da91cf0ec37ef96e2898765`):
+
+- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/38dd028f3d4e39449da91cf0ec37ef96e2898765/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density
+- `design/dembrandt/` — raw Dembrandt drafts (DTCG + raw JSON)
+
+This repo’s root `DESIGN.md` and `design/dembrandt/README.md` are **pointers only**.
+
+**Hard rule.** This repo makes NO local design decisions. Every design decision (colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness rules and component styling conventions) lives only in xdogtrekking/docs → design/. This repo may only reference and consume those decisions; it never authors or overrides them. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally.
+
+Any token or responsiveness change is made in **docs first**, then applied here (including CSS `:root` when present). **This repo must stay in sync with docs on every commit.** Do not paste raw Dembrandt output here; re-run Dembrandt from the docs repo.
+
 ## Design system: load order
 
 Load these in this exact sequence. When two layers conflict, the later one wins.
 
 1. Anthropic `frontend-design` skill at `.cursor/skills/frontend-design/`.
 2. Vercel web design guidelines at `.cursor/skills/web-design-guidelines/` and React best practices at `.cursor/skills/react-best-practices/`.
-3. `DESIGN.md` at the repo root — **single source of truth** for tokens, typography, spacing, radius, shadow and motion (Airbnb-style; provisional Airbnb palette until XDog brand colours are chosen). Raw Dembrandt drafts under `design/dembrandt/` are reference only; refresh with `npx dembrandt https://www.airbnb.com --design-md --save-output` and trim — never overwrite root `DESIGN.md` with raw output. Dembrandt MCP is wired in `.mcp.json` (`npx -y dembrandt mcp`).
-4. `.cursor/rules/design-theme.mdc`: Avinash's custom rules, loaded last as the final override.
+3. **DESIGN** = `xdogtrekking/docs` → `design/DESIGN.md` (not the local pointer file’s body).
+4. `.cursor/rules/design-theme.mdc` — reference-only pointer to docs; loaded last; **no local overrides**.
 
-## Visual theme: Airbnb
-
-The admin uses the **same** tokens as the website (see `DESIGN.md`), as a denser internal tool: pill search, rounded photo-first cards with soft shadows, pill chips/filters; admin tightens spacing and prefers tables over cards.
-
-- All colours, radii, shadows, type sizes, spacing and motion come from `DESIGN.md`. Define them once as CSS variables (`:root`) and reuse them; never hardcode values in components.
-- Accent colours in `DESIGN.md` are **provisional** (from Airbnb extraction). Replace when XDog's palette is chosen; do not invent other stand-in accents.
-- System font stack only unless a brand font is picked (do not load Airbnb Cereal VF).
-- Mobile first for storefront patterns. Admin is desktop first but must work at 768px.
+Dembrandt MCP remains in `.mcp.json` for editor use; write regenerations into **docs**, not this repo.
 
 ## Conventions
 
 - Do not hardcode prices, contact details or catalog data in pages; read them from config or Firestore.
-- Keep DESIGN.md and `.cursor/rules/design-theme.mdc` in sync when the theme changes; update `docs/plan.md` too. Website and admin should keep matching token values.
+- Do not invent design tokens or responsiveness rules in this repo; propose them for `docs` → `design/` instead.

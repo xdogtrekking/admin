@@ -1,20 +1,14 @@
 ---
-description: Avinash's design-theme overrides (Airbnb-style). Loaded last; wins over the frontend-design skill, the Vercel skills and DESIGN.md.
+description: Design theme pointer to xdogtrekking/docs → design/. Reference only; no local overrides. Loaded last in the design stack.
 alwaysApply: true
 ---
 
-# Design theme overrides (final layer)
+# Design theme (reference only)
 
-Load order for design work: 1) Anthropic frontend-design skill, 2) Vercel web design and React best-practice skills, 3) `DESIGN.md` (source of truth), 4) this file. This file is last and overrides the others where they conflict.
+Load order: 1) Anthropic frontend-design skill, 2) Vercel web-design and React best-practice skills, 3) **DESIGN** = [`xdogtrekking/docs` → `design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/38dd028f3d4e39449da91cf0ec37ef96e2898765/design/DESIGN.md) (docs commit `38dd028f3d4e39449da91cf0ec37ef96e2898765`, includes **Responsiveness** and Admin density), 4) this file.
 
-## Theme
+This file is **reference-only**. It does **not** author or override colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness, or component styling.
 
-- Look and feel is **Airbnb-style**: pill search, rounded photo-first cards with soft shadows, pill chips/filters, generous storefront whitespace. System font stack unless a brand font is picked (never load Airbnb Cereal VF).
-- Use the tokens in `DESIGN.md` exactly — including provisional Airbnb accent `#FF385C` / hover `#DA1249`, neutrals `#FFFFFF` / `#F7F7F7` / `#222222` / `#6C6C6C`, radii (4/8/12/14/20/pill), card shadow, and motion `0.25s` + `cubic-bezier(0.2, 0, 0, 1)`.
-- Accent is **provisional** until XDog brand colours are chosen. Do not reintroduce `#F26B1F`, `#0B3D91`, Cleartrip, or Global Air Travels. No second accent, no heavy gradients, no neon.
-- Reuse CSS variables; never hardcode colours, radii, shadows or motion.
-- Website and admin share the same token values; only density differs here.
+**Hard rule.** This repo makes NO local design decisions. Every design decision lives only in `xdogtrekking/docs` → `design/`. This repo may only reference and consume those decisions. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally.
 
-## Admin
-
-Same tokens, denser: ~0.85rem base text, 32–36px controls, tables over cards, 8px panel radius (`--radius-md`), sticky table headers. Desktop first, usable at 768px.
+Any token or responsiveness change is made in **docs first**, then applied here. Stay in sync with docs on every commit.

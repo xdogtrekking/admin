@@ -4,6 +4,12 @@ description: Guidance for distinctive, intentional visual design when building n
 license: Complete terms in LICENSE.txt
 ---
 
+## XDog design source (read first)
+
+**Canonical design:** private `xdogtrekking/docs` → [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/38dd028f3d4e39449da91cf0ec37ef96e2898765/design/DESIGN.md) (docs commit `38dd028f3d4e39449da91cf0ec37ef96e2898765`), including **Responsiveness**. Load order: this skill → Vercel skills → docs `design/DESIGN.md` → `.cursor/rules/design-theme.mdc` (pointer only) last.
+
+**Hard rule.** This repo makes NO local design decisions. Every design decision (colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness rules and component styling conventions) lives only in xdogtrekking/docs → design/. This repo may only reference and consume those decisions; it never authors or overrides them. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally. Any token or responsiveness change is made in docs first; stay in sync with docs on every commit.
+
 # Frontend Design
 
 Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.

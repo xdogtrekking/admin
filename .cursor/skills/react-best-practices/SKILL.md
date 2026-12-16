@@ -7,6 +7,12 @@ metadata:
   version: "1.0.0"
 ---
 
+## XDog design source (read first)
+
+**Canonical design:** private `xdogtrekking/docs` → [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/38dd028f3d4e39449da91cf0ec37ef96e2898765/design/DESIGN.md) (docs commit `38dd028f3d4e39449da91cf0ec37ef96e2898765`), including **Responsiveness**. Load order: Anthropic frontend-design → Vercel web-design guidelines + this skill → docs `design/DESIGN.md` → `.cursor/rules/design-theme.mdc` (pointer only) last.
+
+**Hard rule.** This repo makes NO local design decisions. Every design decision (colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness rules and component styling conventions) lives only in xdogtrekking/docs → design/. This repo may only reference and consume those decisions; it never authors or overrides them. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally. Any token or responsiveness change is made in docs first; stay in sync with docs on every commit.
+
 # Vercel React Best Practices
 
 Comprehensive performance optimization guide for React and Next.js applications, maintained by Vercel. Contains 70 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.

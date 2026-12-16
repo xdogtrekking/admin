@@ -1,19 +1,21 @@
-# Dembrandt drafts
+# Dembrandt drafts — pointer only
 
-Extraction layer drafts. Root `DESIGN.md` is the source of truth — trim and merge; do not overwrite it with raw output.
+Canonical Dembrandt files live in the private **xdogtrekking/docs** repo (commit `38dd028f3d4e39449da91cf0ec37ef96e2898765`):
 
-## Current draft (Airbnb)
+| Canonical path in docs | Role |
+|---|---|
+| `design/dembrandt/airbnb.DESIGN.md` | Raw `--design-md` draft |
+| `design/dembrandt/airbnb.tokens.json` | DTCG tokens (incl. breakpoints) |
+| `design/dembrandt/airbnb.raw.json` | Full `--save-output` extraction |
 
-Generated with dembrandt **v0.48.0**:
+Trimmed source of truth: [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/38dd028f3d4e39449da91cf0ec37ef96e2898765/design/DESIGN.md) (includes **Responsiveness** and Admin density).
+
+**Do not recreate** `airbnb.DESIGN.md`, `airbnb.tokens.json`, or `airbnb.raw.json` in this admin repo.
+
+**Regenerate Dembrandt only from the docs repo** (not here):
 
 ```bash
-npx dembrandt https://www.airbnb.com --design-md --save-output --no-sandbox --no-headed-fallback --slow
+npx dembrandt https://www.airbnb.com --design-md --save-output --dtcg
 ```
 
-| File | Role |
-|---|---|
-| `airbnb.DESIGN.md` | Raw `--design-md` output (used as-is as the draft) |
-| `airbnb.tokens.json` | Raw `--save-output` JSON tokens (used as-is as the draft) |
-| `2026-12-16T03-37-34-229Z_v0.48.0.json` | Same JSON under Dembrandt's timestamped filename (provenance) |
-
-Refresh by re-running the command above, then merge useful token/motion/radius changes into root `DESIGN.md`.
+Then trim into `docs` → `design/DESIGN.md`. Never paste raw Dembrandt output over the canonical `DESIGN.md`.
