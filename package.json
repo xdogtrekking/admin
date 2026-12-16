@@ -2,16 +2,13 @@
   "name": "xdogtrekking-admin",
   "version": "0.1.0",
   "private": true,
-  "description": "XDog Trekking admin — Firebase rules source of truth and admin app for project xdogtrekking-799a1",
+  "description": "XDog Trekking admin app for project xdogtrekking-799a1 (Firebase rules live in xdogtrekking/docs → firebase/)",
   "type": "module",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit",
-    "firebase:validate": "node firebase/validate.mjs",
-    "firebase:deploy:rules": "firebase deploy --config firebase/firebase.json --project xdogtrekking-799a1 --only firestore:rules,firestore:indexes,storage",
-    "firebase:emulators": "firebase emulators:start --config firebase/firebase.json --project xdogtrekking-799a1 --only firestore,storage"
+    "lint": "tsc --noEmit"
   },
   "dependencies": {
     "firebase": "^11.10.0",
@@ -23,7 +20,6 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "firebase-tools": "^14.0.0",
     "typescript": "^5"
   }
 }

@@ -1,12 +1,12 @@
 # XDog Trekking — admin
 
-Private admin app and **Firebase as code** for project `xdogtrekking-799a1`.
+Private admin app for project `xdogtrekking-799a1`.
 
 - App: Next.js App Router + TypeScript, static export (GitHub Pages / `admin.xdogtrekking.com`).
-- Rules: [`firebase/`](./firebase/) is the sole source of truth; the website only references it. See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md).
+- **Firebase rules** live in private **`xdogtrekking/docs` → `firebase/`** — this repo does not store them. See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md).
 - Design: consume docs tokens only — `xdogtrekking/docs` → `design/DESIGN.md` @ [`e73f684`](https://github.com/xdogtrekking/docs/commit/e73f6842ddbabbcb489a9e2ae4ec466830de1840). See root `DESIGN.md` pointer.
 
-**Do not deploy** Firebase rules or this app unless Avinash explicitly enables it.
+**Do not deploy** Firebase rules unless Avinash enables the gated workflow vars/secrets.
 
 ## Local
 
@@ -26,17 +26,17 @@ npm run lint    # tsc --noEmit
 npm run build   # static export → out/
 ```
 
-Optional project-Pages base path (not needed for the custom domain):
+Optional project-Pages base path:
 
 ```bash
 GITHUB_PAGES=true npm run build
 ```
 
-`public/CNAME` is set to `admin.xdogtrekking.com` for custom-domain Pages.
+`public/CNAME` is `admin.xdogtrekking.com` (also ensured in the Pages workflow).
 
-## Env vars
+## Env vars (local `.env.local` / CI secrets or vars)
 
-| Variable | Required |
+| Name | Required |
 |---|---|
 | `NEXT_PUBLIC_FIREBASE_API_KEY` | yes |
 | `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | yes |
@@ -46,9 +46,14 @@ GITHUB_PAGES=true npm run build
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | yes |
 | `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | optional |
 
-## Firebase rules scripts
+## CI secrets (admin repo)
 
-```bash
-npm run firebase:validate
-# Deploy stays gated — see FIREBASE_SETUP.md and .github/workflows/firebase-rules.yml
-```
+| Secret / var | Purpose |
+|---|---|
+| `DOCS_READ_TOKEN` | Read-only access to private `xdogtrekking/docs` for rules validate/deploy workflow |
+| `NEXT_PUBLIC_FIREBASE_*` | Injected into the Pages build (secrets preferred; vars also accepted) |
+| `FIREBASE_SERVICE_ACCOUNT` | Optional; rules deploy SA JSON (deploy stays off until enabled) |
+| `FIREBASE_RULES_DEPLOY_ENABLED` | Repo **variable**; must be `true` to run the rules deploy job |
+
+Rules validate: `.github/workflows/firebase-rules.yml` (skips cleanly if `DOCS_READ_TOKEN` is missing).  
+Pages: `.github/workflows/deploy-pages.yml`.

@@ -12,7 +12,7 @@ import styles from "./page.module.css";
  *
  * TODO: Real admin access must be gated by a custom claim
  * `request.auth.token.admin == true`, matching the commented placeholder in
- * `firebase/firestore.rules`. Do not enable that claim or change the rules
+ * docs `firebase/firestore.rules`. Do not enable that claim or change the rules
  * from this scaffold — phone sign-in alone is not admin authorization.
  */
 
@@ -67,7 +67,7 @@ export default function DashboardPage() {
           </p>
           <p className={styles.todo} role="note">
             <strong>TODO:</strong> Gate real admin access with custom claim{" "}
-            <code>request.auth.token.admin == true</code> (see commented placeholder in{" "}
+            <code>request.auth.token.admin == true</code> (see commented placeholder in docs{" "}
             <code>firebase/firestore.rules</code>). Phone OTP alone must not unlock staff data.
             Do not enable the claim or change rules in this scaffold.
           </p>

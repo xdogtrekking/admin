@@ -5,7 +5,7 @@ import { getAuth, type Auth } from "firebase/auth";
  * Client-only Firebase singleton. Every field comes from NEXT_PUBLIC_FIREBASE_*
  * env vars — nothing is hardcoded or copied from the website repo.
  *
- * Firestore / Storage rules live in this repo under firebase/ (source of truth).
+ * Firestore / Storage rules live in xdogtrekking/docs → firebase/ (source of truth).
  */
 
 const requiredKeys = [

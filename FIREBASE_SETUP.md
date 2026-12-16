@@ -1,12 +1,15 @@
 # Firebase setup (project `xdogtrekking-799a1`)
 
-This private **admin** repo is the **single source of truth** for Firebase as code (Firestore rules, indexes, Storage rules) for project **`xdogtrekking-799a1`**. The public website repo only **references** these files; it must not maintain a parallel copy as the live source.
+**Rules source of truth:** private **`xdogtrekking/docs`** → top-level [`firebase/`](https://github.com/xdogtrekking/docs/tree/main/firebase) (Firestore rules, indexes, Storage rules, `firebase.json`, `.firebaserc`, validate script).
 
-**Policy**
+This **admin** repo does **not** store rules. It only:
 
-- Rules live **only** in `firebase/` in this repo.
-- The Firebase **console is never the source of truth** — do not edit rules in the console and leave them there; change `firebase/` here and deploy from here.
-- **Do not deploy** until the one-time console steps below are done and deploy gating is intentionally enabled.
+- Runs CI that checks out `docs` read-only (`DOCS_READ_TOKEN`) and validates / optionally deploys from that checkout.
+- Consumes public Firebase **client** config via `NEXT_PUBLIC_FIREBASE_*` env vars (see `.env.example`).
+
+The Firebase **console is never the source of truth**. Website and admin reference docs; do not maintain parallel rule copies.
+
+**Do not deploy rules** until console setup is done and deploy gating is intentionally enabled (`FIREBASE_RULES_DEPLOY_ENABLED` + `FIREBASE_SERVICE_ACCOUNT`).
 
 ---
 
@@ -22,104 +25,78 @@ In [Firebase console](https://console.firebase.google.com/) → project **`xdogt
    - `xdogtrekking.com`
    - `admin.xdogtrekking.com`
    - `localhost`
-3. Add **phone test numbers** (Authentication → Sign-in method → Phone → Phone numbers for testing) for local/dev OTP without SMS cost.
-4. Note **reCAPTCHA** / Phone Auth app verification: for web, Firebase uses reCAPTCHA (invisible or checkbox). Keep authorized domains accurate or OTP will fail in production.
-5. **App Check** (optional later): when you turn it on, register the web apps and enforce for Auth/Firestore/Storage only after clients send tokens — do not enforce before the website/admin send App Check tokens.
+3. Add **phone test numbers** for local/dev OTP without SMS cost.
+4. Keep **reCAPTCHA** / authorized domains accurate or OTP will fail in production.
+5. **App Check** (optional later): enforce only after clients send App Check tokens.
 
 ### Firestore
 
 1. Create **Cloud Firestore** in **production mode** (deny-all until rules deploy).
-2. **Region recommendation:** `asia-south1` (Mumbai). **Region is permanent** for the database — choose carefully.
-3. Do not paste rules in the console as the long-term source; deploy from this repo when ready.
+2. **Region recommendation:** `asia-south1` (Mumbai). **Region is permanent**.
+3. Deploy rules from **docs** `firebase/` via this repo’s gated workflow (or locally against a docs checkout) — not by pasting into the console as the long-term source.
 
 ### Storage
 
-1. **Enable Cloud Storage** for the project (same multi-region / region choice as offered in the console wizard; follow Firebase defaults if unsure).
-2. Default rules in the console will be replaced by `firebase/storage.rules` on deploy — do not treat the console editor as canonical.
+1. **Enable Cloud Storage**.
+2. Console default rules are replaced when docs `firebase/storage.rules` are deployed.
 
 ### Billing (real SMS)
 
-- Phone Auth with real numbers requires the **Blaze** (pay-as-you-go) plan. Test numbers work without sending SMS; production OTP needs Blaze.
+- Real phone OTP needs the **Blaze** plan. Test numbers work without SMS.
 
 ---
 
-## 2. Deploy service account (least privilege)
-
-Create a Google Cloud service account used **only** to deploy rules/indexes (not for app runtime):
-
-1. Google Cloud Console → IAM & Admin → Service Accounts → project linked to `xdogtrekking-799a1`.
-2. Create e.g. `firebase-rules-deploy@…`.
-3. Grant the **minimum** roles needed to deploy Firestore rules/indexes and Storage rules, for example:
-   - Firebase Rules Admin (or equivalent Firebase/Firestore/Storage rules deploy roles your org uses)
-   - Avoid Owner / Editor.
-4. Create a JSON key for that account. Store it only as a GitHub Actions secret — never commit it.
-
-### GitHub secret and variable (this repo)
+## 2. GitHub secrets and variables (admin repo)
 
 | Name | Type | Purpose |
 |---|---|---|
-| `FIREBASE_SERVICE_ACCOUNT` | **Secret** (JSON key contents) | CI auth for deploy |
-| `FIREBASE_RULES_DEPLOY_ENABLED` | **Repository variable** | Must be exactly `true` to allow the deploy job |
+| `DOCS_READ_TOKEN` | **Secret** | PAT (or fine-grained token) with read access to private `xdogtrekking/docs`. Required for CI to checkout `docs` → `firebase/`. If missing, the rules workflow **skips** validate/deploy cleanly (does not fail). |
+| `FIREBASE_SERVICE_ACCOUNT` | **Secret** | Least-privilege deploy SA JSON. Checked inside steps only (never in job-level `if:`). |
+| `FIREBASE_RULES_DEPLOY_ENABLED` | **Repository variable** | Must be exactly `true` to allow the deploy job. Leave unset/`false` to keep deploy off. |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Secret or variable | Pages build / runtime client config |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Secret or variable | |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Secret or variable | |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Secret or variable | |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Secret or variable | |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | Secret or variable | |
+| `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | Secret or variable (optional) | |
 
-**Deploy stays OFF** until both are set: secret present **and** `FIREBASE_RULES_DEPLOY_ENABLED == 'true'`. Otherwise CI only runs credential-free validation.
+**Deploy stays OFF** until `FIREBASE_RULES_DEPLOY_ENABLED == 'true'` **and** `FIREBASE_SERVICE_ACCOUNT` is present (and `DOCS_READ_TOKEN` for the docs checkout).
 
-To keep deploy off: leave the variable unset, set it to `false`, or omit the secret.
+### Deploy service account (least privilege)
 
----
-
-## 3. Local validate and deploy
-
-From the repo root:
-
-```bash
-npm install
-npm run firebase:validate          # credential-free; no project access
-```
-
-When you are ready to push rules live (after console setup):
-
-```bash
-# Authenticate as a principal that can deploy rules (gcloud / firebase login
-# or GOOGLE_APPLICATION_CREDENTIALS pointing at the deploy SA JSON).
-export GOOGLE_APPLICATION_CREDENTIALS=/path/to/firebase-rules-deploy.json
-npm run firebase:deploy:rules
-```
-
-That runs:
-
-`firebase deploy --config firebase/firebase.json --project xdogtrekking-799a1 --only firestore:rules,firestore:indexes,storage`
-
-Optional emulators (local only; needs Java for the Firestore emulator):
-
-```bash
-npm run firebase:emulators
-```
+1. GCP IAM → create e.g. `firebase-rules-deploy@…` on the project linked to `xdogtrekking-799a1`.
+2. Grant minimum roles to deploy Firestore rules/indexes and Storage rules (not Owner/Editor).
+3. JSON key → admin repo secret `FIREBASE_SERVICE_ACCOUNT` only — never commit it.
 
 ---
 
-## 4. CI workflow
+## 3. Local work against docs
 
-`.github/workflows/firebase-rules.yml`:
+Clone or sparse-checkout **docs**, then validate/deploy from **that** tree:
 
-- Triggers on `push` to `main` when `firebase/**` (or the workflow file) changes, and on `workflow_dispatch`.
-- **Always** runs `npm run firebase:validate` (no credentials, no live deploy).
-- **Deploy job** runs only if `secrets.FIREBASE_SERVICE_ACCOUNT != ''` **and** `vars.FIREBASE_RULES_DEPLOY_ENABLED == 'true'`.
+```bash
+# example: sibling checkout
+git clone git@github.com:xdogtrekking/docs.git ../docs
+node ../docs/firebase/validate.mjs
 
-Scaffold commits must not deploy: leave the enable variable unset/`false`.
+# deploy only when intentionally enabling (needs SA credentials)
+cd ../docs/firebase
+npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage --project xdogtrekking-799a1
+```
+
+Admin `package.json` no longer ships `firebase:*` scripts or a local `firebase/` folder.
 
 ---
 
-## 5. Layout
+## 4. CI workflows (admin)
 
-| Path | Role |
-|---|---|
-| `firebase/firestore.rules` | Firestore security rules |
-| `firebase/storage.rules` | Storage security rules |
-| `firebase/firestore.indexes.json` | Composite indexes (empty until needed) |
-| `firebase/firebase.json` | Firebase CLI config |
-| `firebase/.firebaserc` | Default project `xdogtrekking-799a1` |
-| `firebase/validate.mjs` | Credential-free structural checks |
-| `package.json` | `firebase-tools` scripts |
-| `.github/workflows/firebase-rules.yml` | Validate always; deploy gated |
+### `.github/workflows/firebase-rules.yml`
 
-Website and other apps: **reference this repo**; do not fork rules as a second source of truth.
+- Checks out `xdogtrekking/docs` (`path: docs`, sparse `firebase`) with `secrets.DOCS_READ_TOKEN`.
+- Runs `node docs/firebase/validate.mjs` when the token is present; **skips** with a notice if the token is missing.
+- Deploy job runs only if `vars.FIREBASE_RULES_DEPLOY_ENABLED == 'true'`; inside the job, skips if `FIREBASE_SERVICE_ACCOUNT` (or `DOCS_READ_TOKEN`) is empty. **No `secrets.*` in job-level `if:`** (that caused prior instant workflow failures).
+
+### `.github/workflows/deploy-pages.yml`
+
+- Builds the Next static export with `NEXT_PUBLIC_FIREBASE_*` from secrets/vars, uploads `out/` (includes `CNAME` → `admin.xdogtrekking.com`), deploys with `actions/deploy-pages`.

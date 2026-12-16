@@ -44,11 +44,11 @@ npm run dev                  # http://localhost:3000
 npm run lint && npm run build
 ```
 
-Client Firebase config: `src/lib/firebase.ts` (env-only). Phone OTP login matches the website +91 pattern. `/dashboard` is a placeholder behind Auth; real admin access must later use custom claim `request.auth.token.admin` (see TODO on the dashboard and the commented placeholder in `firebase/firestore.rules`) — do not enable the claim or change rules from app scaffolding. Do not deploy the app or Firebase rules unless explicitly asked.
+Client Firebase config: `src/lib/firebase.ts` (env-only). Phone OTP login matches the website +91 pattern. `/dashboard` is a placeholder behind Auth; real admin access must later use custom claim `request.auth.token.admin` (commented placeholder lives in **docs** `firebase/firestore.rules`) — do not enable the claim or change rules from app scaffolding. Do not deploy Firebase rules unless explicitly asked.
 
-## Firebase (rules source of truth)
+## Firebase (rules in docs)
 
-This private admin repo owns Firebase as code for project **`xdogtrekking-799a1`**. Canonical files live under [`firebase/`](./firebase/) (`firestore.rules`, `storage.rules`, indexes, `firebase.json`, `.firebaserc`). The public website only **references** them; the Firebase **console is never the source of truth**. See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md). Deploy from CI only when secret `FIREBASE_SERVICE_ACCOUNT` is set **and** repo variable `FIREBASE_RULES_DEPLOY_ENABLED` is `'true'`; otherwise validate only — do not deploy from agents or one-off console edits.
+Canonical Firebase as code for **`xdogtrekking-799a1`** lives in private **`xdogtrekking/docs` → `firebase/`**. This admin repo does **not** store rules. CI checks out docs with `DOCS_READ_TOKEN` and validates from that tree; deploy only when `FIREBASE_RULES_DEPLOY_ENABLED == 'true'` and `FIREBASE_SERVICE_ACCOUNT` is set (secrets never in job-level `if:`). See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md). Console is never the source of truth.
 
 ## Conventions
 
