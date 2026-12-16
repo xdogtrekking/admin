@@ -6,7 +6,7 @@ license: Complete terms in LICENSE.txt
 
 ## XDog design source (read first)
 
-**Docs is strictly authoritative.** Private `xdogtrekking/docs` → [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/8d07c576cac4b960d6172e7cf90b5599514e8e3d/design/DESIGN.md) (docs commit `8d07c576cac4b960d6172e7cf90b5599514e8e3d`), including **Responsiveness** and Admin density. This repo holds pointers and consumes docs tokens in `:root` when CSS exists (none here yet). Load order: this skill → Vercel skills → docs `design/DESIGN.md` → `.cursor/rules/design-theme.mdc` (pointer only) last.
+**Docs is strictly authoritative.** Private `xdogtrekking/docs` → [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/bf4a0a5717d58bd5268445d96bb638b72b116327/design/DESIGN.md) (docs commit `bf4a0a5717d58bd5268445d96bb638b72b116327`), including **Responsiveness** and Admin density. This repo holds pointers and consumes docs tokens in `:root` when CSS exists (none here yet). Load order: this skill → Vercel skills → docs `design/DESIGN.md` → `.cursor/rules/design-theme.mdc` (pointer only) last.
 
 **Hard rule.** This repo makes NO local design decisions. Every design decision (colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness rules and component styling conventions) lives only in xdogtrekking/docs → design/. This repo may only reference and consume those decisions; it never authors or overrides them. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally. Any token or responsiveness change is made in docs first; stay in sync with docs on every commit.
 

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # Design theme (reference only)
 
-**Docs is strictly authoritative.** Load order: 1) Anthropic frontend-design skill, 2) Vercel web-design and React best-practice skills, 3) **DESIGN** = [`xdogtrekking/docs` → `design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/8d07c576cac4b960d6172e7cf90b5599514e8e3d/design/DESIGN.md) (docs commit `8d07c576cac4b960d6172e7cf90b5599514e8e3d`, includes **Responsiveness** and Admin density), 4) this file.
+**Docs is strictly authoritative.** Load order: 1) Anthropic frontend-design skill, 2) Vercel web-design and React best-practice skills, 3) **DESIGN** = [`xdogtrekking/docs` → `design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/bf4a0a5717d58bd5268445d96bb638b72b116327/design/DESIGN.md) (docs commit `bf4a0a5717d58bd5268445d96bb638b72b116327`, includes **Responsiveness** and Admin density), 4) this file.
 
 This file is a **pointer only**. It does **not** author or override colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness, or component styling. Admin density is defined in docs, not here. This app may consume docs tokens in CSS `:root` when styles exist (none in this repo yet).
 
