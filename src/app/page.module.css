@@ -30,27 +30,6 @@
   }
 }
 
-.banner {
-  max-width: 24rem;
-  margin-inline: auto;
-  width: 100%;
-  padding: 12px;
-  border-radius: var(--radius-md);
-  background: var(--error-red-light);
-  color: var(--text-dark);
-  border: 1px solid var(--border-color);
-}
-
-.banner strong {
-  display: block;
-  margin-bottom: 4px;
-}
-
-.banner code {
-  font-size: 0.8rem;
-  color: var(--text-gray);
-}
-
 .loading {
   text-align: center;
   color: var(--text-gray);

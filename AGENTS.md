@@ -38,19 +38,18 @@ Dembrandt MCP remains in `.mcp.json` for editor use; write regenerations into **
 Minimal Next.js App Router app (static export) for `admin.xdogtrekking.com`.
 
 ```bash
-cp .env.example .env.local   # fill NEXT_PUBLIC_FIREBASE_*; never hardcode or copy from website
 npm install
 npm run dev                  # http://localhost:3000
 npm run lint && npm run build
 ```
 
-Client Firebase config: `src/lib/firebase.ts` (env-only). Phone OTP login matches the website +91 pattern. `/dashboard` is a placeholder behind Auth; real admin access must later use custom claim `request.auth.token.admin` (commented placeholder lives in **docs** `firebase/firestore.rules`) — do not enable the claim or change rules from app scaffolding. Do not deploy Firebase rules unless explicitly asked.
+Client Firebase config: `src/lib/firebase.ts` (admin web app values inlined; not env vars; not the website appId/measurementId). Phone OTP login matches the website +91 pattern. `/dashboard` is a placeholder behind Auth; real admin access must later use custom claim `request.auth.token.admin` (commented placeholder lives in **docs** `firebase/firestore.rules`) — do not enable the claim or change rules from app scaffolding.
 
 ## Firebase (rules in docs)
 
-Canonical Firebase as code for **`xdogtrekking-799a1`** lives in private **`xdogtrekking/docs` → `firebase/`**. This admin repo does **not** store rules. CI checks out docs with `DOCS_READ_TOKEN` and validates from that tree; deploy only when `FIREBASE_RULES_DEPLOY_ENABLED == 'true'` and `FIREBASE_SERVICE_ACCOUNT` is set (secrets never in job-level `if:`). See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md). Console is never the source of truth.
+Canonical Firebase as code for **`xdogtrekking-799a1`** lives in private **`xdogtrekking/docs` → `firebase/`**. This admin repo does **not** store rules. CI checks out docs with `DOCS_READ_TOKEN` and deploys with admin secret `FIREBASE_SERVICE_ACCOUNT` on every push to `main`. See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md). Console is never the source of truth.
 
 ## Conventions
 
-- Do not hardcode prices, contact details, catalog data, or Firebase credentials in pages; read them from config, env, or Firestore.
+- Do not hardcode prices, contact details, or catalog data in pages; read them from config or Firestore.
 - Do not invent design tokens or responsiveness rules in this repo; propose them for `docs` → `design/` instead.

@@ -18,16 +18,16 @@ import styles from "./page.module.css";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { ready, configured, user } = useAuth();
+  const { ready, user } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
 
   useEffect(() => {
     if (!ready) return;
-    if (!configured || !user) {
+    if (!user) {
       router.replace("/");
     }
-  }, [ready, configured, user, router]);
+  }, [ready, user, router]);
 
   async function onSignOut() {
     setSigningOut(true);
@@ -41,7 +41,7 @@ export default function DashboardPage() {
     }
   }
 
-  if (!ready || !configured || !user) {
+  if (!ready || !user) {
     return (
       <div className={styles.page}>
         <SiteHeader />

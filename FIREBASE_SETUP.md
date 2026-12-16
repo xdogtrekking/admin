@@ -5,7 +5,7 @@
 This **admin** repo does **not** store rules. It only:
 
 - Runs CI that checks out `docs` read-only (`DOCS_READ_TOKEN`) and validates + deploys rules from that checkout on every push to `main`.
-- Consumes public Firebase **client** config via `NEXT_PUBLIC_FIREBASE_*` env vars (see `.env.example`).
+- Uses the public Firebase **web client** config for the **admin** app, inlined in `src/lib/firebase.ts` (not env vars; not the website app’s `appId` / `measurementId`).
 
 The Firebase **console is never the source of truth**. Website and admin reference docs; do not maintain parallel rule copies.
 
@@ -52,13 +52,6 @@ The deploy service account JSON key lives as a **GitHub Actions secret on the ad
 |---|---|---|
 | `DOCS_READ_TOKEN` | **Secret** (admin) | PAT (or fine-grained token) with read access to private `xdogtrekking/docs`. Required for CI to checkout `docs` → `firebase/`. |
 | `FIREBASE_SERVICE_ACCOUNT` | **Secret** (admin) | Least-privilege deploy SA JSON for Firebase CLI. Stored on **admin** only — not on docs. |
-| `NEXT_PUBLIC_FIREBASE_API_KEY` | Secret or variable | Pages build / runtime client config |
-| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Secret or variable | |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Secret or variable | |
-| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Secret or variable | |
-| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Secret or variable | |
-| `NEXT_PUBLIC_FIREBASE_APP_ID` | Secret or variable | |
-| `NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID` | Secret or variable (optional) | |
 
 ### Deploy service account (least privilege)
 
@@ -96,4 +89,4 @@ Admin `package.json` no longer ships `firebase:*` scripts or a local `firebase/`
 
 ### `.github/workflows/deploy-pages.yml`
 
-- Builds the Next static export with `NEXT_PUBLIC_FIREBASE_*` from secrets/vars, uploads `out/` (includes `CNAME` → `admin.xdogtrekking.com`), deploys with `actions/deploy-pages`.
+- Builds the Next static export (Firebase web client config is inlined in code), uploads `out/` (includes `CNAME` → `admin.xdogtrekking.com`), deploys with `actions/deploy-pages`.
