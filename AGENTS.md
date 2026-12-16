@@ -33,6 +33,10 @@ Load these in this exact sequence. When two layers conflict, the later one wins 
 
 Dembrandt MCP remains in `.mcp.json` for editor use; write regenerations into **docs**, not this repo.
 
+## Firebase (rules source of truth)
+
+This private admin repo owns Firebase as code for project **`xdogtrekking-799a1`**. Canonical files live under [`firebase/`](./firebase/) (`firestore.rules`, `storage.rules`, indexes, `firebase.json`, `.firebaserc`). The public website only **references** them; the Firebase **console is never the source of truth**. See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md). Deploy from CI only when secret `FIREBASE_SERVICE_ACCOUNT` is set **and** repo variable `FIREBASE_RULES_DEPLOY_ENABLED` is `'true'`; otherwise validate only — do not deploy from agents or one-off console edits.
+
 ## Conventions
 
 - Do not hardcode prices, contact details or catalog data in pages; read them from config or Firestore.

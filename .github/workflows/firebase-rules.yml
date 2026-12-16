@@ -1,0 +1,62 @@
+name: Firebase rules
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "firebase/**"
+      - ".github/workflows/firebase-rules.yml"
+  workflow_dispatch:
+
+# Scaffold only until FIREBASE_RULES_DEPLOY_ENABLED is explicitly set to 'true'
+# and FIREBASE_SERVICE_ACCOUNT is present. Default: validate only, never deploy.
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate (credential-free)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Validate firebase/ (no project access)
+        run: npm run firebase:validate
+
+  deploy:
+    name: Deploy rules (gated)
+    needs: validate
+    runs-on: ubuntu-latest
+    # Repo variable must be the string 'true'. Secret must be non-empty.
+    # If either is missing, this job is skipped — this push must not deploy.
+    if: ${{ vars.FIREBASE_RULES_DEPLOY_ENABLED == 'true' && secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Deploy Firestore rules, indexes, and Storage rules
+        run: npm run firebase:deploy:rules
