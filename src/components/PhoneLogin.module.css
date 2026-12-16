@@ -1,0 +1,168 @@
+.card {
+  width: 100%;
+  max-width: 24rem;
+  margin-inline: auto;
+  padding: 12px;
+  background: var(--bg-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.hint {
+  color: var(--text-gray);
+  font-size: 0.875rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-gray);
+}
+
+/* Admin density: control height 32–36px; forms use --radius-md (docs) */
+.field input,
+.phone input {
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 500;
+  transition:
+    border-color var(--duration-quick) var(--ease-standard),
+    box-shadow var(--duration-quick) var(--ease-standard),
+    background-color var(--duration-quick) var(--ease-standard);
+}
+
+.field input:hover,
+.phone:hover {
+  border-color: var(--border-hover);
+}
+
+.field input:focus-visible {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.phone {
+  display: flex;
+  align-items: stretch;
+  min-height: 36px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  overflow: hidden;
+  transition:
+    border-color var(--duration-quick) var(--ease-standard),
+    box-shadow var(--duration-quick) var(--ease-standard);
+}
+
+.phone:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.phone input {
+  border: 0;
+  border-radius: var(--radius-none);
+  min-width: 0;
+  flex: 1;
+  box-shadow: none;
+}
+
+.prefix {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  border-right: 1px solid var(--border-color);
+  font-weight: 600;
+  background: var(--color-focus-muted);
+}
+
+.field[data-invalid="true"] > input,
+.field[data-invalid="true"] > .phone {
+  border-color: var(--error-red);
+  background: var(--error-red-light);
+}
+
+.error {
+  color: var(--error-red);
+  font-size: 0.875rem;
+}
+
+.primary {
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--text-on-accent);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
+}
+
+.primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.primary:disabled {
+  cursor: wait;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.quiet {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.quiet:disabled {
+  cursor: wait;
+}
+
+.recaptcha {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+@media (max-width: 479px) {
+  .primary {
+    width: 100%;
+  }
+}

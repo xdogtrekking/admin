@@ -1,0 +1,151 @@
+/*
+ * Consumed tokens from xdogtrekking/docs → design/DESIGN.md
+ * at commit e73f6842ddbabbcb489a9e2ae4ec466830de1840.
+ * Extraction-first — ABSOLUTE, ZERO TOLERANCE. UNVERIFIED values
+ * are marked and must not be treated as decided. No local design
+ * decisions; propose gaps as docs additions.
+ */
+:root {
+  /* Colors — docs design/DESIGN.md @ e73f684 */
+  --color-accent: #ff385c;
+  --color-accent-hover: #da1249;
+  --color-accent-muted: #fff5f6;
+  --color-focus: #222222;
+  --color-focus-muted: #f7f7f7;
+  --bg-main: #f7f7f7;
+  --bg-card: #ffffff;
+  --text-dark: #222222;
+  --text-gray: #6c6c6c;
+  --text-muted: #c1c1c1;
+  --text-on-accent: #ffffff;
+  --text-white: var(--text-on-accent);
+  --border-color: #dddddd;
+  --border-focus: #222222;
+  --border-hover: #c1c1c1;
+  /* UNVERIFIED in docs — working value only, not treated as decided */
+  --overlay-scrim: rgba(0, 0, 0, 0.4);
+  --success-green: #008a05;
+  --success-green-light: #f1faf2;
+  --error-red: #c13515;
+  --error-red-light: #fff5f3;
+
+  /* Typography */
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+
+  /* Radius ladder — square = 1:1 aspect, not 0 radius */
+  --radius-none: 0;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-card: 20px;
+  --radius-2xl: 20px;
+  --radius-pill: 9999px;
+  --radius-circle: 50%;
+
+  /* Elevation */
+  --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.02), 0 2px 6px rgba(0, 0, 0, 0.04),
+    0 4px 8px rgba(0, 0, 0, 0.1);
+  --shadow-sheet: 0 0 0 1px rgba(0, 0, 0, 0.02), 0 8px 24px rgba(0, 0, 0, 0.1);
+  /* --shadow-focus UNVERIFIED in docs (3px ring); working value only */
+  --shadow-focus: 0 0 0 3px var(--color-focus-muted);
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 0.1s;
+  --duration-quick: 0.15s;
+  --duration-base: 0.2s;
+  --duration-emphasized: 0.25s;
+  --duration-slow: 0.3s;
+
+  /* Breakpoints (use literals in @media; vars for non-media CSS) */
+  --bp-sm: 480px;
+  --bp-md: 744px;
+  --bp-tablet: 768px;
+  --bp-lg: 950px;
+  --bp-xl: 1128px;
+
+  /* Layout — content shell equals --bp-xl; gutters sit inside */
+  --content-max: 1128px;
+  --header-z: 40;
+  --drawer-z: 80;
+  --sheet-z: 90;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  /* Admin density (docs): base text ~0.85rem */
+  font-family: var(--font-family);
+  font-size: 0.85rem;
+  background: var(--bg-main);
+  color: var(--text-dark);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 744px) {
+  .container {
+    padding-inline: 24px;
+  }
+}
+
+@media (min-width: 950px) {
+  .container {
+    padding-inline: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

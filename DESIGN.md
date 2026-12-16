@@ -6,4 +6,4 @@ This file holds **no** design tokens or rules.
 
 That canonical file defines shared tokens, component conventions, **Responsiveness**, Admin density, and **Extraction-first — ABSOLUTE, ZERO TOLERANCE**: every design value must be backed by `design/dembrandt/` extraction (cite source) or marked `UNVERIFIED, proposed, pending Avinash's confirmation`. **UNVERIFIED values must not be treated as decided.** Dembrandt drafts: `docs` → `design/dembrandt/`.
 
-This admin repo holds **pointers only** and may later **consume** those tokens in CSS `:root` (no `:root` here yet). It makes **no** local design decisions. Any token or responsiveness change is made in **docs first**, then applied here. Stay in sync with docs on every commit.
+This admin repo holds **pointers only**. The app **consumes** docs tokens in `src/app/globals.css` `:root` (source comment cites docs `e73f684`). It makes **no** local design decisions. Any token or responsiveness change is made in **docs first**, then applied here. Stay in sync with docs on every commit.

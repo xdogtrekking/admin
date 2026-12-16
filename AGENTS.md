@@ -16,7 +16,7 @@ Guidance for AI coding agents working in the XDog Trekking **admin** repo (`xdog
 - [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/e73f6842ddbabbcb489a9e2ae4ec466830de1840/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density, **Extraction-first — ABSOLUTE, ZERO TOLERANCE** (admin density is defined in docs, not here)
 - `design/dembrandt/` — raw Dembrandt drafts (DTCG + raw JSON); every design value must cite extraction or be marked UNVERIFIED
 
-This repo’s root `DESIGN.md`, `design/dembrandt/README.md`, and `.cursor/rules/design-theme.mdc` are **pointers only**. Apps **consume** docs tokens in CSS `:root` when styles exist (this repo has no `:root` yet).
+This repo’s root `DESIGN.md`, `design/dembrandt/README.md`, and `.cursor/rules/design-theme.mdc` are **pointers only**. The admin app **consumes** docs tokens in `src/app/globals.css` `:root` (source comment cites docs `e73f684`).
 
 **Hard rule.** This repo makes NO local design decisions. Every design decision (colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness rules and component styling conventions) lives only in xdogtrekking/docs → design/. This repo may only reference and consume those decisions; it never authors or overrides them. Follow docs’ **Extraction-first — ABSOLUTE, ZERO TOLERANCE**: every value must be backed by extraction or marked `UNVERIFIED, proposed, pending Avinash's confirmation`. **UNVERIFIED values must not be treated as decided.** If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally. Interpret verbal design instructions literally (e.g. “square” means 1:1 aspect ratio, not 0 radius).
 
@@ -33,11 +33,24 @@ Load these in this exact sequence. When two layers conflict, the later one wins 
 
 Dembrandt MCP remains in `.mcp.json` for editor use; write regenerations into **docs**, not this repo.
 
+## Admin app (local)
+
+Minimal Next.js App Router app (static export) for `admin.xdogtrekking.com`.
+
+```bash
+cp .env.example .env.local   # fill NEXT_PUBLIC_FIREBASE_*; never hardcode or copy from website
+npm install
+npm run dev                  # http://localhost:3000
+npm run lint && npm run build
+```
+
+Client Firebase config: `src/lib/firebase.ts` (env-only). Phone OTP login matches the website +91 pattern. `/dashboard` is a placeholder behind Auth; real admin access must later use custom claim `request.auth.token.admin` (see TODO on the dashboard and the commented placeholder in `firebase/firestore.rules`) — do not enable the claim or change rules from app scaffolding. Do not deploy the app or Firebase rules unless explicitly asked.
+
 ## Firebase (rules source of truth)
 
 This private admin repo owns Firebase as code for project **`xdogtrekking-799a1`**. Canonical files live under [`firebase/`](./firebase/) (`firestore.rules`, `storage.rules`, indexes, `firebase.json`, `.firebaserc`). The public website only **references** them; the Firebase **console is never the source of truth**. See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md). Deploy from CI only when secret `FIREBASE_SERVICE_ACCOUNT` is set **and** repo variable `FIREBASE_RULES_DEPLOY_ENABLED` is `'true'`; otherwise validate only — do not deploy from agents or one-off console edits.
 
 ## Conventions
 
-- Do not hardcode prices, contact details or catalog data in pages; read them from config or Firestore.
+- Do not hardcode prices, contact details, catalog data, or Firebase credentials in pages; read them from config, env, or Firestore.
 - Do not invent design tokens or responsiveness rules in this repo; propose them for `docs` → `design/` instead.

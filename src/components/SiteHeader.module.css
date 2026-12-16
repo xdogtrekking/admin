@@ -1,0 +1,70 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: var(--header-z);
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 744px) {
+  .inner {
+    padding-inline: 24px;
+  }
+}
+
+@media (min-width: 950px) {
+  .inner {
+    padding-inline: 32px;
+  }
+}
+
+.brand {
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-dark);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.phone {
+  color: var(--text-gray);
+  font-weight: 500;
+}
+
+.signOut {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--duration-quick) var(--ease-standard);
+}
+
+.signOut:hover {
+  background: var(--color-focus-muted);
+}
+
+.signOut:disabled {
+  cursor: wait;
+}

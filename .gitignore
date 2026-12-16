@@ -1,4 +1,11 @@
 node_modules/
+/.next/
+/out/
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+.DS_Store
+npm-debug.log*
 *.log
 .firebase/
 firebase-debug.log
