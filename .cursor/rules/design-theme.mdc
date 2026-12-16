@@ -1,5 +1,5 @@
 ---
-description: Avinash's design-theme overrides (Airbnb + Cleartrip). Loaded last; wins over the frontend-design skill, the Vercel skills and DESIGN.md.
+description: Avinash's design-theme overrides (Airbnb-style). Loaded last; wins over the frontend-design skill, the Vercel skills and DESIGN.md.
 alwaysApply: true
 ---
 
@@ -9,13 +9,12 @@ Load order for design work: 1) Anthropic frontend-design skill, 2) Vercel web de
 
 ## Theme
 
-- Look and feel is **Airbnb + Cleartrip**, modelled on https://globalairtravels.github.io/cabs-website/ (repo https://github.com/globalairtravels/cabs-website). Cleartrip: white sticky header, outlined pill Login, segmented bordered search bar, orange CTA, result cards. Airbnb: soft 16px cards, pill chips, large circular imagery.
-- Use the tokens in `DESIGN.md` exactly (orange `#F26B1F` CTA, navy `#0B3D91` state/focus, page `#F4F6F9`, cards `#FFFFFF`, border `#E2E8F0`, text `#1A1A1A` / `#4D4D4D`).
-- System font stack only. Radius: 8px default, 16px cards, 50px pills, 50% circles. Soft shadows only (`0 4px 16px rgba(0,0,0,0.06)` for cards).
-- One orange primary action per view. No second accent colour. No heavy gradients, no neon, no decorative web fonts, even if the frontend-design skill suggests a bolder style.
+- Look and feel is **Airbnb-style**: pill search, rounded photo-first cards with soft shadows, pill chips/filters, generous whitespace. System font stack unless a brand font is picked.
+- Use the tokens in `DESIGN.md` exactly. Brand accent and focus colours are **TBD** until XDog's palette is chosen; neutrals (`#FFFFFF` cards, light grey page, dark/grey text, light borders) are fine for chrome. Do not invent a temporary orange, navy, or other stand-in accent.
+- Soft rounded radii (cards ~12–16px, pills for chips/search). Soft shadows only. One primary action per view once accent exists. No heavy gradients, no neon, no decorative web fonts, even if the frontend-design skill suggests a bolder style.
 - Reuse the CSS variables; never hardcode colours, radii or shadows.
-- Mobile first.
+- Mobile first for storefront patterns.
 
 ## Admin
 
-Same tokens, denser: 0.85rem base text, 32 to 36px controls, tables over cards, 8px panel radius, sticky table headers. Desktop first, usable at 768px.
+Same tokens, denser: ~0.85rem base text, 32 to 36px controls, tables over cards, ~8px panel radius, sticky table headers. Desktop first, usable at 768px.

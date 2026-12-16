@@ -15,17 +15,17 @@ Load these in this exact sequence. When two layers conflict, the later one wins.
 
 1. Anthropic `frontend-design` skill at `.cursor/skills/frontend-design/`.
 2. Vercel web design guidelines at `.cursor/skills/web-design-guidelines/` and React best practices at `.cursor/skills/react-best-practices/`.
-3. `DESIGN.md` at the repo root (Dembrandt format, seeded with the Airbnb + Cleartrip theme). Draft Dembrandt extraction output under `design/dembrandt/` is a reference only; root `DESIGN.md` remains the source of truth. Dembrandt MCP is wired in `.mcp.json` (`npx -y dembrandt mcp`) for live refreshes; do not overwrite root `DESIGN.md` with raw MCP output.
+3. `DESIGN.md` at the repo root (Dembrandt format, Airbnb-style theme). Draft Dembrandt extraction output under `design/dembrandt/` is a reference only; root `DESIGN.md` remains the source of truth. Generate a fresh draft with `npx dembrandt https://www.airbnb.com --design-md` and trim it — do not overwrite root `DESIGN.md` with raw output. Dembrandt MCP is wired in `.mcp.json` (`npx -y dembrandt mcp`) for live refreshes.
 4. `.cursor/rules/design-theme.mdc`: Avinash's custom rules, loaded last as the final override.
 
-## Visual theme: Airbnb + Cleartrip
+## Visual theme: Airbnb
 
-The admin uses the same theme and tokens as the website, as a denser internal tool (see "Admin density" in DESIGN.md). The reference is the Global Air Travels cab site: https://globalairtravels.github.io/cabs-website/ (repo https://github.com/globalairtravels/cabs-website, tokens in `src/app/globals.css`). Cleartrip contributes the white sticky header, pill Login, bordered segmented search row, orange CTA and result cards; Airbnb contributes soft 16px cards, pill chips and large circular imagery.
+The admin uses the same Airbnb-style theme and tokens as the website, as a denser internal tool (see "Admin density" in DESIGN.md): pill search, rounded photo-first cards with soft shadows, pill chips/filters, generous whitespace on the storefront.
 
 - All colours, radii, shadows, type sizes and spacing come from `DESIGN.md`. Define them once as CSS variables (`:root`) and reuse them; never hardcode values in components.
-- Primary CTA is orange (`--primary-orange`); navy marks active state and focus.
-- System font stack only.
-- Mobile first. Admin is desktop first but must work at 768px.
+- Brand accent and focus colours are **TBD** in `DESIGN.md` until XDog's palette is chosen; use neutrals for chrome in the meantime.
+- System font stack only unless a brand font is picked.
+- Mobile first for storefront patterns. Admin is desktop first but must work at 768px: smaller type, tighter spacing, tables over cards.
 
 ## Conventions
 
