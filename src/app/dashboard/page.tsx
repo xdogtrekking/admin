@@ -2,18 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CustomerRecords } from "@/components/CustomerRecords";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useAuth } from "@/components/AuthProvider";
 import { signOutUser } from "@/lib/phoneAuth";
 import styles from "./page.module.css";
 
 /**
- * Placeholder dashboard behind Firebase Auth.
- *
- * TODO: Real admin access must be gated by a custom claim
- * `request.auth.token.admin == true`, matching the commented placeholder in
- * docs `firebase/firestore.rules`. Do not enable that claim or change the rules
- * from this scaffold — phone sign-in alone is not admin authorization.
+ * Customers created by the walk-in form. Reads require the admin custom claim
+ * `request.auth.token.admin == true` in docs `firebase/firestore.rules`.
  */
 
 export default function DashboardPage() {
@@ -61,16 +58,9 @@ export default function DashboardPage() {
       />
       <main className={styles.main}>
         <section className={styles.panel}>
-          <h1 className={styles.title}>Dashboard</h1>
-          <p className={styles.note}>
-            Signed in as {user.phoneNumber ?? "unknown number"}. Ops tools will land here.
-          </p>
-          <p className={styles.todo} role="note">
-            <strong>TODO:</strong> Gate real admin access with custom claim{" "}
-            <code>request.auth.token.admin == true</code> (see commented placeholder in docs{" "}
-            <code>firebase/firestore.rules</code>). Phone OTP alone must not unlock staff data.
-            Do not enable the claim or change rules in this scaffold.
-          </p>
+          <h1 className={styles.title}>Customers</h1>
+          <p className={styles.note}>Signed in as {user.phoneNumber ?? "unknown number"}.</p>
+          <CustomerRecords />
           {signOutError ? (
             <p className={styles.error} role="alert">
               {signOutError}

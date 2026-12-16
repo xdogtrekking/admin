@@ -44,7 +44,7 @@ npm run dev                  # http://localhost:3000
 npm run lint && npm run build
 ```
 
-Client Firebase config: `src/lib/firebase.ts` (admin web app values inlined; not env vars; not the website appId/measurementId). Phone OTP login matches the website +91 pattern. `/dashboard` is a placeholder behind Auth; real admin access must later use custom claim `request.auth.token.admin` (commented placeholder lives in **docs** `firebase/firestore.rules`) — do not enable the claim or change rules from app scaffolding.
+Client Firebase config: `src/lib/firebase.ts` (admin web app values inlined; not env vars; not the website appId/measurementId). Phone OTP login matches the website +91 pattern. `/dashboard` lists walk-in customers and previews their ID files. That read is allowed only when the ID token has custom claim `request.auth.token.admin == true` (docs `firebase/firestore.rules`). Phone OTP alone must not be treated as admin. Set the claim with the Admin SDK, not from this app.
 
 ## Firebase (rules in docs)
 
