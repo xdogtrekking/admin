@@ -1,43 +1,23 @@
 name: Firebase rules
 
-# Validates / optionally deploys rules from private xdogtrekking/docs → firebase/.
-# Admin does not store rules. Cause of prior instant failures (runs 49716324383,
-# 49716934725): job-level `if:` referenced `secrets.*`, which GitHub rejects
-# (0 jobs, no logs). Secrets are only read inside steps via env, never in `if:`.
+# Deploy Firestore + Storage rules from private xdogtrekking/docs → firebase/
+# on every push to main. Admin does not store rules. Secrets are used in steps
+# only — never in job-level `if:` (that caused prior instant failures).
 
 on:
   push:
     branches: [main]
-    paths:
-      - ".github/workflows/firebase-rules.yml"
-      - "package.json"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  validate:
-    name: Validate (from docs)
+  deploy:
+    name: Validate and deploy rules (from docs)
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout admin
-        uses: actions/checkout@v4
-
-      - name: Check DOCS_READ_TOKEN
-        id: docs_token
-        env:
-          DOCS_READ_TOKEN: ${{ secrets.DOCS_READ_TOKEN }}
-        run: |
-          if [ -z "${DOCS_READ_TOKEN}" ]; then
-            echo "present=false" >> "${GITHUB_OUTPUT}"
-            echo "::notice title=DOCS_READ_TOKEN missing::DOCS_READ_TOKEN is not set; skipping docs firebase checkout and validation (not a failure)."
-          else
-            echo "present=true" >> "${GITHUB_OUTPUT}"
-          fi
-
       - name: Checkout docs firebase/ (read-only)
-        if: steps.docs_token.outputs.present == 'true'
         uses: actions/checkout@v4
         with:
           repository: xdogtrekking/docs
@@ -47,75 +27,23 @@ jobs:
           token: ${{ secrets.DOCS_READ_TOKEN }}
 
       - name: Setup Node
-        if: steps.docs_token.outputs.present == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: Validate firebase/ from docs (credential-free)
-        if: steps.docs_token.outputs.present == 'true'
         run: |
           if [ ! -f docs/firebase/validate.mjs ]; then
-            echo "::error::docs/firebase/validate.mjs not found — is firebase/ on docs main yet?"
+            echo "::error::docs/firebase/validate.mjs not found — is firebase/ on docs main?"
             exit 1
           fi
           node docs/firebase/validate.mjs
 
-  deploy:
-    name: Deploy rules (gated)
-    needs: validate
-    runs-on: ubuntu-latest
-    # Only the repo variable may appear in job-level if: (never secrets.*).
-    if: ${{ vars.FIREBASE_RULES_DEPLOY_ENABLED == 'true' }}
-    steps:
-      - name: Check FIREBASE_SERVICE_ACCOUNT
-        id: sa
-        env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          if [ -z "${FIREBASE_SERVICE_ACCOUNT}" ]; then
-            echo "present=false" >> "${GITHUB_OUTPUT}"
-            echo "::notice title=Deploy skipped::FIREBASE_SERVICE_ACCOUNT is not set; deploy stays off."
-          else
-            echo "present=true" >> "${GITHUB_OUTPUT}"
-          fi
-
-      - name: Check DOCS_READ_TOKEN
-        if: steps.sa.outputs.present == 'true'
-        id: docs_token
-        env:
-          DOCS_READ_TOKEN: ${{ secrets.DOCS_READ_TOKEN }}
-        run: |
-          if [ -z "${DOCS_READ_TOKEN}" ]; then
-            echo "present=false" >> "${GITHUB_OUTPUT}"
-            echo "::notice title=Deploy skipped::DOCS_READ_TOKEN is not set; cannot checkout docs firebase/."
-          else
-            echo "present=true" >> "${GITHUB_OUTPUT}"
-          fi
-
-      - name: Checkout docs firebase/ (read-only)
-        if: steps.sa.outputs.present == 'true' && steps.docs_token.outputs.present == 'true'
-        uses: actions/checkout@v4
-        with:
-          repository: xdogtrekking/docs
-          path: docs
-          sparse-checkout: |
-            firebase
-          token: ${{ secrets.DOCS_READ_TOKEN }}
-
-      - name: Setup Node
-        if: steps.sa.outputs.present == 'true' && steps.docs_token.outputs.present == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
       - name: Authenticate to Google Cloud
-        if: steps.sa.outputs.present == 'true' && steps.docs_token.outputs.present == 'true'
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
       - name: Deploy Firestore rules, indexes, and Storage rules
-        if: steps.sa.outputs.present == 'true' && steps.docs_token.outputs.present == 'true'
         working-directory: docs/firebase
         run: npx --yes firebase-tools@14 deploy --only firestore:rules,firestore:indexes,storage --project xdogtrekking-799a1
