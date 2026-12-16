@@ -1,8 +1,8 @@
 {
   "url": "https://www.airbnb.com/login?redirect_url=%2Fbecome-a-host",
-  "extractedAt": "2026-12-16T03:37:34.213Z",
+  "extractedAt": "2026-12-16T03:42:49.225Z",
   "meta": {
-    "snapshotId": "111b6994-6315-4252-ac63-b3478dfe3d83",
+    "snapshotId": "17010e27-9d2c-43fc-a4a5-3a335cca4248",
     "httpStatus": 200,
     "dembrandtVersion": "0.48.0",
     "schemaVersion": "1.30.0",
@@ -27,16 +27,16 @@
     },
     "fontsReady": true,
     "requestedUrl": "https://www.airbnb.com",
-    "contentLength": 444892,
+    "contentLength": 452095,
     "readiness": {
       "hydration": {
-        "ms": 3382,
+        "ms": 3530,
         "networkIdle": true,
         "fontsSettled": true,
         "endedBy": "quiet"
       },
       "stabilization": {
-        "ms": 631,
+        "ms": 506,
         "networkIdle": true,
         "fontsSettled": true,
         "endedBy": "quiet"
@@ -63,7 +63,7 @@
     "height": 32,
     "rect": {
       "x": 48,
-      "y": 32,
+      "y": 108,
       "width": 102,
       "height": 32
     },
@@ -81,7 +81,7 @@
       "left": 0
     },
     "position": {
-      "top": 32,
+      "top": 108,
       "left": 48
     }
   },
@@ -102,7 +102,7 @@
       "height": 32,
       "rect": {
         "x": 48,
-        "y": 32,
+        "y": 108,
         "width": 102,
         "height": 32
       },
@@ -120,7 +120,7 @@
         "left": 0
       },
       "position": {
-        "top": 32,
+        "top": 108,
         "left": 48
       }
     }
@@ -245,32 +245,9 @@
     },
     "palette": [
       {
-        "color": "rgb(108, 108, 108)",
-        "normalized": "#6c6c6c",
-        "count": 396,
-        "confidence": "high",
-        "sources": [
-          "t9b3cd8",
-          "t4m7o8q"
-        ],
-        "tokens": [
-          "--palette-bg-scrollbar-handle-active",
-          "--palette-icon-secondary",
-          "--palette-border-secondary-inverse",
-          "--palette-bg-tertiary-hover",
-          "--palette-text-secondary",
-          "--palette-grey700"
-        ],
-        "lch": "lch(45.629% 0.015 53.346)",
-        "oklch": "oklch(53.1282% 0 0)",
-        "role": "neutral",
-        "onColor": "#ffffff",
-        "hover": "#828282"
-      },
-      {
         "color": "rgb(34, 34, 34)",
         "normalized": "#222222",
-        "count": 304,
+        "count": 231,
         "confidence": "high",
         "sources": [
           "screen-reader-only",
@@ -315,9 +292,32 @@
         "hover": "#292929"
       },
       {
+        "color": "rgb(108, 108, 108)",
+        "normalized": "#6c6c6c",
+        "count": 209,
+        "confidence": "high",
+        "sources": [
+          "t9b3cd8",
+          "t4m7o8q"
+        ],
+        "tokens": [
+          "--palette-bg-scrollbar-handle-active",
+          "--palette-icon-secondary",
+          "--palette-border-secondary-inverse",
+          "--palette-bg-tertiary-hover",
+          "--palette-text-secondary",
+          "--palette-grey700"
+        ],
+        "lch": "lch(45.629% 0.015 53.346)",
+        "oklch": "oklch(53.1282% 0 0)",
+        "role": "neutral",
+        "onColor": "#ffffff",
+        "hover": "#828282"
+      },
+      {
         "color": "rgb(193, 193, 193)",
         "normalized": "#c1c1c1",
-        "count": 153,
+        "count": 69,
         "confidence": "high",
         "sources": [],
         "tokens": [
@@ -353,10 +353,11 @@
       {
         "color": "rgb(255, 255, 255)",
         "normalized": "#ffffff",
-        "count": 125,
+        "count": 68,
         "confidence": "high",
         "sources": [
           "with-new-header",
+          "t1pup832",
           "r1lx1n3h",
           "manifest:theme_color",
           "manifest:background_color"
@@ -439,6 +440,15 @@
         ],
         "lch": "lch(0% 0 0)",
         "oklch": "oklch(0% 0 0)"
+      },
+      {
+        "color": "rgb(221, 221, 221)",
+        "normalized": "#dddddd",
+        "count": 1,
+        "confidence": "medium",
+        "sources": [
+          "hover/focus"
+        ]
       },
       {
         "color": "rgb(247, 247, 247)",
@@ -823,13 +833,6 @@
         "oklch": "oklch(25.1965% 0 0)",
         "scope": "root"
       },
-      "--palette-text-chart-label": {
-        "value": "#EBEBEB",
-        "hex": "#ebebeb",
-        "lch": "lch(93.048% 0.027 53.346)",
-        "oklch": "oklch(94.007% 0 0)",
-        "scope": "root"
-      },
       "--material-backgrounds-extra-thick-background-color": {
         "value": "rgba(255,255,255,0.925)",
         "hex": "#ffffff",
@@ -837,18 +840,18 @@
         "oklch": "oklch(100% 0 0 / 0.925)",
         "scope": "root"
       },
+      "--palette-text-chart-label": {
+        "value": "#EBEBEB",
+        "hex": "#ebebeb",
+        "lch": "lch(93.048% 0.027 53.346)",
+        "oklch": "oklch(94.007% 0 0)",
+        "scope": "root"
+      },
       "--palette-grey1000": {
         "value": "#222222",
         "hex": "#222222",
         "lch": "lch(13.228% 0.007 53.346)",
         "oklch": "oklch(25.1965% 0 0)",
-        "scope": "root"
-      },
-      "--palette-product-rausch": {
-        "value": "#E00B41",
-        "hex": "#e00b41",
-        "lch": "lch(48.446% 80.589 24.471)",
-        "oklch": "oklch(57.6898% 0.22774 18.497)",
         "scope": "root"
       },
       "--palette-text-avatar-scheme-orange": {
@@ -863,6 +866,13 @@
         "hex": "#222222",
         "lch": "lch(13.228% 0.007 53.346)",
         "oklch": "oklch(25.1965% 0 0)",
+        "scope": "root"
+      },
+      "--palette-product-rausch": {
+        "value": "#E00B41",
+        "hex": "#e00b41",
+        "lch": "lch(48.446% 80.589 24.471)",
+        "oklch": "oklch(57.6898% 0.22774 18.497)",
         "scope": "root"
       },
       "--palette-orange600": {
@@ -1002,18 +1012,18 @@
         "oklch": "oklch(56.8978% 0.22098 15.714)",
         "scope": "root"
       },
-      "--palette-green800": {
-        "value": "#015F1A",
-        "hex": "#015f1a",
-        "lch": "lch(34.545% 48.073 140.212)",
-        "oklch": "oklch(42.2561% 0.12915 145.837)",
-        "scope": "root"
-      },
       "--palette-magenta400": {
         "value": "#F5D3EC",
         "hex": "#f5d3ec",
         "lch": "lch(88.017% 17.171 333.41)",
         "oklch": "oklch(90.2634% 0.04993 335.384)",
+        "scope": "root"
+      },
+      "--palette-green800": {
+        "value": "#015F1A",
+        "hex": "#015f1a",
+        "lch": "lch(34.545% 48.073 140.212)",
+        "oklch": "oklch(42.2561% 0.12915 145.837)",
         "scope": "root"
       },
       "--palette-loading-secondary": {
@@ -1213,18 +1223,18 @@
         "oklch": "oklch(96.312% 0.01859 9.298)",
         "scope": "root"
       },
-      "--palette-bg-beige-secondary-hover": {
-        "value": "#C1C1C1",
-        "hex": "#c1c1c1",
-        "lch": "lch(78.068% 0.023 53.346)",
-        "oklch": "oklch(81.0931% 0 0)",
-        "scope": "root"
-      },
       "--palette-text-quaternary": {
         "value": "#515151",
         "hex": "#515151",
         "lch": "lch(34.454% 0.012 53.346)",
         "oklch": "oklch(43.4947% 0 0)",
+        "scope": "root"
+      },
+      "--palette-bg-beige-secondary-hover": {
+        "value": "#C1C1C1",
+        "hex": "#c1c1c1",
+        "lch": "lch(78.068% 0.023 53.346)",
+        "oklch": "oklch(81.0931% 0 0)",
         "scope": "root"
       },
       "--palette-beige200": {
@@ -1248,18 +1258,18 @@
         "oklch": "oklch(0% 0 0)",
         "scope": "root"
       },
+      "--palette-text-on-media": {
+        "value": "#FFFFFF",
+        "hex": "#ffffff",
+        "lch": "lch(100% 0.028 53.346)",
+        "oklch": "oklch(100% 0 0)",
+        "scope": "root"
+      },
       "--palette-text-primary": {
         "value": "#222222",
         "hex": "#222222",
         "lch": "lch(13.228% 0.007 53.346)",
         "oklch": "oklch(25.1965% 0 0)",
-        "scope": "root"
-      },
-      "--palette-grey400": {
-        "value": "#DDDDDD",
-        "hex": "#dddddd",
-        "lch": "lch(88.116% 0.025 53.346)",
-        "oklch": "oklch(89.7547% 0 0)",
         "scope": "root"
       },
       "--palette-spruce": {
@@ -1269,11 +1279,11 @@
         "oklch": "oklch(54.898% 0.18546 142.713)",
         "scope": "root"
       },
-      "--palette-text-on-media": {
-        "value": "#FFFFFF",
-        "hex": "#ffffff",
-        "lch": "lch(100% 0.028 53.346)",
-        "oklch": "oklch(100% 0 0)",
+      "--palette-grey400": {
+        "value": "#DDDDDD",
+        "hex": "#dddddd",
+        "lch": "lch(88.116% 0.025 53.346)",
+        "oklch": "oklch(89.7547% 0 0)",
         "scope": "root"
       },
       "--palette-green900": {
@@ -1318,18 +1328,18 @@
         "oklch": "oklch(25.266% 0.0024 67.717)",
         "scope": "root"
       },
-      "--elevation-sharp-edge-background": {
-        "value": "rgba(0,0,0,0.08)",
-        "hex": "#000000",
-        "lch": "lch(0% 0 0 / 0.08)",
-        "oklch": "oklch(0% 0 0 / 0.08)",
-        "scope": "root"
-      },
       "--palette-rausch300": {
         "value": "#FEE5E7",
         "hex": "#fee5e7",
         "lch": "lch(93.044% 9.384 14.341)",
         "oklch": "oklch(94.2686% 0.02754 12.119)",
+        "scope": "root"
+      },
+      "--elevation-sharp-edge-background": {
+        "value": "rgba(0,0,0,0.08)",
+        "hex": "#000000",
+        "lch": "lch(0% 0 0 / 0.08)",
+        "oklch": "oklch(0% 0 0 / 0.08)",
         "scope": "root"
       },
       "--palette-bg-discount": {
@@ -1845,18 +1855,18 @@
         "oklch": "oklch(100% 0 0)",
         "scope": "root"
       },
-      "--palette-logo-black": {
-        "value": "#111111",
-        "hex": "#111111",
-        "lch": "lch(5.063% 0.004 53.342)",
-        "oklch": "oklch(17.7638% 0 0)",
-        "scope": "root"
-      },
       "--palette-status-brand": {
         "value": "#DA1249",
         "hex": "#da1249",
         "lch": "lch(47.545% 76.373 20.753)",
         "oklch": "oklch(56.8978% 0.22098 15.714)",
+        "scope": "root"
+      },
+      "--palette-logo-black": {
+        "value": "#111111",
+        "hex": "#111111",
+        "lch": "lch(5.063% 0.004 53.342)",
+        "oklch": "oklch(17.7638% 0 0)",
         "scope": "root"
       },
       "--palette-bg-avatar-scheme-blue": {
@@ -2188,13 +2198,6 @@
         "oklch": "oklch(25.1965% 0 0)",
         "scope": "root"
       },
-      "--palette-text-secondary": {
-        "value": "#6C6C6C",
-        "hex": "#6c6c6c",
-        "lch": "lch(45.629% 0.015 53.346)",
-        "oklch": "oklch(53.1282% 0 0)",
-        "scope": "root"
-      },
       "--palette-green400": {
         "value": "#C3E6CC",
         "hex": "#c3e6cc",
@@ -2207,6 +2210,13 @@
         "hex": "#3f3f3f",
         "lch": "lch(26.651% 0.01 53.346)",
         "oklch": "oklch(36.7681% 0 0)",
+        "scope": "root"
+      },
+      "--palette-text-secondary": {
+        "value": "#6C6C6C",
+        "hex": "#6c6c6c",
+        "lch": "lch(45.629% 0.015 53.346)",
+        "oklch": "oklch(53.1282% 0 0)",
         "scope": "root"
       },
       "--palette-orange400": {
@@ -2389,41 +2399,28 @@
         "value": "color-mix(in srgb,#000000 50%,transparent)",
         "scope": "root"
       },
-      "--palette-blue900": {
-        "value": "#173F7F",
-        "hex": "#173f7f",
-        "lch": "lch(26.849% 41.414 277.912)",
-        "oklch": "oklch(37.8459% 0.11742 259.591)",
-        "scope": "root"
-      },
       "--palette-loading-primary-inverse": {
         "value": "#FFFFFF",
         "hex": "#ffffff",
         "lch": "lch(100% 0.028 53.346)",
         "oklch": "oklch(100% 0 0)",
         "scope": "root"
+      },
+      "--palette-blue900": {
+        "value": "#173F7F",
+        "hex": "#173f7f",
+        "lch": "lch(26.849% 41.414 277.912)",
+        "oklch": "oklch(37.8459% 0.11742 259.591)",
+        "scope": "root"
       }
     },
     "detected": [
       {
-        "color": "rgb(108, 108, 108)",
-        "normalized": "#6c6c6c",
-        "count": 396,
-        "usageFrac": 0.36430542778288866,
-        "areaFrac": 0,
-        "confidence": "high",
-        "sources": [
-          "t9b3cd8",
-          "t4m7o8q"
-        ],
-        "isToken": true
-      },
-      {
         "color": "rgb(34, 34, 34)",
         "normalized": "#222222",
-        "count": 304,
-        "usageFrac": 0.2796688132474701,
-        "areaFrac": 0.000021672791333052,
+        "count": 231,
+        "usageFrac": 0.3632075471698113,
+        "areaFrac": 0.000032553918546437674,
         "confidence": "high",
         "sources": [
           "screen-reader-only",
@@ -2434,10 +2431,23 @@
         "isToken": true
       },
       {
+        "color": "rgb(108, 108, 108)",
+        "normalized": "#6c6c6c",
+        "count": 209,
+        "usageFrac": 0.32861635220125784,
+        "areaFrac": 0,
+        "confidence": "high",
+        "sources": [
+          "t9b3cd8",
+          "t4m7o8q"
+        ],
+        "isToken": true
+      },
+      {
         "color": "rgb(193, 193, 193)",
         "normalized": "#c1c1c1",
-        "count": 153,
-        "usageFrac": 0.140754369825207,
+        "count": 69,
+        "usageFrac": 0.10849056603773585,
         "areaFrac": 0,
         "confidence": "high",
         "sources": [],
@@ -2446,12 +2456,13 @@
       {
         "color": "rgb(255, 255, 255)",
         "normalized": "#ffffff",
-        "count": 125,
-        "usageFrac": 0.11499540018399264,
-        "areaFrac": 0.6019645749662185,
+        "count": 68,
+        "usageFrac": 0.1069182389937107,
+        "areaFrac": 0.6044416113927695,
         "confidence": "high",
         "sources": [
           "with-new-header",
+          "t1pup832",
           "r1lx1n3h"
         ],
         "isToken": true
@@ -2459,9 +2470,9 @@
       {
         "color": "rgb(221, 221, 221)",
         "normalized": "#dddddd",
-        "count": 76,
-        "usageFrac": 0.06991720331186753,
-        "areaFrac": 0.26467526736366753,
+        "count": 37,
+        "usageFrac": 0.05817610062893082,
+        "areaFrac": 0.17679115372067802,
         "confidence": "high",
         "sources": [
           "td463ns"
@@ -2471,9 +2482,9 @@
       {
         "color": "rgb(242, 242, 242)",
         "normalized": "#f2f2f2",
-        "count": 29,
-        "usageFrac": 0.02667893284268629,
-        "areaFrac": 0.0015307900846487277,
+        "count": 16,
+        "usageFrac": 0.025157232704402517,
+        "areaFrac": 0.0013376357951139144,
         "confidence": "high",
         "sources": [
           "r1lx1n3h"
@@ -2481,11 +2492,21 @@
         "isToken": true
       },
       {
+        "color": "rgb(235, 235, 235)",
+        "normalized": "#ebebeb",
+        "count": 2,
+        "usageFrac": 0.0031446540880503146,
+        "areaFrac": 0,
+        "confidence": "medium",
+        "sources": [],
+        "isToken": true
+      },
+      {
         "color": "rgb(247, 247, 247)",
         "normalized": "#f7f7f7",
         "count": 2,
-        "usageFrac": 0.0018399264029438822,
-        "areaFrac": 0.13166295823983842,
+        "usageFrac": 0.0031446540880503146,
+        "areaFrac": 0.1977661830567324,
         "confidence": "medium",
         "sources": [
           "f1mhhqmq"
@@ -2493,21 +2514,21 @@
         "isToken": true
       },
       {
+        "color": "rgb(40, 40, 40)",
+        "normalized": "#282828",
+        "count": 1,
+        "usageFrac": 0.0015723270440251573,
+        "areaFrac": 0.019413458555779962,
+        "confidence": "low",
+        "sources": [],
+        "isToken": false
+      },
+      {
         "color": "rgb(218, 18, 73)",
         "normalized": "#da1249",
         "count": 1,
-        "usageFrac": 0.0009199632014719411,
-        "areaFrac": 0.00014473655429377333,
-        "confidence": "medium",
-        "sources": [],
-        "isToken": true
-      },
-      {
-        "color": "rgb(235, 235, 235)",
-        "normalized": "#ebebeb",
-        "count": 1,
-        "usageFrac": 0.0009199632014719411,
-        "areaFrac": 0,
+        "usageFrac": 0.0015723270440251573,
+        "areaFrac": 0.00021740356037968812,
         "confidence": "medium",
         "sources": [],
         "isToken": true
@@ -2518,7 +2539,7 @@
         "hex": "#6c6c6c",
         "paints": "text",
         "slot": "main",
-        "count": 366,
+        "count": 179,
         "area": 0,
         "cssVar": "--palette-bg-scrollbar-handle-active",
         "state": null
@@ -2527,7 +2548,7 @@
         "hex": "#222222",
         "paints": "text",
         "slot": "main",
-        "count": 222,
+        "count": 127,
         "area": 0,
         "cssVar": "--palette-bg-slider-track-active",
         "state": null
@@ -2536,36 +2557,18 @@
         "hex": "#c1c1c1",
         "paints": "text",
         "slot": "main",
-        "count": 153,
+        "count": 69,
         "area": 0,
         "cssVar": "--palette-bg-slider-track-inactive",
         "state": null
       },
       {
-        "hex": "#dddddd",
-        "paints": "fill",
-        "slot": "main",
-        "count": 72,
-        "area": 4211381,
-        "cssVar": "--palette-bg-progress-inactive",
-        "state": null
-      },
-      {
-        "hex": "#ffffff",
-        "paints": "fill",
-        "slot": "main",
-        "count": 66,
-        "area": 668695,
-        "cssVar": "--palette-loading-material",
-        "state": null
-      },
-      {
-        "hex": "#ffffff",
-        "paints": "border",
-        "slot": "main",
-        "count": 57,
+        "hex": "#222222",
+        "paints": "text",
+        "slot": "body",
+        "count": 44,
         "area": 0,
-        "cssVar": "--palette-loading-material",
+        "cssVar": "--palette-bg-slider-track-active",
         "state": null
       },
       {
@@ -2578,12 +2581,30 @@
         "state": null
       },
       {
-        "hex": "#f2f2f2",
+        "hex": "#ffffff",
         "paints": "fill",
         "slot": "main",
-        "count": 27,
-        "area": 21168,
-        "cssVar": "--palette-bg-quaternary",
+        "count": 33,
+        "area": 306350,
+        "cssVar": "--palette-loading-material",
+        "state": null
+      },
+      {
+        "hex": "#dddddd",
+        "paints": "fill",
+        "slot": "main",
+        "count": 32,
+        "area": 1871725,
+        "cssVar": "--palette-bg-progress-inactive",
+        "state": null
+      },
+      {
+        "hex": "#ffffff",
+        "paints": "border",
+        "slot": "main",
+        "count": 29,
+        "area": 0,
+        "cssVar": "--palette-loading-material",
         "state": null
       },
       {
@@ -2596,12 +2617,12 @@
         "state": null
       },
       {
-        "hex": "#222222",
-        "paints": "text",
-        "slot": "body",
-        "count": 22,
-        "area": 0,
-        "cssVar": "--palette-bg-slider-track-active",
+        "hex": "#f2f2f2",
+        "paints": "fill",
+        "slot": "main",
+        "count": 14,
+        "area": 10976,
+        "cssVar": "--palette-bg-quaternary",
         "state": null
       },
       {
@@ -2620,6 +2641,15 @@
         "count": 6,
         "area": 0,
         "cssVar": "--palette-bg-scrollbar-handle-active",
+        "state": null
+      },
+      {
+        "hex": "#ffffff",
+        "paints": "fill",
+        "slot": "body",
+        "count": 4,
+        "area": 6043303,
+        "cssVar": "--palette-loading-material",
         "state": null
       },
       {
@@ -2677,12 +2707,30 @@
         "state": null
       },
       {
+        "hex": "#282828",
+        "paints": "fill",
+        "slot": "body",
+        "count": 1,
+        "area": 205740,
+        "cssVar": null,
+        "state": null
+      },
+      {
         "hex": "#da1249",
         "paints": "fill",
         "slot": "header",
         "count": 1,
         "area": 2304,
         "cssVar": "--palette-bg-tertiary-core",
+        "state": null
+      },
+      {
+        "hex": "#dddddd",
+        "paints": "border",
+        "slot": "body",
+        "count": 1,
+        "area": 0,
+        "cssVar": "--palette-bg-progress-inactive",
         "state": null
       },
       {
@@ -2713,6 +2761,15 @@
         "state": null
       },
       {
+        "hex": "#ebebeb",
+        "paints": "text",
+        "slot": "body",
+        "count": 1,
+        "area": 0,
+        "cssVar": "--palette-text-chart-label",
+        "state": null
+      },
+      {
         "hex": "#f7f7f7",
         "paints": "fill",
         "slot": "body",
@@ -2733,18 +2790,18 @@
       {
         "hex": "#ffffff",
         "paints": "fill",
-        "slot": "body",
+        "slot": "header",
         "count": 1,
-        "area": 8857625,
+        "area": 56100,
         "cssVar": "--palette-loading-material",
         "state": null
       },
       {
         "hex": "#ffffff",
-        "paints": "fill",
-        "slot": "header",
+        "paints": "text",
+        "slot": "body",
         "count": 1,
-        "area": 56100,
+        "area": 0,
         "cssVar": "--palette-loading-material",
         "state": null
       }
@@ -2787,7 +2844,7 @@
       },
       {
         "context": "body",
-        "count": 9,
+        "count": 5,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "20px (1.25rem)",
@@ -2798,7 +2855,7 @@
       },
       {
         "context": "ui",
-        "count": 72,
+        "count": 32,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "16px (1.00rem)",
@@ -2809,7 +2866,7 @@
       },
       {
         "context": "body",
-        "count": 72,
+        "count": 32,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "16px (1.00rem)",
@@ -2820,7 +2877,7 @@
       },
       {
         "context": "body",
-        "count": 9,
+        "count": 4,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "16px (1.00rem)",
@@ -2831,7 +2888,7 @@
       },
       {
         "context": "link",
-        "count": 243,
+        "count": 212,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "14px (0.88rem)",
@@ -2842,34 +2899,45 @@
       },
       {
         "context": "body",
-        "count": 371,
+        "count": 316,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "14px (0.88rem)",
         "weight": 400,
         "lineHeight": "1.43",
-        "spacing": null,
-        "transform": null
-      },
-      {
-        "context": "body",
-        "count": 128,
-        "family": "Airbnb Cereal VF",
-        "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
-        "size": "14px (0.88rem)",
-        "weight": 500,
-        "lineHeight": "1.29",
         "spacing": null,
         "transform": null
       },
       {
         "context": "ui",
-        "count": 23,
+        "count": 16,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "14px (0.88rem)",
         "weight": 400,
-        "lineHeight": "1.43",
+        "lineHeight": null,
+        "spacing": null,
+        "transform": null
+      },
+      {
+        "context": "body",
+        "count": 2,
+        "family": "Airbnb Cereal VF",
+        "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
+        "size": "14px (0.88rem)",
+        "weight": 700,
+        "lineHeight": "1.29",
+        "spacing": null,
+        "transform": null
+      },
+      {
+        "context": "body",
+        "count": 152,
+        "family": "Airbnb Cereal VF",
+        "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
+        "size": "14px (0.88rem)",
+        "weight": 500,
+        "lineHeight": "1.29",
         "spacing": null,
         "transform": null
       },
@@ -2886,7 +2954,7 @@
       },
       {
         "context": "heading-2",
-        "count": 9,
+        "count": 5,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "14px (0.88rem)",
@@ -2897,7 +2965,7 @@
       },
       {
         "context": "body",
-        "count": 57,
+        "count": 29,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "14px (0.88rem)",
@@ -2920,7 +2988,7 @@
       },
       {
         "context": "body",
-        "count": 72,
+        "count": 32,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "13px (0.81rem)",
@@ -2931,7 +2999,7 @@
       },
       {
         "context": "caption",
-        "count": 576,
+        "count": 256,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "12px (0.75rem)",
@@ -2942,7 +3010,7 @@
       },
       {
         "context": "caption",
-        "count": 216,
+        "count": 96,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "12px (0.75rem)",
@@ -2953,7 +3021,7 @@
       },
       {
         "context": "caption",
-        "count": 57,
+        "count": 29,
         "family": "Airbnb Cereal VF",
         "fallbacks": "Circular, -apple-system, BlinkMacSystemFont, Roboto, Helvetica Neue",
         "size": "11px (0.69rem)",
@@ -2977,7 +3045,7 @@
           "axis": "DRKM",
           "min": 0,
           "max": 0,
-          "count": 228
+          "count": 161
         }
       ],
       "openTypeFeatures": [
@@ -3005,21 +3073,21 @@
         "px": "2px",
         "display": "2px",
         "rem": "0.13rem",
-        "count": 81,
+        "count": 54,
         "numericValue": 2
       },
       {
         "px": "4px",
         "display": "4px",
         "rem": "0.25rem",
-        "count": 159,
+        "count": 77,
         "numericValue": 4
       },
       {
         "px": "5.5px",
         "display": "5.5px",
         "rem": "0.34rem",
-        "count": 114,
+        "count": 58,
         "numericValue": 5.5
       },
       {
@@ -3033,7 +3101,7 @@
         "px": "8px",
         "display": "8px",
         "rem": "0.50rem",
-        "count": 18,
+        "count": 57,
         "numericValue": 8
       },
       {
@@ -3054,8 +3122,15 @@
         "px": "12px",
         "display": "12px",
         "rem": "0.75rem",
-        "count": 159,
+        "count": 74,
         "numericValue": 12
+      },
+      {
+        "px": "14px",
+        "display": "14px",
+        "rem": "0.88rem",
+        "count": 1,
+        "numericValue": 14
       },
       {
         "px": "15px",
@@ -3075,7 +3150,7 @@
         "px": "18.375px",
         "display": "18.375px",
         "rem": "1.15rem",
-        "count": 9,
+        "count": 4,
         "numericValue": 18.375
       },
       {
@@ -3103,14 +3178,14 @@
         "px": "39.0469px",
         "display": "39.0469px",
         "rem": "2.44rem",
-        "count": 9,
+        "count": 4,
         "numericValue": 39.0469
       },
       {
         "px": "40px",
         "display": "40px",
         "rem": "2.50rem",
-        "count": 8,
+        "count": 4,
         "numericValue": 40
       },
       {
@@ -3133,13 +3208,6 @@
         "rem": "3.31rem",
         "count": 1,
         "numericValue": 53
-      },
-      {
-        "px": "80px",
-        "display": "80px",
-        "rem": "5.00rem",
-        "count": 1,
-        "numericValue": 80
       }
     ]
   },
@@ -3183,7 +3251,7 @@
       },
       {
         "value": "8px",
-        "count": 25,
+        "count": 20,
         "elements": [
           "a",
           "tab",
@@ -3194,17 +3262,18 @@
       },
       {
         "value": "12px",
-        "count": 6,
+        "count": 7,
         "elements": [
           "Choose a language",
-          "Choose a currency"
+          "Choose a currency",
+          "region"
         ],
         "confidence": "medium",
         "numericValue": 12
       },
       {
         "value": "14px",
-        "count": 93,
+        "count": 45,
         "elements": [
           "span",
           "div"
@@ -3214,15 +3283,34 @@
       },
       {
         "value": "20px",
-        "count": 226,
+        "count": 139,
         "elements": [
           "button",
           "group",
           "a",
-          "div"
+          "div",
+          "presentation"
         ],
         "confidence": "high",
         "numericValue": 20
+      },
+      {
+        "value": "20px 20px 10px 10px",
+        "count": 19,
+        "elements": [
+          "a"
+        ],
+        "confidence": "high",
+        "numericValue": 20
+      },
+      {
+        "value": "32px 32px 0px 0px",
+        "count": 3,
+        "elements": [
+          "div"
+        ],
+        "confidence": "low",
+        "numericValue": 32
       },
       {
         "value": "32px",
@@ -3246,22 +3334,24 @@
       },
       {
         "value": "100px",
-        "count": 3,
+        "count": 5,
         "elements": [
+          "switch",
+          "span",
           "div"
         ],
-        "confidence": "low",
+        "confidence": "medium",
         "numericValue": 100
       },
       {
         "value": "50%",
-        "count": 101,
+        "count": 53,
         "elements": [
           "Log in or sign up",
           "Main navigation menu",
-          "Previous in Check out homes in Leavenworth, showing 1–7 of 9 items",
-          "Next in Check out homes in Leavenworth, showing 1–7 of 9 items",
-          "Add to wishlist: All Seasons River Inn"
+          "Previous in Available next month in Anchorage, showing 1–7 of 9 items",
+          "Next in Available next month in Anchorage, showing 1–7 of 9 items",
+          "Add to wishlist: Cabin in Anchorage"
         ],
         "confidence": "high",
         "numericValue": 50
@@ -3274,7 +3364,7 @@
         "width": "1px",
         "style": "solid",
         "color": "color(srgb 1 1 1 / 0.5)",
-        "count": 57,
+        "count": 29,
         "elements": [
           "div"
         ],
@@ -3284,7 +3374,7 @@
         "width": "4px",
         "style": "solid",
         "color": "rgb(255, 255, 255)",
-        "count": 27,
+        "count": 12,
         "elements": [
           "div"
         ],
@@ -3294,9 +3384,10 @@
         "width": "1px",
         "style": "solid",
         "color": "rgb(221, 221, 221)",
-        "count": 2,
+        "count": 3,
         "elements": [
-          "div"
+          "div",
+          "region"
         ],
         "confidence": "low"
       },
@@ -3325,16 +3416,41 @@
   "shadows": [
     {
       "shadow": "color(srgb 0 0 0 / 0.02) 0px 0px 0px 1px, color(srgb 0 0 0 / 0.04) 0px 2px 6px 0px, color(srgb 0 0 0 / 0.1) 0px 4px 8px 0px",
-      "count": 93,
+      "count": 45,
       "confidence": "high"
     },
     {
       "shadow": "color(srgb 0 0 0 / 0.02) 0px 0px 0px 1px, color(srgb 0 0 0 / 0.1) 0px 8px 24px 0px",
+      "count": 2,
+      "confidence": "low"
+    },
+    {
+      "shadow": "rgba(0, 0, 0, 0.5) 0px -6px 15px 0px, rgba(0, 0, 0, 0.08) 0px 4px 4px 0px, rgba(0, 0, 0, 0.18) 0px 12px 15px 0px",
+      "count": 1,
+      "confidence": "low"
+    },
+    {
+      "shadow": "rgba(218, 218, 218, 0.6) 0px 0.5px 1px 0px, rgba(0, 0, 0, 0.12) 0px -0.502px 1.004px 0px, rgba(0, 0, 0, 0.04) 0px -1.5px 3.5px 0px, rgba(0, 0, 0, 0.05) 0px 3px 5px 0px, rgba(0, 0, 0, 0.2) 0px 0.75px 1px 0px inset, rgba(34, 34, 34, 0.6) 0px -0.5px 5px 1px inset, rgba(0, 0, 0, 0.16) 0.502px 0.5px 2px 0px inset, rgba(0, 0, 0, 0.12) 0px -3px 7px 0px inset, rgba(0, 0, 0, 0.05) 0.502px 2px 4px 0px inset, rgba(0, 0, 0, 0.04) 1.004px 4px 4px 0px inset, rgba(184, 72, 155, 0.2) 0px -3px 7px 0px inset",
+      "count": 1,
+      "confidence": "low"
+    },
+    {
+      "shadow": "rgba(0, 0, 0, 0.16) 0px 2px 2px 0px, rgba(255, 255, 255, 0.04) 1px 1.5px 3px 0px inset, rgba(255, 255, 255, 0.04) -1px 1.25px 3px 0px inset, rgba(255, 56, 92, 0.3) 0px -1px 3px 0px inset, rgba(0, 0, 0, 0.16) 0px -1px 2px 0px inset",
       "count": 1,
       "confidence": "low"
     }
   ],
   "gradients": [
+    {
+      "gradient": "linear-gradient(rgb(221, 221, 221) 0%, rgb(255, 255, 255) 60.07%, rgb(255, 255, 255) 100%)",
+      "type": "linear",
+      "stopColors": [
+        "rgb(221, 221, 221)",
+        "rgb(255, 255, 255)",
+        "rgb(255, 255, 255)"
+      ],
+      "count": 1
+    },
     {
       "gradient": "linear-gradient(in srgb, rgb(255, 255, 255) 39.9%, color(srgb 0.972471 0.972471 0.972471) 100%)",
       "type": "linear",
@@ -3349,7 +3465,7 @@
       {
         "value": "0.1s",
         "ms": 100,
-        "count": 6
+        "count": 40
       },
       {
         "value": "0.15s",
@@ -3364,12 +3480,12 @@
       {
         "value": "0.2s",
         "ms": 200,
-        "count": 7
+        "count": 33
       },
       {
         "value": "0.25s",
         "ms": 250,
-        "count": 123
+        "count": 99
       },
       {
         "value": "0.3s",
@@ -3386,17 +3502,17 @@
       {
         "value": "cubic-bezier(0.2, 0, 0, 1)",
         "type": "custom",
-        "count": 139
+        "count": 167
+      },
+      {
+        "value": "cubic-bezier(0, 0, 1, 1)",
+        "type": "ease-out",
+        "count": 10
       },
       {
         "value": "ease",
         "type": "ease",
         "count": 3
-      },
-      {
-        "value": "cubic-bezier(0, 0, 1, 1)",
-        "type": "ease-out",
-        "count": 2
       },
       {
         "value": "linear(0 0%, 0.185572 10%, 0.465306 20%, 0.682334 30%, 0.822325 40%, 0.904974 50%, 0.951289 60%, 0.976364 70%, 0.989612 80%, 0.996485 90%, 1 100%)",
@@ -3416,8 +3532,24 @@
       }
     ],
     "contexts": {
+      "button": {
+        "count": 55,
+        "durations": [
+          "0.25s",
+          "0.1s",
+          "0.2s"
+        ],
+        "easing": "cubic-bezier(0.2, 0, 0, 1)",
+        "easingType": "custom",
+        "props": [
+          "transform",
+          "box-shadow",
+          "color",
+          "background"
+        ]
+      },
       "link": {
-        "count": 7,
+        "count": 24,
         "durations": [
           "0.2s",
           "0.1s",
@@ -3429,22 +3561,6 @@
           "box-shadow",
           "transform",
           "color"
-        ]
-      },
-      "button": {
-        "count": 58,
-        "durations": [
-          "0.25s",
-          "0.3s",
-          "0.2s"
-        ],
-        "easing": "cubic-bezier(0.2, 0, 0, 1)",
-        "easingType": "custom",
-        "props": [
-          "transform",
-          "box-shadow",
-          "background-color",
-          "border-color"
         ]
       }
     },
@@ -3994,10 +4110,10 @@
     {
       "name": "React",
       "confidence": "high",
-      "evidence": "DOM property _reactRootContainer, window.renderer:react-dom",
+      "evidence": "DOM property __reactContainer$, window.renderer:react-dom",
       "category": "js-framework",
       "version": "18.3.1",
-      "coverage": 0.99
+      "coverage": 0.92
     },
     {
       "name": "React Router",
