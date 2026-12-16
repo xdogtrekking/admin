@@ -93,7 +93,7 @@ Short, ease-based transitions on hover and colour (~0.15–0.2s); light press sc
 
 - Don't invent a temporary brand accent colour; leave accent tokens as TBD.
 - Don't introduce a second accent colour once the primary is chosen.
-- Don't use sharp-cornered product images or dense Cleartrip-style bordered search rows.
+- Don't use sharp-cornered product images or dense, heavily bordered segmented search rows.
 - Don't add decorative web fonts without updating this file.
 
 ## Admin density (proposed adjustments)
