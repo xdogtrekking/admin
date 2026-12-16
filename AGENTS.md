@@ -11,14 +11,14 @@ Guidance for AI coding agents working in the XDog Trekking **admin** repo (`xdog
 
 ## Design: docs is strictly authoritative
 
-**Docs is strictly authoritative.** Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/bf4a0a5717d58bd5268445d96bb638b72b116327/design) (docs commit `bf4a0a5717d58bd5268445d96bb638b72b116327`):
+**Docs is strictly authoritative.** Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/bc717a17236b9698e2ac07306e3746c0e1a219b4/design) (docs commit `bc717a17236b9698e2ac07306e3746c0e1a219b4`):
 
-- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/bf4a0a5717d58bd5268445d96bb638b72b116327/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density (admin density is defined in docs, not here)
-- `design/dembrandt/` — raw Dembrandt drafts (DTCG + raw JSON)
+- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/bc717a17236b9698e2ac07306e3746c0e1a219b4/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density, **Extraction-first** rule (admin density is defined in docs, not here)
+- `design/dembrandt/` — raw Dembrandt drafts (DTCG + raw JSON); Extraction-first means check these before any design proposal
 
 This repo’s root `DESIGN.md`, `design/dembrandt/README.md`, and `.cursor/rules/design-theme.mdc` are **pointers only**. Apps **consume** docs tokens in CSS `:root` when styles exist (this repo has no `:root` yet).
 
-**Hard rule.** This repo makes NO local design decisions. Every design decision (colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness rules and component styling conventions) lives only in xdogtrekking/docs → design/. This repo may only reference and consume those decisions; it never authors or overrides them. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally.
+**Hard rule.** This repo makes NO local design decisions. Every design decision (colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness rules and component styling conventions) lives only in xdogtrekking/docs → design/. This repo may only reference and consume those decisions; it never authors or overrides them. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally. Interpret verbal design instructions literally (e.g. “square” means 1:1 aspect ratio, not 0 radius) per docs’ Extraction-first rule.
 
 Any token or responsiveness change is made in **docs first**, then applied here. **This repo must stay in sync with docs on every commit.** Do not paste raw Dembrandt output here; re-run Dembrandt from the docs repo.
 

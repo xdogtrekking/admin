@@ -1,14 +1,14 @@
 ---
-description: Design theme pointer to xdogtrekking/docs → design/. Docs is strictly authoritative; reference only; no local overrides. Loaded last in the design stack.
+description: Design theme pointer to xdogtrekking/docs → design/. Docs is strictly authoritative; Extraction-first; reference only; no local overrides. Loaded last in the design stack.
 alwaysApply: true
 ---
 
 # Design theme (reference only)
 
-**Docs is strictly authoritative.** Load order: 1) Anthropic frontend-design skill, 2) Vercel web-design and React best-practice skills, 3) **DESIGN** = [`xdogtrekking/docs` → `design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/bf4a0a5717d58bd5268445d96bb638b72b116327/design/DESIGN.md) (docs commit `bf4a0a5717d58bd5268445d96bb638b72b116327`, includes **Responsiveness** and Admin density), 4) this file.
+**Docs is strictly authoritative.** Load order: 1) Anthropic frontend-design skill, 2) Vercel web-design and React best-practice skills, 3) **DESIGN** = [`xdogtrekking/docs` → `design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/bc717a17236b9698e2ac07306e3746c0e1a219b4/design/DESIGN.md) (docs commit `bc717a17236b9698e2ac07306e3746c0e1a219b4`, includes **Responsiveness**, Admin density, **Extraction-first**), 4) this file.
 
-This file is a **pointer only**. It does **not** author or override colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness, or component styling. Admin density is defined in docs, not here. This app may consume docs tokens in CSS `:root` when styles exist (none in this repo yet).
+This file is a **pointer only**. It does **not** author or override colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness, or component styling. Admin density is defined in docs, not here. Product cards are 1:1 with `--radius-card: 20px` per docs (square ≠ zero radius). This app may consume docs tokens in CSS `:root` when styles exist (none in this repo yet).
 
-**Hard rule.** This repo makes NO local design decisions. Every design decision lives only in `xdogtrekking/docs` → `design/`. This repo may only reference and consume those decisions. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally.
+**Hard rule.** This repo makes NO local design decisions. Every design decision lives only in `xdogtrekking/docs` → `design/`. Follow docs’ **Extraction-first** rule before proposing any design value. This repo may only reference and consume those decisions. If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally.
 
 Any token or responsiveness change is made in **docs first**, then applied here. Stay in sync with docs on every commit.
