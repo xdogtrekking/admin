@@ -10,10 +10,10 @@
   max-width: var(--content-max);
   width: 100%;
   margin-inline: auto;
-  padding: 16px;
+  padding: 16px; /* Admin density page padding ~16px; gutters 16/24/32 */
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 12px; /* Admin density gaps 8–12px; spacing 12px, 57 hits */
 }
 
 @media (min-width: 744px) {
@@ -28,23 +28,26 @@
   }
 }
 
+/* Admin density: panels use --radius-md (8px), not --radius-card */
 .panel {
-  padding: 12px;
+  padding: 12px; /* spacing 12px, 57 hits */
   background: var(--bg-card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color); /* thin borders OK on admin chrome */
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 8px; /* spacing 8px, 57 hits */
 }
 
 .title {
-  font-size: 1.125rem;
+  font-size: 1rem; /* 16px — most UI 14–16px under admin density base */
   font-weight: 600;
+  color: var(--text-dark);
 }
 
 .note {
   color: var(--text-gray);
+  font-size: 0.875rem; /* 14px */
 }
 
 .todo {
@@ -53,10 +56,11 @@
   background: var(--color-focus-muted);
   color: var(--text-dark);
   border: 1px solid var(--border-color);
+  font-size: 0.875rem;
 }
 
 .todo code {
-  font-size: 0.8rem;
+  font-size: 0.8rem; /* Admin density table/meta ~0.8rem */
 }
 
 .loading,

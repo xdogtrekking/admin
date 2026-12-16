@@ -2,6 +2,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: var(--bg-main);
 }
 
 .main {
@@ -10,8 +11,8 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: 12px;
-  padding-block: 16px;
+  gap: 12px; /* spacing 12px, 57 hits */
+  padding-block: 16px; /* Admin density / gutter step */
   padding-inline: 16px;
   max-width: var(--content-max);
   width: 100%;
@@ -33,4 +34,5 @@
 .loading {
   text-align: center;
   color: var(--text-gray);
+  font-size: 0.875rem;
 }

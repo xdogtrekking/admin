@@ -11,12 +11,12 @@ Guidance for AI coding agents working in the XDog Trekking **admin** repo (`xdog
 
 ## Design: docs is strictly authoritative
 
-**Docs is strictly authoritative.** Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/e73f6842ddbabbcb489a9e2ae4ec466830de1840/design) (docs commit `e73f6842ddbabbcb489a9e2ae4ec466830de1840`):
+**Docs is strictly authoritative.** Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/a3c173000e72fae198d18275313c9a55b365be66/design) (docs commit `a3c173000e72fae198d18275313c9a55b365be66`):
 
-- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/e73f6842ddbabbcb489a9e2ae4ec466830de1840/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density, **Extraction-first — ABSOLUTE, ZERO TOLERANCE** (admin density is defined in docs, not here)
+- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/a3c173000e72fae198d18275313c9a55b365be66/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density, **Extraction-first — ABSOLUTE, ZERO TOLERANCE** (admin density is defined in docs, not here)
 - `design/dembrandt/` — raw Dembrandt drafts (DTCG + raw JSON); every design value must cite extraction or be marked UNVERIFIED
 
-This repo’s root `DESIGN.md`, `design/dembrandt/README.md`, and `.cursor/rules/design-theme.mdc` are **pointers only**. The admin app **consumes** docs tokens in `src/app/globals.css` `:root` (source comment cites docs `e73f684`).
+This repo’s root `DESIGN.md`, `design/dembrandt/README.md`, and `.cursor/rules/design-theme.mdc` are **pointers only**. The admin app **consumes** docs tokens in `src/app/globals.css` `:root` (source comment cites docs `a3c1730`).
 
 **Hard rule.** This repo makes NO local design decisions. Every design decision (colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness rules and component styling conventions) lives only in xdogtrekking/docs → design/. This repo may only reference and consume those decisions; it never authors or overrides them. Follow docs’ **Extraction-first — ABSOLUTE, ZERO TOLERANCE**: every value must be backed by extraction or marked `UNVERIFIED, proposed, pending Avinash's confirmation`. **UNVERIFIED values must not be treated as decided.** If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally. Interpret verbal design instructions literally (e.g. “square” means 1:1 aspect ratio, not 0 radius).
 

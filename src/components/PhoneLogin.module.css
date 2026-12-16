@@ -1,52 +1,58 @@
+/*
+ * Phone OTP form — same pattern as website /forms/new-customer
+ * (NewCustomerWizard). Touch targets ~48px from docs/extraction
+ * (spacing 48px, 4 hits). Admin density 32–36px applies to ops
+ * chrome (tables/panels), not this auth form.
+ */
 .card {
   width: 100%;
-  max-width: 24rem;
+  max-width: 24rem; /* UNVERIFIED, proposed, pending Avinash's confirmation — no form max-width in extraction; keep existing */
   margin-inline: auto;
-  padding: 12px;
+  padding: 12px; /* spacing 12px, 57 hits — card text padding */
   background: var(--bg-card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-card); /* 20px, 116 hits */
+  box-shadow: var(--shadow-card); /* shadows[0], 26 hits */
+  font-size: 1rem; /* form scale: most UI 14–16px; override admin density body */
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px; /* spacing 16px, 3 hits — form stack; website uses 1.25rem (20px) UNVERIFIED vs commonValues */
 }
 
 .title {
-  font-size: 1.125rem;
+  font-size: 1.25rem; /* 20px / 600 — typography body, 4 hits */
   font-weight: 600;
   color: var(--text-dark);
 }
 
 .hint {
   color: var(--text-gray);
-  font-size: 0.875rem;
+  font-size: 0.875rem; /* 14px / labels — typography 14px, high */
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 4px; /* spacing 4px, 60 hits */
 }
 
 .field label {
-  font-size: 0.875rem;
+  font-size: 0.875rem; /* 14px / 500 labels — docs Typography */
   font-weight: 500;
   color: var(--text-gray);
 }
 
-/* Admin density: control height 32–36px; forms use --radius-md (docs) */
 .field input,
 .phone input {
-  min-height: 36px;
-  padding: 8px 12px;
-  border-radius: var(--radius-md);
+  min-height: 48px; /* docs touch targets ~48px; spacing 48px, 4 hits */
+  padding: 12px; /* spacing 12px, 57 hits */
+  border-radius: var(--radius-md); /* forms: --radius-md */
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   font: inherit;
-  font-size: 1rem;
+  font-size: 1rem; /* 16px body */
   font-weight: 500;
   transition:
     border-color var(--duration-quick) var(--ease-standard),
@@ -61,13 +67,13 @@
 
 .field input:focus-visible {
   border-color: var(--border-focus);
-  box-shadow: var(--shadow-focus);
+  box-shadow: var(--shadow-focus); /* UNVERIFIED 3px ring — docs working value */
 }
 
 .phone {
   display: flex;
   align-items: stretch;
-  min-height: 36px;
+  min-height: 48px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-card);
@@ -79,7 +85,7 @@
 
 .phone:focus-within {
   border-color: var(--border-focus);
-  box-shadow: var(--shadow-focus);
+  box-shadow: var(--shadow-focus); /* UNVERIFIED */
 }
 
 .phone input {
@@ -93,7 +99,7 @@
 .prefix {
   display: flex;
   align-items: center;
-  padding: 0 12px;
+  padding: 0 12px; /* spacing 12px, 57 hits */
   border-right: 1px solid var(--border-color);
   font-weight: 600;
   background: var(--color-focus-muted);
@@ -111,19 +117,26 @@
 }
 
 .primary {
-  min-height: 36px;
-  padding: 0 12px;
+  min-height: 48px; /* primary CTA ~48px */
+  padding: 0 16px; /* spacing 16px, 3 hits */
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-accent);
   color: var(--text-on-accent);
   font-weight: 700;
   cursor: pointer;
-  transition: background-color var(--duration-emphasized) var(--ease-standard);
+  transition:
+    background-color var(--duration-emphasized) var(--ease-standard),
+    transform var(--duration-emphasized) var(--ease-standard);
 }
 
 .primary:hover {
   background: var(--color-accent-hover);
+}
+
+.primary:active {
+  /* docs Buttons: slight press scale — exact 0.98 factor UNVERIFIED, proposed, pending Avinash's confirmation */
+  transform: scale(0.98);
 }
 
 .primary:disabled {
@@ -134,11 +147,11 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 4px; /* spacing 4px, 60 hits */
 }
 
 .quiet {
-  min-height: 32px;
+  min-height: 40px; /* spacing 40px, 4 hits — closest extracted to website’s 44px quiet links */
   padding: 0;
   border: 0;
   background: transparent;
@@ -161,7 +174,8 @@
   clip: rect(0, 0, 0, 0);
 }
 
-@media (max-width: 479px) {
+/* full-width primary below --bp-md (744), same as website form */
+@media (max-width: 743px) {
   .primary {
     width: 100%;
   }

@@ -10,11 +10,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 12px; /* spacing 12px, 57 hits */
+  /* UNVERIFIED, proposed, pending Avinash's confirmation — header min-height not in extraction (website uses 72px); keep denser admin 56px */
   min-height: 56px;
   max-width: var(--content-max);
   margin-inline: auto;
-  padding-inline: 16px;
+  padding-inline: 16px; /* gutters: 16 / 24 / 32 */
 }
 
 @media (min-width: 744px) {
@@ -30,16 +31,16 @@
 }
 
 .brand {
-  font-size: 1.125rem;
+  font-size: 1.25rem; /* 20px — typography sizes include 20px; weight 700 matches heading-1 */
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.18px; /* typography 20px/600 spacing observation; applied to wordmark */
   color: var(--text-dark);
 }
 
 .meta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 8px; /* spacing 8px, 57 hits */
   flex-wrap: wrap;
   justify-content: flex-end;
 }
@@ -47,16 +48,18 @@
 .phone {
   color: var(--text-gray);
   font-weight: 500;
+  font-size: 0.875rem; /* 14px body */
 }
 
+/* Outlined pill — docs Components → Pill (Login/account); Admin density control height 32–36px */
 .signOut {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--text-dark);
+  min-height: 36px; /* Admin density control height 32–36px */
+  padding: 0 12px; /* spacing 12px, 57 hits */
+  border: 1px solid var(--text-dark); /* pill border — docs */
   border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-dark);
-  font-weight: 600;
+  font-weight: 600; /* medium/semibold weight for pill */
   cursor: pointer;
   transition: background-color var(--duration-quick) var(--ease-standard);
 }
