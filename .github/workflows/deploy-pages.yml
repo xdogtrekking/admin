@@ -30,9 +30,17 @@ jobs:
       - name: Install
         run: npm ci
 
+      # Pin lives in scripts/docs-design-pin.mjs — must match docs design/README.md fetch pattern.
+      - name: Fetch shared design/common.css from docs (pinned)
+        env:
+          DOCS_READ_TOKEN: ${{ secrets.DOCS_READ_TOKEN }}
+        run: npm run fetch:common-css
+
       - name: Build static export
         env:
           GITHUB_PAGES: "true"
+          # prebuild also fetches; token keeps the pin path available if cache is cold
+          DOCS_READ_TOKEN: ${{ secrets.DOCS_READ_TOKEN }}
         run: npm run build
 
       - name: Ensure CNAME in export

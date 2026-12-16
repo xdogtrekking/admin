@@ -11,9 +11,9 @@
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: 12px; /* spacing 12px, 57 hits */
-  padding-block: 16px; /* Admin density / gutter step */
-  padding-inline: 16px;
+  gap: var(--space-12);
+  padding-block: var(--space-16);
+  padding-inline: var(--space-16);
   max-width: var(--content-max);
   width: 100%;
   margin-inline: auto;
@@ -21,18 +21,18 @@
 
 @media (min-width: 744px) {
   .main {
-    padding-inline: 24px;
+    padding-inline: var(--space-24);
   }
 }
 
 @media (min-width: 950px) {
   .main {
-    padding-inline: 32px;
+    padding-inline: var(--space-32);
   }
 }
 
 .loading {
   text-align: center;
   color: var(--text-gray);
-  font-size: 0.875rem;
+  font-size: var(--font-size-14);
 }

@@ -2,8 +2,10 @@
 
 This file holds **no** design tokens or rules.
 
-**Docs is strictly authoritative.** Private repo [`xdogtrekking/docs`](https://github.com/xdogtrekking/docs) → [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/a3c173000e72fae198d18275313c9a55b365be66/design/DESIGN.md) (docs commit `a3c173000e72fae198d18275313c9a55b365be66`).
+**Docs is strictly authoritative.** Private repo [`xdogtrekking/docs`](https://github.com/xdogtrekking/docs) → [`design/`](https://github.com/xdogtrekking/docs/tree/b89a260d307a71ebf0c488668c683c716405d931/design) (docs commit `b89a260d307a71ebf0c488668c683c716405d931`).
 
-That canonical file defines shared tokens, component conventions, **Responsiveness**, Admin density, and **Extraction-first — ABSOLUTE, ZERO TOLERANCE**: every design value must be backed by `design/dembrandt/` extraction (cite source) or marked `UNVERIFIED, proposed, pending Avinash's confirmation`. **UNVERIFIED values must not be treated as decided.** Dembrandt drafts: `docs` → `design/dembrandt/`.
+- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/b89a260d307a71ebf0c488668c683c716405d931/design/DESIGN.md) — tokens, Responsiveness, Admin density, Extraction-first
+- [`design/common.css`](https://github.com/xdogtrekking/docs/blob/b89a260d307a71ebf0c488668c683c716405d931/design/common.css) — shared CSS tokens + base styles (build-time fetch only)
+- [`design/README.md`](https://github.com/xdogtrekking/docs/blob/b89a260d307a71ebf0c488668c683c716405d931/design/README.md) — how to fetch and pin
 
-This admin repo holds **pointers only**. The app **consumes** docs tokens in `src/app/globals.css` `:root` (source comment cites docs `a3c1730`). It makes **no** local design decisions. Any token or responsiveness change is made in **docs first**, then applied here. Stay in sync with docs on every commit.
+This admin repo holds **pointers only**. At build/dev, `npm run fetch:common-css` downloads `design/common.css` from the pinned docs commit (`scripts/docs-design-pin.mjs`) into `src/styles/xdog-common.css` (gitignored) and the bundler includes it in the Pages export. The browser never loads the private docs path. Re-pin `DOCS_COMMIT` when adopting a newer docs design commit.

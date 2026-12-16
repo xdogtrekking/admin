@@ -1,7 +1,7 @@
 .header {
   position: sticky;
   top: 0;
-  z-index: var(--header-z);
+  z-index: 40; /* app chrome stacking — not a design token */
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-color);
 }
@@ -10,56 +10,56 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px; /* spacing 12px, 57 hits */
-  /* UNVERIFIED, proposed, pending Avinash's confirmation — header min-height not in extraction (website uses 72px); keep denser admin 56px */
+  gap: var(--space-12);
+  /* UNVERIFIED, proposed, pending Avinash's confirmation — header min-height not in extraction; denser admin chrome */
   min-height: 56px;
   max-width: var(--content-max);
   margin-inline: auto;
-  padding-inline: 16px; /* gutters: 16 / 24 / 32 */
+  padding-inline: var(--space-16);
 }
 
 @media (min-width: 744px) {
   .inner {
-    padding-inline: 24px;
+    padding-inline: var(--space-24);
   }
 }
 
 @media (min-width: 950px) {
   .inner {
-    padding-inline: 32px;
+    padding-inline: var(--space-32);
   }
 }
 
 .brand {
-  font-size: 1.25rem; /* 20px — typography sizes include 20px; weight 700 matches heading-1 */
-  font-weight: 700;
-  letter-spacing: -0.18px; /* typography 20px/600 spacing observation; applied to wordmark */
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.18px; /* typography 20px spacing observation */
   color: var(--text-dark);
 }
 
 .meta {
   display: flex;
   align-items: center;
-  gap: 8px; /* spacing 8px, 57 hits */
+  gap: var(--space-8);
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
 .phone {
   color: var(--text-gray);
-  font-weight: 500;
-  font-size: 0.875rem; /* 14px body */
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-14);
 }
 
-/* Outlined pill — docs Components → Pill (Login/account); Admin density control height 32–36px */
+/* Outlined pill — docs Components → Pill; Admin density control height 32–36px */
 .signOut {
-  min-height: 36px; /* Admin density control height 32–36px */
-  padding: 0 12px; /* spacing 12px, 57 hits */
-  border: 1px solid var(--text-dark); /* pill border — docs */
+  min-height: 36px; /* Admin density (docs DESIGN.md) */
+  padding: 0 var(--space-12);
+  border: 1px solid var(--text-dark);
   border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-dark);
-  font-weight: 600; /* medium/semibold weight for pill */
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition: background-color var(--duration-quick) var(--ease-standard);
 }

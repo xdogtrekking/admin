@@ -5,7 +5,10 @@
   "description": "XDog Trekking admin app for project xdogtrekking-799a1 (Firebase rules live in xdogtrekking/docs → firebase/)",
   "type": "module",
   "scripts": {
+    "fetch:common-css": "node scripts/fetch-common-css.mjs",
+    "predev": "npm run fetch:common-css",
     "dev": "next dev --turbopack",
+    "prebuild": "npm run fetch:common-css",
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit"

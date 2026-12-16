@@ -1,59 +1,58 @@
 /*
- * Phone OTP form — same pattern as website /forms/new-customer
- * (NewCustomerWizard). Touch targets ~48px from docs/extraction
- * (spacing 48px, 4 hits). Admin density 32–36px applies to ops
- * chrome (tables/panels), not this auth form.
+ * Phone OTP form — same pattern as website /forms/new-customer.
+ * Consumes docs common.css tokens. Touch targets use --space-48.
+ * Admin density 32–36px applies to ops chrome, not this auth form.
  */
 .card {
   width: 100%;
   max-width: 24rem; /* UNVERIFIED, proposed, pending Avinash's confirmation — no form max-width in extraction; keep existing */
   margin-inline: auto;
-  padding: 12px; /* spacing 12px, 57 hits — card text padding */
+  padding: var(--space-12);
   background: var(--bg-card);
-  border-radius: var(--radius-card); /* 20px, 116 hits */
-  box-shadow: var(--shadow-card); /* shadows[0], 26 hits */
-  font-size: 1rem; /* form scale: most UI 14–16px; override admin density body */
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  font-size: var(--font-size-16); /* form scale vs denser admin chrome */
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 16px; /* spacing 16px, 3 hits — form stack; website uses 1.25rem (20px) UNVERIFIED vs commonValues */
+  gap: var(--space-16);
 }
 
 .title {
-  font-size: 1.25rem; /* 20px / 600 — typography body, 4 hits */
-  font-weight: 600;
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-dark);
 }
 
 .hint {
   color: var(--text-gray);
-  font-size: 0.875rem; /* 14px / labels — typography 14px, high */
+  font-size: var(--font-size-14);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 4px; /* spacing 4px, 60 hits */
+  gap: var(--space-4);
 }
 
 .field label {
-  font-size: 0.875rem; /* 14px / 500 labels — docs Typography */
-  font-weight: 500;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
   color: var(--text-gray);
 }
 
 .field input,
 .phone input {
-  min-height: 48px; /* docs touch targets ~48px; spacing 48px, 4 hits */
-  padding: 12px; /* spacing 12px, 57 hits */
-  border-radius: var(--radius-md); /* forms: --radius-md */
+  min-height: var(--space-48);
+  padding: var(--space-12);
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   font: inherit;
-  font-size: 1rem; /* 16px body */
-  font-weight: 500;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-medium);
   transition:
     border-color var(--duration-quick) var(--ease-standard),
     box-shadow var(--duration-quick) var(--ease-standard),
@@ -73,7 +72,7 @@
 .phone {
   display: flex;
   align-items: stretch;
-  min-height: 48px;
+  min-height: var(--space-48);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-card);
@@ -99,9 +98,9 @@
 .prefix {
   display: flex;
   align-items: center;
-  padding: 0 12px; /* spacing 12px, 57 hits */
+  padding: 0 var(--space-12);
   border-right: 1px solid var(--border-color);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   background: var(--color-focus-muted);
 }
 
@@ -113,17 +112,17 @@
 
 .error {
   color: var(--error-red);
-  font-size: 0.875rem;
+  font-size: var(--font-size-14);
 }
 
 .primary {
-  min-height: 48px; /* primary CTA ~48px */
-  padding: 0 16px; /* spacing 16px, 3 hits */
+  min-height: var(--space-48);
+  padding: 0 var(--space-16);
   border: 0;
   border-radius: var(--radius-md);
   background: var(--color-accent);
   color: var(--text-on-accent);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
   transition:
     background-color var(--duration-emphasized) var(--ease-standard),
@@ -147,16 +146,16 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px; /* spacing 4px, 60 hits */
+  gap: var(--space-4);
 }
 
 .quiet {
-  min-height: 40px; /* spacing 40px, 4 hits — closest extracted to website’s 44px quiet links */
+  min-height: 40px; /* spacing 40px in raw commonValues (4 hits); closest to website 44px */
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--text-dark);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   text-decoration: underline;
   text-underline-offset: 0.15em;
   cursor: pointer;
@@ -174,7 +173,7 @@
   clip: rect(0, 0, 0, 0);
 }
 
-/* full-width primary below --bp-md (744), same as website form */
+/* full-width primary below --bp-md (744) */
 @media (max-width: 743px) {
   .primary {
     width: 100%;

@@ -14,3 +14,6 @@ ui-debug.log
 .runtimeconfig.json
 service-account*.json
 *-firebase-adminsdk-*.json
+
+# Generated from docs design/common.css at build/dev — not a second source of truth
+/src/styles/xdog-common.css

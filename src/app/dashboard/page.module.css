@@ -10,62 +10,62 @@
   max-width: var(--content-max);
   width: 100%;
   margin-inline: auto;
-  padding: 16px; /* Admin density page padding ~16px; gutters 16/24/32 */
+  padding: var(--space-16); /* Admin density page padding ~16px */
   display: flex;
   flex-direction: column;
-  gap: 12px; /* Admin density gaps 8–12px; spacing 12px, 57 hits */
+  gap: var(--space-12); /* Admin density gaps 8–12px */
 }
 
 @media (min-width: 744px) {
   .main {
-    padding-inline: 24px;
+    padding-inline: var(--space-24);
   }
 }
 
 @media (min-width: 950px) {
   .main {
-    padding-inline: 32px;
+    padding-inline: var(--space-32);
   }
 }
 
-/* Admin density: panels use --radius-md (8px), not --radius-card */
+/* Admin density (docs): panels use --radius-md, not --radius-card */
 .panel {
-  padding: 12px; /* spacing 12px, 57 hits */
+  padding: var(--space-12);
   background: var(--bg-card);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-color); /* thin borders OK on admin chrome */
+  border: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  gap: 8px; /* spacing 8px, 57 hits */
+  gap: var(--space-8);
 }
 
 .title {
-  font-size: 1rem; /* 16px — most UI 14–16px under admin density base */
-  font-weight: 600;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
   color: var(--text-dark);
 }
 
 .note {
   color: var(--text-gray);
-  font-size: 0.875rem; /* 14px */
+  font-size: var(--font-size-14);
 }
 
 .todo {
-  padding: 12px;
+  padding: var(--space-12);
   border-radius: var(--radius-md);
   background: var(--color-focus-muted);
   color: var(--text-dark);
   border: 1px solid var(--border-color);
-  font-size: 0.875rem;
+  font-size: var(--font-size-14);
 }
 
 .todo code {
-  font-size: 0.8rem; /* Admin density table/meta ~0.8rem */
+  font-size: var(--font-size-12); /* Admin density table/meta ~0.8rem */
 }
 
 .loading,
 .error {
-  padding: 16px;
+  padding: var(--space-16);
   text-align: center;
   color: var(--text-gray);
 }
