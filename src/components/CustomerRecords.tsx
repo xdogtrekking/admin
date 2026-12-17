@@ -1,9 +1,22 @@
 "use client";
 
-import { useEffect, useState, type MouseEvent } from "react";
-import { collection, doc, getDoc, getDocs, updateDoc } from "firebase/firestore";
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  orderBy,
+  query,
+  startAfter,
+  updateDoc,
+  where,
+  type QueryDocumentSnapshot,
+} from "firebase/firestore";
 import { customerDetailPath, openCustomer } from "@/lib/customerRoute";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
+import { phoneError, nationalNumber } from "@/lib/phone";
 import { useAuth } from "./AuthProvider";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
@@ -189,54 +202,178 @@ function readError(error: unknown): "denied" | "error" {
   return code.includes("permission-denied") ? "denied" : "error";
 }
 
+const pageSize = 25;
+
 export function CustomerList() {
   const { user } = useAuth();
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [message, setMessage] = useState("");
+  const [phone, setPhone] = useState("");
+  const [searchError, setSearchError] = useState("");
+  const [mode, setMode] = useState<"page" | "search">("page");
+  const [page, setPage] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
+  const [pending, setPending] = useState(false);
+  const cursors = useRef<(QueryDocumentSnapshot | null)[]>([null]);
+  const request = useRef(0);
+
+  async function loadPage(index: number) {
+    const ticket = ++request.current;
+    setPending(true);
+    setSearchError("");
+    try {
+      const start = cursors.current[index];
+      const listQuery = query(
+        collection(getFirebaseFirestore(), "customers"),
+        orderBy("billingName"),
+        ...(start ? [startAfter(start)] : []),
+        limit(pageSize + 1),
+      );
+      const snap = await getDocs(listQuery);
+      if (ticket !== request.current) return;
+      const more = snap.docs.length > pageSize;
+      const docs = more ? snap.docs.slice(0, pageSize) : snap.docs;
+      const nextCursors = cursors.current.slice(0, index + 1);
+      nextCursors[index + 1] = docs.at(-1) ?? null;
+      cursors.current = nextCursors;
+      setCustomers(docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>)));
+      setHasNext(more);
+      setPage(index);
+      setMode("page");
+      setMessage(docs.length === 0 ? "No customers yet." : "");
+      setStatus("ready");
+    } catch (error) {
+      if (ticket !== request.current) return;
+      if (readError(error) === "denied") {
+        setStatus("denied");
+        setMessage("This phone cannot read customers.");
+      } else {
+        setStatus("error");
+        setMessage("Could not load customers.");
+      }
+    } finally {
+      if (ticket === request.current) setPending(false);
+    }
+  }
+
+  async function searchPhone(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const digits = nationalNumber(phone);
+    if (!digits) {
+      setSearchError("");
+      void loadPage(0);
+      return;
+    }
+    const invalid = phoneError(digits);
+    if (invalid) {
+      setSearchError(invalid);
+      return;
+    }
+    const ticket = ++request.current;
+    setPending(true);
+    setSearchError("");
+    try {
+      const snap = await getDocs(
+        query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${digits}`)),
+      );
+      if (ticket !== request.current) return;
+      setCustomers(snap.docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>)));
+      setMode("search");
+      setHasNext(false);
+      setMessage(snap.empty ? "No customer with that phone." : "");
+      setStatus("ready");
+    } catch (error) {
+      if (ticket !== request.current) return;
+      if (readError(error) === "denied") {
+        setStatus("denied");
+        setMessage("This phone cannot read customers.");
+      } else {
+        setStatus("error");
+        setMessage("Could not load customers.");
+      }
+    } finally {
+      if (ticket === request.current) setPending(false);
+    }
+  }
 
   useEffect(() => {
     if (!user) return;
-    let cancelled = false;
-
-    async function load() {
-      try {
-        const snap = await getDocs(collection(getFirebaseFirestore(), "customers"));
-        const rows = snap.docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>));
-        rows.sort((a, b) => a.billingName.localeCompare(b.billingName));
-        if (!cancelled) {
-          setCustomers(rows);
-          setStatus("ready");
-        }
-      } catch (error) {
-        if (cancelled) return;
-        if (readError(error) === "denied") {
-          setStatus("denied");
-          setMessage("This phone cannot read customers.");
-        } else {
-          setStatus("error");
-          setMessage("Could not load customers.");
-        }
-      }
-    }
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
+    void loadPage(0);
+    // The first page loads when this phone signs in. Later pages use the buttons.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
-  if (status === "loading") return <p className={styles.note}>Loading customers…</p>;
-  if (status === "denied" || status === "error") {
-    return (
-      <p className={status === "error" ? styles.error : styles.note} role={status === "error" ? "alert" : "status"}>
-        {message}
-      </p>
-    );
-  }
-  if (customers.length === 0) return <p className={styles.note}>No customers yet.</p>;
-
   return (
+    <div className={styles.list}>
+      <form className={styles.tools} onSubmit={(event) => void searchPhone(event)}>
+        <label className={styles.search} htmlFor="customer-phone">
+          <span className={styles.sr}>Phone</span>
+          <input
+            id="customer-phone"
+            name="phone"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="10-digit mobile"
+            value={phone}
+            aria-invalid={searchError ? true : undefined}
+            aria-describedby={searchError ? "customer-phone-error" : undefined}
+            onChange={(event) => {
+              setPhone(nationalNumber(event.target.value));
+              setSearchError("");
+            }}
+          />
+        </label>
+        <button type="submit" className={styles.toolButton} disabled={pending}>
+          Search
+        </button>
+        {mode === "search" ? (
+          <button
+            type="button"
+            className={styles.toolButton}
+            disabled={pending}
+            onClick={() => {
+              setPhone("");
+              void loadPage(0);
+            }}
+          >
+            Show list
+          </button>
+        ) : (
+          <div className={styles.pager}>
+            <button
+              type="button"
+              className={styles.toolButton}
+              disabled={pending || page === 0}
+              onClick={() => void loadPage(page - 1)}
+            >
+              Previous
+            </button>
+            <button
+              type="button"
+              className={styles.toolButton}
+              disabled={pending || !hasNext}
+              onClick={() => void loadPage(page + 1)}
+            >
+              Next
+            </button>
+          </div>
+        )}
+      </form>
+      {searchError ? (
+        <p id="customer-phone-error" className={styles.error} role="alert">
+          {searchError}
+        </p>
+      ) : null}
+      {status === "loading" ? <p className={styles.note}>Loading customers…</p> : null}
+      {status === "denied" || status === "error" ? (
+        <p className={status === "error" ? styles.error : styles.note} role={status === "error" ? "alert" : "status"}>
+          {message}
+        </p>
+      ) : null}
+      {status === "ready" && message ? <p className={styles.note}>{message}</p> : null}
+      {status === "ready" && customers.length > 0 ? (
     <div className={styles.table}>
       <div className={styles.head}>
         <span>Name</span>
@@ -266,6 +403,8 @@ export function CustomerList() {
           </li>
         ))}
       </ul>
+    </div>
+      ) : null}
     </div>
   );
 }
