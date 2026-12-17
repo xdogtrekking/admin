@@ -22,6 +22,14 @@ const moduleIcons: Record<string, IconName> = {
 };
 
 export default function DashboardPage() {
+  return (
+    <StaffShell title="Dashboard">
+      <DashboardDesk />
+    </StaffShell>
+  );
+}
+
+function DashboardDesk() {
   const { user } = useAuth();
   const gate = useStaffGate();
   const [day, setDay] = useState(todayIso);
@@ -31,10 +39,15 @@ export default function DashboardPage() {
   useEffect(() => {
     if (gate !== "ready" || !user) return;
     let cancelled = false;
-    void user.getIdTokenResult().then((token) => {
-      if (cancelled) return;
-      setRole(typeof token.claims.role === "string" ? token.claims.role : "");
-    });
+    void user.getIdTokenResult().then(
+      (token) => {
+        if (cancelled) return;
+        setRole(typeof token.claims.role === "string" ? token.claims.role : "");
+      },
+      () => {
+        if (!cancelled) setRole("");
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -48,7 +61,6 @@ export default function DashboardPage() {
   }
 
   return (
-    <StaffShell title="Dashboard">
       <div className={styles.layout} data-solo={role !== null && rider ? "true" : "false"}>
         <div className={styles.work}>
           <div className={styles.toolbar}>
@@ -119,7 +131,6 @@ export default function DashboardPage() {
           </ul>
         </aside> : null}
       </div>
-    </StaffShell>
   );
 }
 
