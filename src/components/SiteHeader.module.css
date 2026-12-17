@@ -31,6 +31,7 @@
 }
 
 .brand {
+  min-width: 0;
   font-size: var(--font-size-20);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.18px; /* typography 20px spacing observation */
@@ -41,11 +42,16 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
+  flex: 1 1 auto;
   flex-wrap: wrap;
   justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .phone {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: var(--text-gray);
   font-weight: var(--font-weight-medium);
   font-size: var(--font-size-14);

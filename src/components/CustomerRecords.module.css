@@ -21,6 +21,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: var(--space-12);
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-card);
@@ -104,6 +106,7 @@
 
 .name {
   min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
   color: var(--text-dark);
@@ -197,6 +200,8 @@
 
 .facts dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--font-size-14);
   color: var(--text-dark);
 }
@@ -213,10 +218,16 @@
 
 .docs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-8);
   align-items: start;
   margin: 0;
+}
+
+@media (min-width: 744px) {
+  .docs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .docBox {
@@ -371,12 +382,16 @@ button.docHead {
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
+  max-width: 100%;
+  min-width: 0;
   color: var(--text-dark);
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
 }
 
 .role select {
+  max-width: 100%;
+  min-width: 0;
   min-height: 36px;
   padding: 0 var(--space-8);
   border: 1px solid var(--border-color);
