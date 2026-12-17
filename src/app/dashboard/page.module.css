@@ -187,8 +187,14 @@
   transition: background-color var(--duration-base) var(--ease-standard);
 }
 
-.modules li:last-child a {
+.modules li:last-child a,
+.rail[aria-busy="true"] .modules li:last-child {
   border-bottom: 0;
+}
+
+.rail[aria-busy="true"] .modules li {
+  padding: var(--space-12);
+  border-bottom: 1px solid var(--border-color);
 }
 
 .modules a:hover {

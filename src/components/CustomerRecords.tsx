@@ -20,6 +20,8 @@ import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
 import { Icon } from "./Icon";
 import { OptionMenu } from "./OptionMenu";
+import { Shimmer, shimmerClass } from "./Shimmer";
+import { useStaffGate } from "./StaffShell";
 import type { IconName } from "./icons";
 import styles from "./CustomerRecords.module.css";
 
@@ -206,7 +208,7 @@ function DocumentBox({ type, label, file }: { type: string; label: string; file?
       >
         {heading}
       </button>
-      {phase === "loading" ? <p className={styles.docStatus}>Loading…</p> : null}
+      {phase === "loading" ? <Shimmer className={shimmerClass.preview} /> : null}
       {phase === "error" ? (
         <p className={`${styles.docStatus} ${styles.docStatusError}`} role="alert">
           Could not load this document.
@@ -270,6 +272,7 @@ function readError(error: unknown): "denied" | "index" | "error" {
 }
 
 const pageSize = 25;
+const shimmerRows = 6;
 
 export function CustomerList({
   section = "customers",
@@ -279,6 +282,7 @@ export function CustomerList({
   rolesOnly?: boolean;
 }) {
   const { user } = useAuth();
+  const gate = useStaffGate();
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "index" | "error">("loading");
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [message, setMessage] = useState("");
@@ -294,6 +298,7 @@ export function CustomerList({
   async function loadPage(index: number, prefix?: string) {
     const ticket = ++request.current;
     setPending(true);
+    setStatus("loading");
     try {
       const start = rolesOnly ? null : cursors.current[index];
       const listQuery = query(
@@ -352,6 +357,7 @@ export function CustomerList({
 
   async function searchCustomers(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (gate !== "ready") return;
     const typed = capitaliseFirstLetter(queryText);
     if (typed !== queryText) setQueryText(typed);
     const parsed = customerSearchQuery(typed);
@@ -365,6 +371,7 @@ export function CustomerList({
     }
     const ticket = ++request.current;
     setPending(true);
+    setStatus("loading");
     try {
       const snap = await getDocs(
         query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
@@ -394,11 +401,11 @@ export function CustomerList({
   }
 
   useEffect(() => {
-    if (!user) return;
+    if (gate !== "ready" || !user) return;
     void loadPage(0);
-    // The first page loads when this phone signs in. Later pages use the buttons.
+    // The list loads once this phone is allowed in. Later pages use the buttons.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [gate, user]);
 
   return (
     <div className={styles.list}>
@@ -416,7 +423,7 @@ export function CustomerList({
             onChange={(event) => setQueryText(capitaliseFirstLetter(event.target.value))}
           />
         </label>
-        <button type="submit" className={styles.toolButton} aria-label="Search" disabled={pending}>
+        <button type="submit" className={styles.toolButton} aria-label="Search" disabled={pending || gate !== "ready"}>
           <Icon name="search" size={16} />
         </button>
         {mode !== "page" ? (
@@ -435,7 +442,6 @@ export function CustomerList({
         ) : null}
       </form>
       )}
-      {status === "loading" ? <p className={styles.note}>{rolesOnly ? "Loading roles…" : "Loading customers…"}</p> : null}
       {status === "index" ? <p className={styles.note}>{message}</p> : null}
       {status === "denied" || status === "error" ? (
         <p className={status === "error" ? styles.error : styles.note} role={status === "error" ? "alert" : "status"}>
@@ -443,8 +449,8 @@ export function CustomerList({
         </p>
       ) : null}
       {status === "ready" && message ? <p className={styles.note}>{message}</p> : null}
-      {status === "ready" && customers.length > 0 ? (
-    <div className={styles.table}>
+      {status === "loading" || customers.length > 0 ? (
+    <div className={styles.table} aria-busy={status === "loading"}>
       <div className={styles.head}>
         <span>Name</span>
         <span>ID</span>
@@ -453,7 +459,19 @@ export function CustomerList({
         <span>Role</span>
       </div>
       <ul className={styles.rows}>
-        {customers.map((customer) => (
+        {status === "loading"
+          ? Array.from({ length: shimmerRows }, (_, index) => (
+              <li key={index}>
+                <div className={styles.row}>
+                  <Shimmer width="72%" />
+                  <Shimmer width="48%" />
+                  <Shimmer width="64%" />
+                  <Shimmer width="36%" />
+                  <Shimmer width="40%" />
+                </div>
+              </li>
+            ))
+          : customers.map((customer) => (
           <li key={customer.docId}>
             <a
               className={styles.row}
@@ -475,13 +493,13 @@ export function CustomerList({
       </ul>
     </div>
       ) : null}
-      {!rolesOnly && (mode === "page" || mode === "name") && status === "ready" ? (
+      {!rolesOnly && status !== "denied" && status !== "error" && status !== "index" ? (
         <div className={styles.pager}>
           <button
             type="button"
             className={styles.toolButton}
             aria-label="Previous page"
-            disabled={pending || page === 0}
+            disabled={status === "loading" || pending || page === 0}
             onClick={() => void loadPage(page - 1, mode === "name" ? namePrefix : undefined)}
           >
             <Icon name="chevron-left" size={16} />
@@ -490,7 +508,7 @@ export function CustomerList({
             type="button"
             className={styles.toolButton}
             aria-label="Next page"
-            disabled={pending || !hasNext}
+            disabled={status === "loading" || pending || !hasNext}
             onClick={() => void loadPage(page + 1, mode === "name" ? namePrefix : undefined)}
           >
             <Icon name="chevron-right" size={16} />
@@ -501,8 +519,43 @@ export function CustomerList({
   );
 }
 
+function DetailSkeleton() {
+  return (
+    <div className={styles.card} aria-busy="true">
+      <div className={styles.titleRow}>
+        <Shimmer width="46%" />
+        <Shimmer className={shimmerClass.switch} />
+      </div>
+      <dl className={styles.facts}>
+        {["Customer ID", "Phone", "Delivery Address", "Role"].map((label) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <Shimmer width="55%" />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <h3 className={styles.docsTitle}>Documents</h3>
+      <div className={styles.docs}>
+        {documentTypes.map((item) => (
+          <div key={item.type} className={styles.docBox} data-selected="false">
+            <div className={styles.docHead}>
+              <span className={styles.docIcon} aria-hidden>
+                <DocIcon type={item.type} />
+              </span>
+              <span className={styles.docLabel}>{item.label}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function CustomerDetail({ id }: { id: string }) {
   const { user } = useAuth();
+  const gate = useStaffGate();
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [message, setMessage] = useState("");
@@ -518,7 +571,7 @@ export function CustomerDetail({ id }: { id: string }) {
   const canEditRole = isAdmin && customer?.role !== "admin";
 
   useEffect(() => {
-    if (!user) return;
+    if (gate !== "ready" || !user) return;
     let cancelled = false;
 
     async function load() {
@@ -548,7 +601,7 @@ export function CustomerDetail({ id }: { id: string }) {
     return () => {
       cancelled = true;
     };
-  }, [user, id]);
+  }, [gate, user, id]);
 
   useEffect(() => {
     if (!user) return;
@@ -634,7 +687,7 @@ export function CustomerDetail({ id }: { id: string }) {
     }
   }
 
-  if (status === "loading") return <p className={styles.note}>Loading customer…</p>;
+  if (status === "loading") return <DetailSkeleton />;
   if (status !== "ready" || !customer) {
     return (
       <p className={status === "error" ? styles.error : styles.note} role={status === "error" ? "alert" : "status"}>

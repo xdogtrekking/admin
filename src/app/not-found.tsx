@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { recordIdInPath, type RecordSection } from "@/lib/customerRoute";
+import { Shimmer, shimmerClass } from "@/components/Shimmer";
 
 const sections: RecordSection[] = ["customers", "roles"];
 
@@ -23,8 +24,15 @@ export default function NotFound() {
     }
   }, []);
 
-  if (opening === "customers") return <p>Loading customer…</p>;
-  if (opening === "roles") return <p>Loading role…</p>;
+  if (opening) {
+    return (
+      <div className={shimmerClass.stack} aria-busy="true">
+        <Shimmer width="42%" />
+        <Shimmer width="68%" />
+        <Shimmer width="54%" />
+      </div>
+    );
+  }
 
   return (
     <p>

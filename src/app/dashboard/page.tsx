@@ -6,7 +6,8 @@ import { DayPicker } from "@/components/DayPicker";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
-import { StaffShell } from "@/components/StaffShell";
+import { Shimmer, shimmerClass } from "@/components/Shimmer";
+import { StaffShell, useStaffGate } from "@/components/StaffShell";
 import { MODULES } from "@/config/modules";
 import { isRiderRole } from "@/lib/staffAccess";
 import { dayHeading, shiftIso, todayIso } from "@/lib/deskDate";
@@ -22,16 +23,13 @@ const moduleIcons: Record<string, IconName> = {
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const [day, setDay] = useState<string | null>(null);
+  const gate = useStaffGate();
+  const [day, setDay] = useState(todayIso);
   const [role, setRole] = useState<string | null>(null);
   const rider = isRiderRole(role);
 
   useEffect(() => {
-    setDay((current) => current ?? todayIso());
-  }, []);
-
-  useEffect(() => {
-    if (!user) return;
+    if (gate !== "ready" || !user) return;
     let cancelled = false;
     void user.getIdTokenResult().then((token) => {
       if (cancelled) return;
@@ -40,7 +38,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [gate, user]);
 
   const dateLabelId = useId();
   const heading = day ? dayHeading(day) : "Today";
@@ -51,7 +49,7 @@ export default function DashboardPage() {
 
   return (
     <StaffShell title="Dashboard">
-      <div className={styles.layout} data-solo={role === null || rider ? "true" : "false"}>
+      <div className={styles.layout} data-solo={role !== null && rider ? "true" : "false"}>
         <div className={styles.work}>
           <div className={styles.toolbar}>
             <div className={styles.switcher}>
@@ -72,7 +70,12 @@ export default function DashboardPage() {
               </div>
             </div>
           </div>
-          {role === null ? null : (
+          {role === null ? (
+            <div className={styles.boards} aria-busy="true">
+              <Shimmer className={shimmerClass.block} />
+              <Shimmer className={shimmerClass.block} />
+            </div>
+          ) : (
             <div className={styles.boards}>
               <DayColumn title="Deliveries" icon="truck" count={0} empty="No deliveries on this day." />
               {rider ? (
@@ -83,7 +86,18 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
-        {role !== null && !rider ? <aside className={styles.rail} aria-label="Modules">
+        {role === null ? (
+          <aside className={styles.rail} aria-label="Modules" aria-busy="true">
+            <h2 className={styles.railTitle}>Modules</h2>
+            <ul className={styles.modules}>
+              {MODULES.map((module) => (
+                <li key={module.id}>
+                  <Shimmer />
+                </li>
+              ))}
+            </ul>
+          </aside>
+        ) : !rider ? <aside className={styles.rail} aria-label="Modules">
           <h2 className={styles.railTitle}>Modules</h2>
           <ul className={styles.modules}>
             {MODULES.map((module) => (

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { httpsCallable } from "firebase/functions";
 import { Icon } from "@/components/Icon";
+import { ShimmerBlock } from "@/components/Shimmer";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useAuth } from "@/components/AuthProvider";
 import { useStaffWatch } from "@/components/StaffSession";
@@ -14,6 +15,20 @@ import { isPortalRole, isStaffRole, SIGN_OUT_REASON_KEY } from "@/lib/staffAcces
 import styles from "./StaffShell.module.css";
 
 type Access = "loading" | "ready" | "denied" | "error";
+type Gate = "pending" | "ready" | "denied" | "error";
+
+const StaffGateContext = createContext<Gate>("pending");
+
+export function useStaffGate(): Gate {
+  return useContext(StaffGateContext);
+}
+
+/** Page chrome stays mounted. The slot shimmers until this phone is allowed in. */
+export function UntilReady({ children }: { children: ReactNode }) {
+  const gate = useStaffGate();
+  if (gate === "pending") return <ShimmerBlock />;
+  return children;
+}
 
 export function StaffShell({
   title,
@@ -95,9 +110,10 @@ export function StaffShell({
     }
   }
 
-  const waiting = !ready || !user || !watchReady || access === "loading";
+  const gate: Gate = !ready || !user || !watchReady || access === "loading" ? "pending" : access;
 
   return (
+    <StaffGateContext.Provider value={gate}>
     <div className={styles.page}>
       <SiteHeader
         homeHref={user ? "/dashboard/" : "/"}
@@ -126,13 +142,13 @@ export function StaffShell({
             ) : null}
             <h1 className={styles.title}>{title}</h1>
           </div>
-          {waiting ? <p className={styles.note}>Loading…</p> : null}
-          {!waiting && access === "ready" ? children : null}
-          {!waiting && access !== "ready" ? (
-            <p className={access === "error" ? styles.error : styles.note} role={access === "error" ? "alert" : "status"}>
+          {gate === "denied" || gate === "error" ? (
+            <p className={gate === "error" ? styles.error : styles.note} role={gate === "error" ? "alert" : "status"}>
               {message}
             </p>
-          ) : null}
+          ) : (
+            children
+          )}
           {signOutError ? (
             <p className={styles.error} role="alert">
               {signOutError}
@@ -141,5 +157,6 @@ export function StaffShell({
         </section>
       </main>
     </div>
+    </StaffGateContext.Provider>
   );
 }
