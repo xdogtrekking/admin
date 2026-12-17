@@ -14,6 +14,12 @@ type SiteHeaderProps = {
   signingOut?: boolean;
 };
 
+function reloadHome(event: MouseEvent<HTMLAnchorElement>) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  event.preventDefault();
+  window.location.assign(event.currentTarget.href);
+}
+
 function formatAccountPhone(value: string): string {
   const national = nationalNumber(value);
   if (national.length === 10) return displayPhone(national);
@@ -106,7 +112,7 @@ export function SiteHeader({
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <Link href={homeHref} className={styles.brand}>
+        <Link href={homeHref} className={styles.brand} onClick={reloadHome}>
           XD Admins
         </Link>
         {onSignOut ? (

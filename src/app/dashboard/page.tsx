@@ -9,7 +9,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { StaffShell } from "@/components/StaffShell";
 import { MODULES } from "@/config/modules";
 import { isRiderRole } from "@/lib/staffAccess";
-import { dayHeading, relativeDay, shiftIso, todayIso } from "@/lib/deskDate";
+import { dayHeading, shiftIso, todayIso } from "@/lib/deskDate";
 import styles from "./page.module.css";
 
 const moduleIcons: Record<string, IconName> = {
@@ -44,7 +44,6 @@ export default function DashboardPage() {
 
   const dateLabelId = useId();
   const heading = day ? dayHeading(day) : "Today";
-  const onToday = day ? relativeDay(day) === "Today" : true;
 
   function move(days: number) {
     setDay((current) => shiftIso(current ?? todayIso(), days));
@@ -67,14 +66,6 @@ export default function DashboardPage() {
               </button>
             </div>
             <div className={styles.picker}>
-              <button
-                type="button"
-                className={onToday ? styles.todayOn : styles.today}
-                aria-pressed={onToday}
-                onClick={() => setDay(todayIso())}
-              >
-                Today
-              </button>
               <div className={styles.dateField}>
                 <span id={dateLabelId}>Date</span>
                 <DayPicker labelledBy={dateLabelId} value={day} onChange={setDay} />
