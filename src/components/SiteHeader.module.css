@@ -39,31 +39,85 @@
   color: var(--color-ink-primary);
 }
 
-.meta {
-  display: flex;
+.account {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Ops chrome stays 36px. Circle uses --radius-circle. */
+.profile {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 36px; /* Admin density (docs DESIGN.md) */
+  height: 36px;
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: background-color var(--duration-quick) var(--ease-standard);
+}
+
+.profile:hover,
+.account[data-open="true"] .profile {
+  background: var(--color-focus-muted);
+}
+
+/* Padding is the pointer bridge from the icon to the card. */
+.menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 1;
+  padding-top: var(--space-8);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.account[data-open="true"] .menu {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-8);
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  min-width: 0;
-  max-width: 100%;
+  width: max-content;
+  max-width: calc(100vw - var(--space-32));
+  padding: var(--space-12);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+
+.name {
+  margin: 0;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-dark);
+  overflow-wrap: anywhere;
 }
 
 .phone {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--text-gray);
+  margin: 0;
+  font-size: var(--font-size-12);
   font-weight: var(--font-weight-medium);
-  font-size: var(--font-size-14);
+  color: var(--text-gray);
+  overflow-wrap: anywhere;
 }
 
 /* Outlined pill — docs Components → Pill; Admin density control height 32–36px */
 .signOut {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-8);
   min-height: 36px; /* Admin density (docs DESIGN.md) */
+  white-space: nowrap;
   padding: 0 var(--space-12);
   border: 1px solid var(--text-dark);
   border-radius: var(--radius-pill);

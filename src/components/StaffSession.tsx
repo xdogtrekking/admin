@@ -7,12 +7,26 @@ import { getFirebaseFirestore } from "@/lib/firebase";
 import { signOutUser } from "@/lib/phoneAuth";
 import { SIGN_OUT_REASON_KEY, sessionEndReason, type SignOutReason } from "@/lib/staffAccess";
 
+export type StaffProfile = {
+  name: string | null;
+  phone: string | null;
+};
+
 type StaffWatch = {
   /** First snapshot has settled, or nobody is signed in. */
   watchReady: boolean;
+  profile: StaffProfile;
 };
 
-const StaffWatchContext = createContext<StaffWatch>({ watchReady: false });
+const emptyProfile: StaffProfile = { name: null, phone: null };
+
+function textOrNull(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed || null;
+}
+
+const StaffWatchContext = createContext<StaffWatch>({ watchReady: false, profile: emptyProfile });
 
 export function useStaffWatch(): StaffWatch {
   return useContext(StaffWatchContext);
@@ -25,6 +39,7 @@ export function useStaffWatch(): StaffWatch {
 export function StaffSessionProvider({ children }: { children: ReactNode }) {
   const { ready, user } = useAuth();
   const [watchReady, setWatchReady] = useState(false);
+  const [profile, setProfile] = useState<StaffProfile>(emptyProfile);
   const ending = useRef(false);
   const hadCustomer = useRef(false);
 
@@ -33,12 +48,14 @@ export function StaffSessionProvider({ children }: { children: ReactNode }) {
     if (!user) {
       hadCustomer.current = false;
       ending.current = false;
+      setProfile(emptyProfile);
       setWatchReady(true);
       return;
     }
 
     hadCustomer.current = false;
     ending.current = false;
+    setProfile(emptyProfile);
     setWatchReady(false);
 
     const customers = query(
@@ -63,7 +80,13 @@ export function StaffSessionProvider({ children }: { children: ReactNode }) {
     const unsub = onSnapshot(
       customers,
       (snap) => {
-        const row = snap.docs[0]?.data() as { enabled?: unknown } | undefined;
+        const row = snap.docs[0]?.data() as
+          | { enabled?: unknown; billingName?: unknown; phone?: unknown }
+          | undefined;
+        setProfile({
+          name: textOrNull(row?.billingName),
+          phone: textOrNull(row?.phone),
+        });
         const reason = sessionEndReason(hadCustomer.current, snap.empty, row?.enabled === false);
         if (!snap.empty) hadCustomer.current = true;
         if (reason) {
@@ -81,6 +104,6 @@ export function StaffSessionProvider({ children }: { children: ReactNode }) {
   }, [ready, user]);
 
   return (
-    <StaffWatchContext.Provider value={{ watchReady }}>{children}</StaffWatchContext.Provider>
+    <StaffWatchContext.Provider value={{ watchReady, profile }}>{children}</StaffWatchContext.Provider>
   );
 }
