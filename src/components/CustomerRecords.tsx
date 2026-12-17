@@ -7,12 +7,12 @@ import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
 import styles from "./CustomerRecords.module.css";
 
-const labels: Record<string, string> = {
-  aadhaar: "Aadhaar",
-  pan: "PAN",
-  voter_id: "Voter ID",
-  college_id: "College ID",
-};
+const documentTypes = [
+  { type: "aadhaar", label: "Aadhaar" },
+  { type: "pan", label: "PAN" },
+  { type: "voter_id", label: "Voter ID" },
+  { type: "college_id", label: "College ID" },
+] as const;
 
 type IdFile = { type: string; file: string };
 
@@ -63,12 +63,11 @@ function isPdf(url: string): boolean {
   return path.endsWith(".pdf");
 }
 
-function DocumentBox({ type, file }: IdFile) {
+function DocumentBox({ type, label, file }: { type: string; label: string; file?: string }) {
   const [loaded, setLoaded] = useState(false);
   const [large, setLarge] = useState(false);
   const previewRef = useRef<HTMLButtonElement>(null);
-  const label = labels[type] ?? type;
-  const pdf = isPdf(file);
+  const pdf = file ? isPdf(file) : false;
   const heading = (
     <>
       <span className={styles.docIcon} aria-hidden>
@@ -82,8 +81,16 @@ function DocumentBox({ type, file }: IdFile) {
     if (loaded) previewRef.current?.focus();
   }, [loaded]);
 
+  if (!file) {
+    return (
+      <div className={styles.docBox} data-selected="false">
+        <div className={styles.docHead}>{heading}</div>
+      </div>
+    );
+  }
+
   return (
-    <div className={styles.docBox} data-loaded={loaded ? "true" : "false"}>
+    <div className={styles.docBox} data-selected="true">
       {loaded ? (
         <div className={styles.docHead}>{heading}</div>
       ) : (
@@ -93,18 +100,15 @@ function DocumentBox({ type, file }: IdFile) {
       )}
       {loaded ? (
         <div className={styles.previewWrap}>
-          {pdf ? (
-            <iframe title={label} src={file} className={styles.previewFrame} tabIndex={-1} />
-          ) : (
-            <img src={file} alt="" className={styles.previewImg} />
-          )}
           <button
             ref={previewRef}
             type="button"
             className={styles.previewOpen}
             aria-label={`Expand ${label}`}
             onClick={() => setLarge(true)}
-          />
+          >
+            {pdf ? <span className={styles.previewPdf}>PDF</span> : <img src={file} alt="" className={styles.previewImg} />}
+          </button>
         </div>
       ) : null}
       {large ? <FilePreviewDialog label={label} url={file} pdf={pdf} onClose={() => setLarge(false)} /> : null}
@@ -426,17 +430,16 @@ export function CustomerDetail({ id }: { id: string }) {
         ) : null}
       </div>
       <h3 className={styles.docsTitle}>Documents</h3>
-      {customer.documents.length === 0 ? (
-        <p className={styles.note}>No documents on this record.</p>
-      ) : (
-        <ul className={styles.docs}>
-          {customer.documents.map((document) => (
-            <li key={`${document.type}-${document.file}`}>
-              <DocumentBox type={document.type} file={document.file} />
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className={styles.docs}>
+        {documentTypes.map((item) => (
+          <DocumentBox
+            key={item.type}
+            type={item.type}
+            label={item.label}
+            file={customer.documents.find((document) => document.type === item.type)?.file}
+          />
+        ))}
+      </div>
       {rowError ? (
         <p className={styles.error} role="alert">
           {rowError}
