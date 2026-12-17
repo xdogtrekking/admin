@@ -50,8 +50,8 @@
   background: var(--bg-card);
   color: var(--text-dark);
   cursor: pointer;
-  transition: background-color var(--duration-quick) var(--ease-standard),
-    border-color var(--duration-quick) var(--ease-standard);
+  transition: background-color var(--duration-emphasized) var(--ease-standard),
+    border-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .step {
@@ -208,7 +208,7 @@
   padding: var(--space-12);
   border-bottom: 1px solid var(--border-color);
   color: var(--text-dark);
-  transition: background-color var(--duration-quick) var(--ease-standard);
+  transition: background-color var(--duration-base) var(--ease-standard);
 }
 
 .modules li:last-child a {

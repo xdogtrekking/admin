@@ -56,7 +56,7 @@
   background: var(--bg-card);
   color: var(--text-dark);
   cursor: pointer;
-  transition: background-color var(--duration-quick) var(--ease-standard);
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .profile:hover,
@@ -125,7 +125,7 @@
   color: var(--text-dark);
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
-  transition: background-color var(--duration-quick) var(--ease-standard);
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .signOut:hover {

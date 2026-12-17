@@ -55,9 +55,9 @@
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-medium);
   transition:
-    border-color var(--duration-quick) var(--ease-standard),
-    box-shadow var(--duration-quick) var(--ease-standard),
-    background-color var(--duration-quick) var(--ease-standard);
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base) var(--ease-standard);
 }
 
 .field input:hover,
@@ -84,8 +84,8 @@
   background: var(--bg-card);
   overflow: hidden;
   transition:
-    border-color var(--duration-quick) var(--ease-standard),
-    box-shadow var(--duration-quick) var(--ease-standard);
+    border-color var(--duration-base) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard);
 }
 
 .phone:focus-within {
@@ -133,17 +133,11 @@
   color: var(--text-on-accent);
   font-weight: var(--font-weight-bold);
   cursor: pointer;
-  transition:
-    background-color var(--duration-emphasized) var(--ease-standard),
-    transform var(--duration-emphasized) var(--ease-standard);
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .primary:hover {
   background: var(--color-accent-hover);
-}
-
-.primary:active {
-  transform: scale(0.99);
 }
 
 .primary:disabled {

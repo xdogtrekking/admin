@@ -44,7 +44,7 @@
 .chevron {
   display: inline-flex;
   color: var(--text-gray);
-  transition: transform var(--duration-quick) var(--ease-standard);
+  transition: transform var(--duration-emphasized) var(--ease-standard);
 }
 
 .root[data-open="true"] .chevron {
