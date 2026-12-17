@@ -2,22 +2,29 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { customerIdInPath } from "@/lib/customerRoute";
+import { recordIdInPath, type RecordSection } from "@/lib/customerRoute";
+
+const sections: RecordSection[] = ["customers", "roles"];
 
 export default function NotFound() {
-  const [openingCustomer, setOpeningCustomer] = useState(false);
+  const [opening, setOpening] = useState<RecordSection | null>(null);
 
   useEffect(() => {
-    const id = customerIdInPath(window.location.pathname);
-    if (!id) return;
     const path = window.location.pathname;
-    const at = path.indexOf("/customers");
-    const base = at === -1 ? "" : path.slice(0, at);
-    setOpeningCustomer(true);
-    window.location.replace(`${base}/customers/?id=${encodeURIComponent(id)}`);
+    for (const section of sections) {
+      const id = recordIdInPath(path, section);
+      if (!id) continue;
+      const marker = `/${section}`;
+      const at = path.indexOf(marker);
+      const base = at === -1 ? "" : path.slice(0, at);
+      setOpening(section);
+      window.location.replace(`${base}${marker}/?id=${encodeURIComponent(id)}`);
+      return;
+    }
   }, []);
 
-  if (openingCustomer) return <p>Loading customer…</p>;
+  if (opening === "customers") return <p>Loading customer…</p>;
+  if (opening === "roles") return <p>Loading role…</p>;
 
   return (
     <p>

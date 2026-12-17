@@ -15,7 +15,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
-import { customerDetailPath, openCustomer } from "@/lib/customerRoute";
+import { customerDetailPath, openCustomer, type RecordSection } from "@/lib/customerRoute";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
 import { Icon } from "./Icon";
@@ -33,6 +33,7 @@ const documentTypes = [
 type IdFile = { type: string; file: string };
 
 const customerRoles = ["user", "ops", "editor", "admin", "rider"] as const;
+const staffRoles = ["ops", "editor", "admin", "rider"] as const;
 type CustomerRole = (typeof customerRoles)[number];
 
 type ConfirmAction = { kind: "enabled"; next: boolean } | { kind: "role"; next: CustomerRole };
@@ -212,17 +213,25 @@ function customerFromData(docId: string, data: Record<string, unknown>): Custome
   };
 }
 
-function readError(error: unknown): "denied" | "error" {
+function readError(error: unknown): "denied" | "index" | "error" {
   const code =
     error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "";
-  return code.includes("permission-denied") ? "denied" : "error";
+  if (code.includes("permission-denied")) return "denied";
+  if (code.includes("failed-precondition")) return "index";
+  return "error";
 }
 
 const pageSize = 25;
 
-export function CustomerList() {
+export function CustomerList({
+  section = "customers",
+  rolesOnly = false,
+}: {
+  section?: RecordSection;
+  rolesOnly?: boolean;
+}) {
   const { user } = useAuth();
-  const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "denied" | "index" | "error">("loading");
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [message, setMessage] = useState("");
   const [queryText, setQueryText] = useState("");
@@ -241,6 +250,7 @@ export function CustomerList() {
       const start = cursors.current[index];
       const listQuery = query(
         collection(getFirebaseFirestore(), "customers"),
+        ...(rolesOnly ? [where("role", "in", [...staffRoles])] : []),
         orderBy("billingName"),
         ...(prefix
           ? [where("billingName", ">=", prefix), where("billingName", "<=", `${prefix}\uf8ff`)]
@@ -260,16 +270,30 @@ export function CustomerList() {
       setPage(index);
       setNamePrefix(prefix ?? "");
       setMode(prefix ? "name" : "page");
-      setMessage(docs.length === 0 ? (prefix ? "No customer with that name." : "No customers yet.") : "");
+      setMessage(
+        docs.length === 0
+          ? prefix
+            ? rolesOnly
+              ? "No one with that name."
+              : "No customer with that name."
+            : rolesOnly
+              ? "No one holds a role other than user."
+              : "No customers yet."
+          : "",
+      );
       setStatus("ready");
     } catch (error) {
       if (ticket !== request.current) return;
-      if (readError(error) === "denied") {
+      const kind = readError(error);
+      if (kind === "denied") {
         setStatus("denied");
         setMessage("This phone cannot read customers.");
+      } else if (kind === "index" && rolesOnly) {
+        setStatus("index");
+        setMessage("The roles list is not ready yet.");
       } else {
         setStatus("error");
-        setMessage("Could not load customers.");
+        setMessage(rolesOnly ? "Could not load roles." : "Could not load customers.");
       }
     } finally {
       if (ticket === request.current) setPending(false);
@@ -296,21 +320,30 @@ export function CustomerList() {
         query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
       );
       if (ticket !== request.current) return;
-      setCustomers(snap.docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>)));
+      const found = snap.docs
+        .map((item) => customerFromData(item.id, item.data() as Record<string, unknown>))
+        .filter((customer) => !rolesOnly || customer.role !== "user");
+      setCustomers(found);
       setNamePrefix("");
       setMode("phone");
       setHasNext(false);
       setPage(0);
-      setMessage(snap.empty ? "No customer with that phone." : "");
+      setMessage(
+        found.length === 0 ? (rolesOnly ? "No one with that phone." : "No customer with that phone.") : "",
+      );
       setStatus("ready");
     } catch (error) {
       if (ticket !== request.current) return;
-      if (readError(error) === "denied") {
+      const kind = readError(error);
+      if (kind === "denied") {
         setStatus("denied");
         setMessage("This phone cannot read customers.");
+      } else if (kind === "index" && rolesOnly) {
+        setStatus("index");
+        setMessage("The roles list is not ready yet.");
       } else {
         setStatus("error");
-        setMessage("Could not load customers.");
+        setMessage(rolesOnly ? "Could not load roles." : "Could not load customers.");
       }
     } finally {
       if (ticket === request.current) setPending(false);
@@ -327,10 +360,10 @@ export function CustomerList() {
   return (
     <div className={styles.list}>
       <form className={styles.tools} onSubmit={(event) => void searchCustomers(event)}>
-        <label className={styles.search} htmlFor="customer-search">
+        <label className={styles.search} htmlFor={rolesOnly ? "role-search" : "customer-search"}>
           <span className={styles.sr}>Name or phone</span>
           <input
-            id="customer-search"
+            id={rolesOnly ? "role-search" : "customer-search"}
             name="q"
             type="text"
             autoComplete="off"
@@ -357,7 +390,8 @@ export function CustomerList() {
           </button>
         ) : null}
       </form>
-      {status === "loading" ? <p className={styles.note}>Loading customers…</p> : null}
+      {status === "loading" ? <p className={styles.note}>{rolesOnly ? "Loading roles…" : "Loading customers…"}</p> : null}
+      {status === "index" ? <p className={styles.note}>{message}</p> : null}
       {status === "denied" || status === "error" ? (
         <p className={status === "error" ? styles.error : styles.note} role={status === "error" ? "alert" : "status"}>
           {message}
@@ -378,11 +412,11 @@ export function CustomerList() {
           <li key={customer.docId}>
             <a
               className={styles.row}
-              href={customerDetailPath(customer.docId)}
+              href={customerDetailPath(customer.docId, section)}
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                 event.preventDefault();
-                openCustomer(customer.docId);
+                openCustomer(customer.docId, section);
               }}
             >
               <span className={styles.rowName}>{customer.billingName || "Unnamed customer"}</span>
