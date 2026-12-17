@@ -513,6 +513,7 @@ export function CustomerDetail({ id }: { id: string }) {
           aria-checked={customer.enabled}
           aria-label="Enabled"
           disabled={enabledLocked || pending !== null}
+          data-locked={enabledLocked ? "true" : "false"}
           data-pending={pending === "enabled" ? "true" : "false"}
           onClick={() => {
             void setEnabled(!customer.enabled);

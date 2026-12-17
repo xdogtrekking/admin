@@ -214,6 +214,13 @@
   background: var(--color-success-text);
 }
 
+/* Admin role is locked. Disabled fill is Ice Hairline, not the on-state green. */
+.switch[data-locked="true"],
+.switch[data-locked="true"][aria-checked="true"] {
+  background: var(--color-border-default);
+  cursor: not-allowed;
+}
+
 .switch:focus-visible {
   outline: none;
   box-shadow: var(--shadow-focus);
