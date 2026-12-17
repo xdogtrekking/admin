@@ -16,7 +16,7 @@ export function SiteHeader({ homeHref = "/", phoneLabel, onSignOut, signingOut }
     <header className={styles.header}>
       <div className={styles.inner}>
         <Link href={homeHref} className={styles.brand}>
-          XDog
+          XD Admins
         </Link>
         {phoneLabel || onSignOut ? (
           <div className={styles.meta}>

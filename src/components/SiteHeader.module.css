@@ -31,7 +31,8 @@
 }
 
 .brand {
-  min-width: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: var(--font-size-20);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.18px; /* typography 20px spacing observation */
