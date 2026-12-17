@@ -29,9 +29,17 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const menuId = useId();
   const accountRef = useRef<HTMLDivElement>(null);
+  const closeOnClick = useRef(false);
+  const suppressHover = useRef(false);
   const [open, setOpen] = useState(false);
   const name = accountName?.trim() || "";
   const phone = phoneLabel?.trim() ? formatAccountPhone(phoneLabel.trim()) : "";
+
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => setOpen(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -53,6 +61,7 @@ export function SiteHeader({
   function pointerLeft(event: MouseEvent<HTMLDivElement>) {
     const next = event.relatedTarget;
     if (next instanceof Node && event.currentTarget.contains(next)) return;
+    suppressHover.current = false;
     if (event.currentTarget.contains(document.activeElement)) return;
     setOpen(false);
   }
@@ -60,7 +69,38 @@ export function SiteHeader({
   function focusLeft(event: FocusEvent<HTMLDivElement>) {
     const next = event.relatedTarget;
     if (next instanceof Node && event.currentTarget.contains(next)) return;
+    suppressHover.current = false;
     setOpen(false);
+  }
+
+  function showFromHover() {
+    if (suppressHover.current) return;
+    setOpen(true);
+  }
+
+  function showFromFocus() {
+    if (suppressHover.current) return;
+    setOpen(true);
+  }
+
+  function holdClosedWhileHovered() {
+    if (accountRef.current?.matches(":hover")) suppressHover.current = true;
+  }
+
+  function onProfilePointerDown() {
+    closeOnClick.current = open;
+  }
+
+  function onProfileClick(event: MouseEvent<HTMLButtonElement>) {
+    const keyboard = event.detail === 0;
+    if (keyboard ? open : closeOnClick.current) {
+      closeOnClick.current = false;
+      holdClosedWhileHovered();
+      setOpen(false);
+      return;
+    }
+    closeOnClick.current = false;
+    setOpen(true);
   }
 
   return (
@@ -74,9 +114,9 @@ export function SiteHeader({
             ref={accountRef}
             className={styles.account}
             data-open={open ? "true" : "false"}
-            onMouseEnter={() => setOpen(true)}
+            onMouseEnter={showFromHover}
             onMouseLeave={pointerLeft}
-            onFocus={() => setOpen(true)}
+            onFocus={showFromFocus}
             onBlur={focusLeft}
           >
             <button
@@ -84,10 +124,11 @@ export function SiteHeader({
               className={styles.profile}
               aria-expanded={open}
               aria-controls={menuId}
-              aria-label={name ? `${name}, account` : "Account"}
-              onClick={() => setOpen(true)}
+              aria-label={open ? "Close account" : name ? `${name}, account` : "Account"}
+              onPointerDown={onProfilePointerDown}
+              onClick={onProfileClick}
             >
-              <Icon name="user" size={16} />
+              <Icon name={open ? "close" : "user"} size={16} />
             </button>
             <div
               id={menuId}
