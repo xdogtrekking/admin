@@ -6,7 +6,7 @@ import { DayPicker } from "@/components/DayPicker";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
-import { Shimmer, shimmerClass } from "@/components/Shimmer";
+import { Shimmer } from "@/components/Shimmer";
 import { StaffShell, useStaffGate } from "@/components/StaffShell";
 import { MODULES } from "@/config/modules";
 import { isRiderRole } from "@/lib/staffAccess";
@@ -84,8 +84,8 @@ function DashboardDesk() {
           </div>
           {role === null ? (
             <div className={styles.boards} aria-busy="true">
-              <Shimmer className={shimmerClass.block} />
-              <Shimmer className={shimmerClass.block} />
+              <BoardHold />
+              <BoardHold />
             </div>
           ) : (
             <div className={styles.boards}>
@@ -104,7 +104,14 @@ function DashboardDesk() {
             <ul className={styles.modules}>
               {MODULES.map((module) => (
                 <li key={module.id}>
-                  <Shimmer />
+                  <div className={styles.moduleHold}>
+                    <Shimmer className={styles.holdIcon} />
+                    <span className={styles.moduleText}>
+                      <Shimmer className={styles.holdName} />
+                      <Shimmer className={styles.holdHint} />
+                    </span>
+                    <Shimmer className={styles.holdChevron} />
+                  </div>
                 </li>
               ))}
             </ul>
@@ -131,6 +138,23 @@ function DashboardDesk() {
           </ul>
         </aside> : null}
       </div>
+  );
+}
+
+function BoardHold() {
+  return (
+    <section className={styles.board} aria-hidden="true">
+      <div className={styles.boardHead}>
+        <Shimmer className={styles.holdIcon} />
+        <div className={styles.boardTitle}>
+          <Shimmer className={styles.holdWord} />
+          <Shimmer className={styles.holdCount} />
+        </div>
+      </div>
+      <p className={styles.empty}>
+        <Shimmer className={styles.holdSentence} />
+      </p>
+    </section>
   );
 }
 

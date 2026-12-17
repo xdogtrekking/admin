@@ -157,6 +157,59 @@
   font-size: var(--font-size-14);
 }
 
+.boardHead .holdIcon,
+.moduleHold .holdIcon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-circle);
+}
+
+.boardTitle .holdWord {
+  width: 6.5rem;
+  height: calc(var(--font-size-14) * var(--line-height-body));
+}
+
+.boardTitle .holdCount {
+  /* Same outer box as the count pill: 12px line, 2px padding, 1px border, and the width of "0". */
+  width: calc(1ch + var(--space-8) * 2 + 2px);
+  height: calc(var(--font-size-12) * var(--line-height-body) + var(--space-2) * 2 + 2px);
+  margin-left: auto;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-semibold);
+}
+
+.moduleHold .holdChevron {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.empty .holdSentence {
+  width: min(100%, 16rem);
+  height: calc(var(--font-size-14) * var(--line-height-body));
+}
+
+.moduleHold {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.moduleText .holdName {
+  width: min(100%, 9rem);
+  height: calc(var(--font-size-14) * var(--line-height-body));
+}
+
+.moduleText .holdHint {
+  width: min(100%, 12rem);
+  height: calc(var(--font-size-12) * var(--line-height-body));
+}
+
 .rail {
   display: flex;
   flex-direction: column;
@@ -188,13 +241,8 @@
 }
 
 .modules li:last-child a,
-.rail[aria-busy="true"] .modules li:last-child {
+.modules li:last-child .moduleHold {
   border-bottom: 0;
-}
-
-.rail[aria-busy="true"] .modules li {
-  padding: var(--space-12);
-  border-bottom: 1px solid var(--border-color);
 }
 
 .modules a:hover {
