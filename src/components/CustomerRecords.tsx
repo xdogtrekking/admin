@@ -247,20 +247,24 @@ export function CustomerList({
     const ticket = ++request.current;
     setPending(true);
     try {
-      const start = cursors.current[index];
+      const start = rolesOnly ? null : cursors.current[index];
       const listQuery = query(
         collection(getFirebaseFirestore(), "customers"),
         ...(rolesOnly ? [where("role", "in", [...staffRoles])] : []),
         orderBy("billingName"),
-        ...(prefix
-          ? [where("billingName", ">=", prefix), where("billingName", "<=", `${prefix}\uf8ff`)]
-          : []),
-        ...(start ? [startAfter(start)] : []),
-        limit(pageSize + 1),
+        ...(rolesOnly
+          ? []
+          : [
+              ...(prefix
+                ? [where("billingName", ">=", prefix), where("billingName", "<=", `${prefix}\uf8ff`)]
+                : []),
+              ...(start ? [startAfter(start)] : []),
+              limit(pageSize + 1),
+            ]),
       );
       const snap = await getDocs(listQuery);
       if (ticket !== request.current) return;
-      const more = snap.docs.length > pageSize;
+      const more = !rolesOnly && snap.docs.length > pageSize;
       const docs = more ? snap.docs.slice(0, pageSize) : snap.docs;
       const nextCursors = cursors.current.slice(0, index + 1);
       nextCursors[index + 1] = docs.at(-1) ?? null;
@@ -272,12 +276,10 @@ export function CustomerList({
       setMode(prefix ? "name" : "page");
       setMessage(
         docs.length === 0
-          ? prefix
-            ? rolesOnly
-              ? "No one with that name."
-              : "No customer with that name."
-            : rolesOnly
-              ? "No one holds a role other than user."
+          ? rolesOnly
+            ? "No one holds a role other than user."
+            : prefix
+              ? "No customer with that name."
               : "No customers yet."
           : "",
       );
@@ -320,17 +322,13 @@ export function CustomerList({
         query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
       );
       if (ticket !== request.current) return;
-      const found = snap.docs
-        .map((item) => customerFromData(item.id, item.data() as Record<string, unknown>))
-        .filter((customer) => !rolesOnly || customer.role !== "user");
+      const found = snap.docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>));
       setCustomers(found);
       setNamePrefix("");
       setMode("phone");
       setHasNext(false);
       setPage(0);
-      setMessage(
-        found.length === 0 ? (rolesOnly ? "No one with that phone." : "No customer with that phone.") : "",
-      );
+      setMessage(found.length === 0 ? "No customer with that phone." : "");
       setStatus("ready");
     } catch (error) {
       if (ticket !== request.current) return;
@@ -338,12 +336,9 @@ export function CustomerList({
       if (kind === "denied") {
         setStatus("denied");
         setMessage("This phone cannot read customers.");
-      } else if (kind === "index" && rolesOnly) {
-        setStatus("index");
-        setMessage("The roles list is not ready yet.");
       } else {
         setStatus("error");
-        setMessage(rolesOnly ? "Could not load roles." : "Could not load customers.");
+        setMessage("Could not load customers.");
       }
     } finally {
       if (ticket === request.current) setPending(false);
@@ -359,15 +354,16 @@ export function CustomerList({
 
   return (
     <div className={styles.list}>
+      {rolesOnly ? null : (
       <form className={styles.tools} onSubmit={(event) => void searchCustomers(event)}>
-        <label className={styles.search} htmlFor={rolesOnly ? "role-search" : "customer-search"}>
-          <span className={styles.sr}>{rolesOnly ? "Name or phone" : "Phone Number or Name"}</span>
+        <label className={styles.search} htmlFor="customer-search">
+          <span className={styles.sr}>Phone Number or Name</span>
           <input
-            id={rolesOnly ? "role-search" : "customer-search"}
+            id="customer-search"
             name="q"
             type="text"
             autoComplete="off"
-            placeholder={rolesOnly ? "Name or 10-digit mobile" : "Phone Number or Name"}
+            placeholder="Phone Number or Name"
             value={queryText}
             onChange={(event) => setQueryText(capitaliseFirstLetter(event.target.value))}
           />
@@ -390,6 +386,7 @@ export function CustomerList({
           </button>
         ) : null}
       </form>
+      )}
       {status === "loading" ? <p className={styles.note}>{rolesOnly ? "Loading roles…" : "Loading customers…"}</p> : null}
       {status === "index" ? <p className={styles.note}>{message}</p> : null}
       {status === "denied" || status === "error" ? (
@@ -430,7 +427,7 @@ export function CustomerList({
       </ul>
     </div>
       ) : null}
-      {(mode === "page" || mode === "name") && status === "ready" ? (
+      {!rolesOnly && (mode === "page" || mode === "name") && status === "ready" ? (
         <div className={styles.pager}>
           <button
             type="button"
