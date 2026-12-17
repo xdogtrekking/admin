@@ -361,13 +361,13 @@ export function CustomerList({
     <div className={styles.list}>
       <form className={styles.tools} onSubmit={(event) => void searchCustomers(event)}>
         <label className={styles.search} htmlFor={rolesOnly ? "role-search" : "customer-search"}>
-          <span className={styles.sr}>Name or phone</span>
+          <span className={styles.sr}>{rolesOnly ? "Name or phone" : "Phone Number or Name"}</span>
           <input
             id={rolesOnly ? "role-search" : "customer-search"}
             name="q"
             type="text"
             autoComplete="off"
-            placeholder="Name or 10-digit mobile"
+            placeholder={rolesOnly ? "Name or 10-digit mobile" : "Phone Number or Name"}
             value={queryText}
             onChange={(event) => setQueryText(capitaliseFirstLetter(event.target.value))}
           />
