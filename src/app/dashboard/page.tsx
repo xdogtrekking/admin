@@ -16,7 +16,6 @@ const moduleIcons: Record<string, IconName> = {
   orders: "receipt",
   analytics: "bar-chart",
   roles: "shield",
-  today: "calendar",
 };
 
 export default function DashboardPage() {
