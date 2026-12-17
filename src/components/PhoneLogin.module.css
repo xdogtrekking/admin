@@ -116,6 +116,9 @@
 }
 
 .primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: var(--space-48);
   padding: 0 var(--space-16);
   border: 0;
@@ -140,6 +143,20 @@
 
 .primary:disabled {
   cursor: wait;
+}
+
+.primaryLabel {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.primaryLabel > span {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.primarySizer {
+  visibility: hidden;
 }
 
 .actions {
