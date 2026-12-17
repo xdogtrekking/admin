@@ -53,47 +53,165 @@
 
 .docs {
   list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8);
   margin: 0;
   padding: 0;
 }
 
-.docLabel {
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-dark);
-}
-
-.preview {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-top: var(--space-8);
+.docBox {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-4);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
+  background: var(--bg-card);
+  transition:
+    border-color var(--duration-quick) var(--ease-standard),
+    background-color var(--duration-quick) var(--ease-standard),
+    box-shadow var(--duration-quick) var(--ease-standard);
+}
+
+.docBox:hover {
+  border-color: var(--border-hover);
+}
+
+.docBox:focus-within {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.docBox[data-loaded="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-muted);
+}
+
+.docHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 36px;
+  min-width: 0;
+  padding: 0 var(--space-8) 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-dark);
+  font: inherit;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+}
+
+button.docHead {
+  width: 100%;
+  cursor: pointer;
+}
+
+.docLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.docIcon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-circle);
+  background: var(--bg-main);
+  display: grid;
+  place-items: center;
+  color: var(--text-dark);
+  transition:
+    background-color var(--duration-quick) var(--ease-standard),
+    box-shadow var(--duration-quick) var(--ease-standard);
+}
+
+.docBox:hover .docIcon,
+.docBox[data-loaded="true"] .docIcon {
+  background: var(--color-accent-muted);
+  box-shadow: var(--shadow-card);
+}
+
+.docBox[data-loaded="true"] .docIcon {
+  background: var(--bg-card);
+}
+
+.previewWrap {
+  position: relative;
+  width: 100%;
+  height: 120px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
   background: var(--bg-main);
 }
 
+.previewImg,
 .previewFrame {
   display: block;
   width: 100%;
-  height: 24rem;
-  margin-top: var(--space-8);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-main);
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  pointer-events: none;
 }
 
-.open {
-  display: inline-block;
-  margin-top: var(--space-8);
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-semibold);
+.previewOpen {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.previewOpen:focus-visible {
+  outline: none;
+}
+
+.lightbox {
+  border: 0;
+  border-radius: var(--radius-lg);
+  padding: var(--space-16);
+  background: var(--bg-card);
+  width: min(560px, calc(100% - var(--space-16) * 2));
+  max-height: calc(100% - var(--space-16) * 2);
+}
+
+.lightbox::backdrop {
+  background: var(--overlay-scrim);
+}
+
+.lightboxImg,
+.lightboxFrame {
+  display: block;
+  width: 100%;
+  height: 360px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-main);
+  object-fit: contain;
+}
+
+.close {
+  width: 100%;
+  min-height: 36px;
+  margin-top: var(--space-12);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
   color: var(--text-dark);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--color-focus-muted);
 }
 
 /* Outlined pill — docs Components → Pill; Admin density control height 32–36px */

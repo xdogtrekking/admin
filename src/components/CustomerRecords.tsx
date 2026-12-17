@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
@@ -52,6 +52,125 @@ function asDocuments(data: Record<string, unknown>): IdFile[] {
 function isPdf(url: string): boolean {
   const path = decodeURIComponent(url.split("?")[0] ?? "").toLowerCase();
   return path.endsWith(".pdf");
+}
+
+function DocumentBox({ type, file }: IdFile) {
+  const [loaded, setLoaded] = useState(false);
+  const [large, setLarge] = useState(false);
+  const previewRef = useRef<HTMLButtonElement>(null);
+  const label = labels[type] ?? type;
+  const pdf = isPdf(file);
+  const heading = (
+    <>
+      <span className={styles.docIcon} aria-hidden>
+        <DocIcon type={type} />
+      </span>
+      <span className={styles.docLabel}>{label}</span>
+    </>
+  );
+
+  useEffect(() => {
+    if (loaded) previewRef.current?.focus();
+  }, [loaded]);
+
+  return (
+    <div className={styles.docBox} data-loaded={loaded ? "true" : "false"}>
+      {loaded ? (
+        <div className={styles.docHead}>{heading}</div>
+      ) : (
+        <button type="button" className={styles.docHead} onClick={() => setLoaded(true)}>
+          {heading}
+        </button>
+      )}
+      {loaded ? (
+        <div className={styles.previewWrap}>
+          {pdf ? (
+            <iframe title={label} src={file} className={styles.previewFrame} tabIndex={-1} />
+          ) : (
+            <img src={file} alt="" className={styles.previewImg} />
+          )}
+          <button
+            ref={previewRef}
+            type="button"
+            className={styles.previewOpen}
+            aria-label={`Expand ${label}`}
+            onClick={() => setLarge(true)}
+          />
+        </div>
+      ) : null}
+      {large ? <FilePreviewDialog label={label} url={file} pdf={pdf} onClose={() => setLarge(false)} /> : null}
+    </div>
+  );
+}
+
+function FilePreviewDialog({
+  label,
+  url,
+  pdf,
+  onClose,
+}: {
+  label: string;
+  url: string;
+  pdf: boolean;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    dialogRef.current?.showModal();
+  }, []);
+
+  return (
+    <dialog ref={dialogRef} className={styles.lightbox} aria-label={`${label} preview`} onClose={onClose}>
+      {pdf ? (
+        <iframe title={label} src={url} className={styles.lightboxFrame} />
+      ) : (
+        <img src={url} alt={label} className={styles.lightboxImg} />
+      )}
+      <button type="button" className={styles.close} onClick={onClose}>
+        Close
+      </button>
+    </dialog>
+  );
+}
+
+function DocIcon({ type }: { type: string }) {
+  const common = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.6,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+  return (
+    <svg width="22" height="22" viewBox="0 0 28 28" aria-hidden>
+      {type === "aadhaar" ? (
+        <>
+          <rect x="5" y="7" width="18" height="14" rx="2" {...common} />
+          <circle cx="11" cy="14" r="2" {...common} />
+          <path d="M16 12h4M16 16h4" {...common} />
+        </>
+      ) : null}
+      {type === "pan" ? (
+        <>
+          <path d="M8 6h8l5 5v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" {...common} />
+          <path d="M16 6v5h5M10 16h8M10 19h5" {...common} />
+        </>
+      ) : null}
+      {type === "voter_id" ? (
+        <>
+          <rect x="6" y="7" width="16" height="14" rx="2" {...common} />
+          <path d="M11 14.5l2 2 4.5-4.5" {...common} />
+        </>
+      ) : null}
+      {type === "college_id" ? (
+        <>
+          <path d="M4 12l10-5 10 5-10 5z" {...common} />
+          <path d="M8 14.5V19c2.2 1.6 9.8 1.6 12 0v-4.5" {...common} />
+        </>
+      ) : null}
+    </svg>
+  );
 }
 
 export function CustomerRecords() {
@@ -174,19 +293,7 @@ export function CustomerRecords() {
             <ul className={styles.docs}>
               {customer.documents.map((document) => (
                 <li key={`${document.type}-${document.file}`}>
-                  <p className={styles.docLabel}>{labels[document.type] ?? document.type}</p>
-                  {isPdf(document.file) ? (
-                    <iframe
-                      title={labels[document.type] ?? document.type}
-                      src={document.file}
-                      className={styles.previewFrame}
-                    />
-                  ) : (
-                    <img src={document.file} alt={labels[document.type] ?? document.type} className={styles.preview} />
-                  )}
-                  <a className={styles.open} href={document.file} target="_blank" rel="noreferrer">
-                    Open {labels[document.type] ?? document.type}
-                  </a>
+                  <DocumentBox type={document.type} file={document.file} />
                 </li>
               ))}
             </ul>
