@@ -325,41 +325,23 @@ export function CustomerList() {
             }}
           />
         </label>
-        <button type="submit" className={styles.toolButton} disabled={pending}>
-          Search
+        <button type="submit" className={styles.toolButton} aria-label="Search" disabled={pending}>
+          <Icon name="search" size={16} />
         </button>
         {mode === "search" ? (
           <button
             type="button"
             className={styles.toolButton}
+            aria-label="Cancel search"
             disabled={pending}
             onClick={() => {
               setPhone("");
               void loadPage(0);
             }}
           >
-            Show list
+            <Icon name="close" size={16} />
           </button>
-        ) : (
-          <div className={styles.pager}>
-            <button
-              type="button"
-              className={styles.toolButton}
-              disabled={pending || page === 0}
-              onClick={() => void loadPage(page - 1)}
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              className={styles.toolButton}
-              disabled={pending || !hasNext}
-              onClick={() => void loadPage(page + 1)}
-            >
-              Next
-            </button>
-          </div>
-        )}
+        ) : null}
       </form>
       {searchError ? (
         <p id="customer-phone-error" className={styles.error} role="alert">
@@ -404,6 +386,28 @@ export function CustomerList() {
         ))}
       </ul>
     </div>
+      ) : null}
+      {mode === "page" && status === "ready" ? (
+        <div className={styles.pager}>
+          <button
+            type="button"
+            className={styles.toolButton}
+            aria-label="Previous page"
+            disabled={pending || page === 0}
+            onClick={() => void loadPage(page - 1)}
+          >
+            <Icon name="chevron-left" size={16} />
+          </button>
+          <button
+            type="button"
+            className={styles.toolButton}
+            aria-label="Next page"
+            disabled={pending || !hasNext}
+            onClick={() => void loadPage(page + 1)}
+          >
+            <Icon name="chevron-right" size={16} />
+          </button>
+        </div>
       ) : null}
     </div>
   );

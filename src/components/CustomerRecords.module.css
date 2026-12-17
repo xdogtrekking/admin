@@ -37,18 +37,22 @@
 
 .pager {
   display: flex;
+  justify-content: flex-end;
   gap: var(--space-8);
 }
 
 .toolButton {
-  height: 36px; /* Admin density control height */
-  padding: 0 var(--space-12);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px; /* Admin density control height */
+  height: 36px;
+  flex: 0 0 auto;
+  padding: 0;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-circle);
   background: var(--bg-card);
   color: var(--text-dark);
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 
