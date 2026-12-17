@@ -9,7 +9,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useStaffWatch } from "@/components/StaffSession";
 import { getFirebaseFunctions } from "@/lib/firebase";
 import { signOutUser } from "@/lib/phoneAuth";
-import { isStaffRole, SIGN_OUT_REASON_KEY } from "@/lib/staffAccess";
+import { isPortalRole, isStaffRole, SIGN_OUT_REASON_KEY } from "@/lib/staffAccess";
 import styles from "./StaffShell.module.css";
 
 type Access = "loading" | "ready" | "denied" | "error";
@@ -19,12 +19,14 @@ export function StaffShell({
   back = false,
   backLabel = "Customers",
   onBack,
+  staffOnly = false,
   children,
 }: {
   title: string;
   back?: boolean;
   backLabel?: string;
   onBack?: () => void;
+  staffOnly?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -53,11 +55,17 @@ export function StaffShell({
         await sync();
         const token = await current.getIdTokenResult(true);
         if (cancelled) return;
-        if (!isStaffRole(token.claims.role)) {
+        const role = token.claims.role;
+        if (!isPortalRole(role)) {
           setAccess("denied");
           setMessage(
-            "This phone has the user role. ops, editor, and admin can open this portal. Admin is set on the customer record, then this phone signs in again.",
+            "This phone has the user role. ops, editor, admin, and rider can open this portal. Admin is set on the customer record, then this phone signs in again.",
           );
+          return;
+        }
+        if (staffOnly && !isStaffRole(role)) {
+          setAccess("denied");
+          setMessage("Riders use the dashboard for deliveries and returns.");
           return;
         }
         setAccess("ready");
@@ -72,7 +80,7 @@ export function StaffShell({
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, staffOnly]);
 
   async function onSignOut() {
     setSigningOut(true);

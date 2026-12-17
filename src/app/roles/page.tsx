@@ -5,7 +5,7 @@ import styles from "@/components/StaffShell.module.css";
 
 export default function RolesPage() {
   return (
-    <StaffShell title="Roles" back>
+    <StaffShell title="Roles" back staffOnly>
       <p className={styles.note}>Roles is not in this demo yet.</p>
     </StaffShell>
   );

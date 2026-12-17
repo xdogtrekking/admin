@@ -8,13 +8,13 @@ export type AdminModule = {
 /**
  * Right-hand rail on /dashboard. Customers is live.
  * Orders, Analytics, Roles, and Today are routes only until those desks exist.
- * The day board (deliveries and pickups) lives on /dashboard itself.
+ * The day board lives on /dashboard. Riders see deliveries and returns, not this rail.
  */
 export const MODULES: readonly AdminModule[] = [
   {
     id: "customers",
     name: "Customers",
-    description: "Walk-in customers. Role user is normal. ops, editor, and admin are higher roles.",
+    description: "Walk-in customers. Role user is normal. ops, editor, admin, and rider are other roles.",
     path: "/customers/",
   },
   {
@@ -32,7 +32,7 @@ export const MODULES: readonly AdminModule[] = [
   {
     id: "roles",
     name: "Roles",
-    description: "Who is user, ops, editor, or admin.",
+    description: "Who is user, ops, editor, admin, or rider.",
     path: "/roles/",
   },
   {

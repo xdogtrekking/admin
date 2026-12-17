@@ -18,7 +18,7 @@ const documentTypes = [
 
 type IdFile = { type: string; file: string };
 
-const customerRoles = ["user", "ops", "editor", "admin"] as const;
+const customerRoles = ["user", "ops", "editor", "admin", "rider"] as const;
 type CustomerRole = (typeof customerRoles)[number];
 
 type Customer = {

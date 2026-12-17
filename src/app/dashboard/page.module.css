@@ -284,6 +284,10 @@
     grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
     align-items: start;
   }
+
+  .layout[data-solo="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,6 +6,14 @@ export function isStaffRole(role: unknown): boolean {
   return role === "ops" || role === "editor" || role === "admin";
 }
 
+export function isRiderRole(role: unknown): boolean {
+  return role === "rider";
+}
+
+export function isPortalRole(role: unknown): boolean {
+  return isStaffRole(role) || isRiderRole(role);
+}
+
 /**
  * Live customer-doc watch. A missing document does not sign anyone out
  * until this session has already seen that customer's document.

@@ -4,8 +4,10 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
+import { useAuth } from "@/components/AuthProvider";
 import { StaffShell } from "@/components/StaffShell";
 import { MODULES } from "@/config/modules";
+import { isRiderRole } from "@/lib/staffAccess";
 import { dayHeading, isIsoDate, relativeDay, shiftIso, todayIso } from "@/lib/deskDate";
 import styles from "./page.module.css";
 
@@ -18,11 +20,26 @@ const moduleIcons: Record<string, IconName> = {
 };
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const [day, setDay] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
+  const rider = isRiderRole(role);
 
   useEffect(() => {
     setDay((current) => current ?? todayIso());
   }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void user.getIdTokenResult().then((token) => {
+      if (cancelled) return;
+      setRole(typeof token.claims.role === "string" ? token.claims.role : "");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   const heading = day ? dayHeading(day) : "Today";
   const onToday = day ? relativeDay(day) === "Today" : true;
@@ -33,7 +50,7 @@ export default function DashboardPage() {
 
   return (
     <StaffShell title="Dashboard">
-      <div className={styles.layout}>
+      <div className={styles.layout} data-solo={role === null || rider ? "true" : "false"}>
         <div className={styles.work}>
           <div className={styles.toolbar}>
             <div className={styles.switcher}>
@@ -69,12 +86,18 @@ export default function DashboardPage() {
               </label>
             </div>
           </div>
-          <div className={styles.boards}>
-            <DayColumn title="Deliveries" icon="truck" count={0} empty="No deliveries on this day." />
-            <DayColumn title="Pickups" icon="package" count={0} empty="No pickups on this day." />
-          </div>
+          {role === null ? null : (
+            <div className={styles.boards}>
+              <DayColumn title="Deliveries" icon="truck" count={0} empty="No deliveries on this day." />
+              {rider ? (
+                <DayColumn title="Returns" icon="package" count={0} empty="No returns on this day." />
+              ) : (
+                <DayColumn title="Pickups" icon="package" count={0} empty="No pickups on this day." />
+              )}
+            </div>
+          )}
         </div>
-        <aside className={styles.rail} aria-label="Modules">
+        {role !== null && !rider ? <aside className={styles.rail} aria-label="Modules">
           <h2 className={styles.railTitle}>Modules</h2>
           <ul className={styles.modules}>
             {MODULES.map((module) => (
@@ -94,7 +117,7 @@ export default function DashboardPage() {
               </li>
             ))}
           </ul>
-        </aside>
+        </aside> : null}
       </div>
     </StaffShell>
   );
