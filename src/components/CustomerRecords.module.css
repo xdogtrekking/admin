@@ -214,25 +214,73 @@ button.docHead {
   background: var(--color-focus-muted);
 }
 
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+
 /* Outlined pill — docs Components → Pill; Admin density control height 32–36px */
-.blacklist {
-  align-self: flex-start;
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
   min-height: 36px;
-  padding: 0 var(--space-12);
+  padding: 0 var(--space-4) 0 var(--space-12);
   border: 1px solid var(--text-dark);
   border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-dark);
+  font: inherit;
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 
-.blacklist:hover {
+.toggle:hover {
   background: var(--color-focus-muted);
 }
 
-.blacklist:disabled {
+.toggle:disabled {
   cursor: wait;
+}
+
+.toggleValue {
+  min-width: 36px;
+  min-height: 28px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-pill);
+  background: var(--bg-main);
+  color: var(--text-dark);
+  font-size: var(--font-size-14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.toggle[aria-checked="true"] .toggleValue {
+  background: var(--text-dark);
+  color: var(--text-on-accent);
+}
+
+.role {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  color: var(--text-dark);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+}
+
+.role select {
+  min-height: 36px;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: var(--font-size-14);
 }
 
 .note {

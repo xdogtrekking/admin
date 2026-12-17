@@ -15,6 +15,9 @@ const labels: Record<string, string> = {
 
 type IdFile = { type: string; file: string };
 
+const customerRoles = ["user", "ops", "editor", "admin"] as const;
+type CustomerRole = (typeof customerRoles)[number];
+
 type Customer = {
   id: string;
   docId: string;
@@ -22,8 +25,13 @@ type Customer = {
   phone: string;
   address: string;
   enabled: boolean;
+  role: CustomerRole;
   documents: IdFile[];
 };
+
+function asRole(value: unknown): CustomerRole {
+  return customerRoles.includes(value as CustomerRole) ? (value as CustomerRole) : "user";
+}
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -178,8 +186,10 @@ export function CustomerRecords() {
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [message, setMessage] = useState("");
-  const [pendingId, setPendingId] = useState("");
+  const [pending, setPending] = useState<{ id: string; field: "enabled" | "role" } | null>(null);
+  const [actorRole, setActorRole] = useState("");
   const [rowError, setRowError] = useState("");
+  const isAdmin = actorRole === "admin";
 
   useEffect(() => {
     if (!user) return;
@@ -197,6 +207,7 @@ export function CustomerRecords() {
             phone: text(data.phone),
             address: text(data.address),
             enabled: data.enabled !== false,
+            role: asRole(data.role),
             documents: asDocuments(data),
           };
         });
@@ -227,8 +238,20 @@ export function CustomerRecords() {
     };
   }, [user]);
 
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void user.getIdTokenResult().then((token) => {
+      if (cancelled) return;
+      setActorRole(typeof token.claims.role === "string" ? token.claims.role : "");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
   async function setEnabled(customer: Customer, enabled: boolean) {
-    setPendingId(customer.docId);
+    setPending({ id: customer.docId, field: "enabled" });
     setRowError("");
     try {
       await updateDoc(doc(getFirebaseFirestore(), "customers", customer.docId), { enabled });
@@ -238,7 +261,24 @@ export function CustomerRecords() {
     } catch {
       setRowError(`Could not update ${customer.billingName || customer.id}.`);
     } finally {
-      setPendingId("");
+      setPending(null);
+    }
+  }
+
+  async function setRole(customer: Customer, role: string) {
+    if (!isAdmin || !customerRoles.includes(role as CustomerRole) || role === customer.role) return;
+    const next = role as CustomerRole;
+    setPending({ id: customer.docId, field: "role" });
+    setRowError("");
+    try {
+      await updateDoc(doc(getFirebaseFirestore(), "customers", customer.docId), { role: next });
+      setCustomers((rows) =>
+        rows.map((row) => (row.docId === customer.docId ? { ...row, role: next } : row)),
+      );
+    } catch {
+      setRowError(`Could not update ${customer.billingName || customer.id}.`);
+    } finally {
+      setPending(null);
     }
   }
 
@@ -271,21 +311,54 @@ export function CustomerRecords() {
               <dt>Delivery Address</dt>
               <dd className={styles.address}>{customer.address}</dd>
             </div>
-            <div>
-              <dt>Access</dt>
-              <dd>{customer.enabled ? "Enabled" : "Blacklisted"}</dd>
-            </div>
+            {isAdmin ? null : (
+              <div>
+                <dt>Role</dt>
+                <dd>{customer.role}</dd>
+              </div>
+            )}
           </dl>
-          <button
-            type="button"
-            className={styles.blacklist}
-            disabled={pendingId === customer.docId}
-            onClick={() => {
-              void setEnabled(customer, !customer.enabled);
-            }}
-          >
-            {pendingId === customer.docId ? "Saving…" : customer.enabled ? "Blacklist" : "Enable"}
-          </button>
+          <div className={styles.controls}>
+            <button
+              type="button"
+              role="switch"
+              className={styles.toggle}
+              aria-checked={customer.enabled}
+              aria-label="Enabled"
+              disabled={pending?.id === customer.docId}
+              onClick={() => {
+                void setEnabled(customer, !customer.enabled);
+              }}
+            >
+              <span>Enabled</span>
+              <span className={styles.toggleValue}>
+                {pending?.id === customer.docId && pending.field === "enabled"
+                  ? "…"
+                  : customer.enabled
+                    ? "true"
+                    : "false"}
+              </span>
+            </button>
+            {isAdmin ? (
+              <label className={styles.role}>
+                Role
+                <select
+                  value={customer.role}
+                  disabled={pending?.id === customer.docId}
+                  aria-label={`Role for ${customer.billingName || customer.id}`}
+                  onChange={(event) => {
+                    void setRole(customer, event.target.value);
+                  }}
+                >
+                  {customerRoles.map((role) => (
+                    <option key={role} value={role}>
+                      {role}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </div>
           <h3 className={styles.docsTitle}>Documents</h3>
           {customer.documents.length === 0 ? (
             <p className={styles.note}>No documents on this record.</p>
