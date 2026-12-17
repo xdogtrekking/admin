@@ -15,25 +15,25 @@ export const MODULES: readonly AdminModule[] = [
   {
     id: "customers",
     name: "All Customers",
-    description: "Walk-in customers. Role user is normal. ops, editor, admin, and rider are other roles.",
+    description: "Walk-in customer list",
     path: "/customers/",
   },
   {
     id: "orders",
     name: "All Orders",
-    description: "Web, WhatsApp, and counter orders.",
+    description: "Orders on every desk",
     path: "/orders/",
   },
   {
     id: "analytics",
     name: "View Analytics",
-    description: "Rentals, payments, and shop activity.",
+    description: "Rentals and payments",
     path: "/analytics/",
   },
   {
     id: "roles",
     name: "Manage Roles",
-    description: "Who is user, ops, editor, admin, or rider.",
+    description: "Who holds which role",
     path: "/roles/",
   },
 ];
