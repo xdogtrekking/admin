@@ -95,9 +95,40 @@ function isPdf(url: string): boolean {
   return path.endsWith(".pdf");
 }
 
+async function previewFile(blob: Blob, stored: string): Promise<{ pdf: boolean; blob: Blob }> {
+  const bytes = new Uint8Array(await blob.slice(0, 12).arrayBuffer());
+  const head = String.fromCharCode(...bytes.slice(0, 4));
+  const type = blob.type.toLowerCase();
+  const unnamed = type === "" || type === "application/octet-stream";
+  const pdf = type === "application/pdf" || head === "%PDF" || (unnamed && isPdf(stored));
+  if (pdf) {
+    return { pdf: true, blob: type === "application/pdf" ? blob : new Blob([blob], { type: "application/pdf" }) };
+  }
+  let image = type.startsWith("image/") ? type : "";
+  if (!image) {
+    if (bytes[0] === 0xff && bytes[1] === 0xd8) image = "image/jpeg";
+    else if (bytes[0] === 0x89 && bytes[1] === 0x50) image = "image/png";
+    else if (head === "GIF8") image = "image/gif";
+    else if (head === "RIFF") image = "image/webp";
+    else image = "image/jpeg";
+  }
+  return { pdf: false, blob: type === image ? blob : new Blob([blob], { type: image }) };
+}
+
 function DocumentBox({ type, label, file }: { type: string; label: string; file?: string }) {
   const [phase, setPhase] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [src, setSrc] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [pdf, setPdf] = useState(false);
+  const previewUrlRef = useRef("");
+  const alive = useRef(true);
+
+  useEffect(() => {
+    return () => {
+      alive.current = false;
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    };
+  }, []);
   const heading = (
     <>
       <span className={styles.docIcon} aria-hidden>
@@ -118,14 +149,31 @@ function DocumentBox({ type, label, file }: { type: string; label: string; file?
   const stored = file;
   const openHref = src || (/^https?:\/\//i.test(stored) ? stored : "");
 
+  function rememberPreview(url: string) {
+    if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+    previewUrlRef.current = url;
+    setPreviewUrl(url);
+  }
+
   async function load() {
     if (phase === "loading" || phase === "ready") return;
     setPhase("loading");
     try {
-      setSrc(await storageDownloadUrl(stored));
+      const href = await storageDownloadUrl(stored);
+      const response = await fetch(href);
+      if (!response.ok) throw new Error("Could not load this document.");
+      const fileBlob = await previewFile(await response.blob(), stored);
+      const url = URL.createObjectURL(fileBlob.blob);
+      if (!alive.current) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      setSrc(href);
+      setPdf(fileBlob.pdf);
+      rememberPreview(url);
       setPhase("ready");
     } catch {
-      setPhase("error");
+      if (alive.current) setPhase("error");
     }
   }
 
@@ -164,12 +212,12 @@ function DocumentBox({ type, label, file }: { type: string; label: string; file?
           Could not load this document.
         </p>
       ) : null}
-      {phase === "ready" && src ? (
+      {phase === "ready" && previewUrl ? (
         <div className={styles.previewWrap}>
-          {isPdf(src) ? (
-            <iframe title={`${label} preview`} src={`${src}#toolbar=0&navpanes=0&view=Fit`} className={styles.previewFrame} />
+          {pdf ? (
+            <iframe title={`${label} preview`} src={`${previewUrl}#toolbar=0&navpanes=0&view=Fit`} className={styles.previewFrame} />
           ) : (
-            <img src={src} alt="" className={styles.previewImg} />
+            <img src={previewUrl} alt="" className={styles.previewImg} />
           )}
           <a
             className={styles.docOpen}
