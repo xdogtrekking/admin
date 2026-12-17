@@ -6,7 +6,7 @@ import styles from "@/components/StaffShell.module.css";
 export default function TodayPage() {
   return (
     <StaffShell title="Today" back>
-      <p className={styles.note}>Today is not in this demo yet.</p>
+      <p className={styles.note}>Deliveries and pickups for a chosen day are on the dashboard.</p>
     </StaffShell>
   );
 }

@@ -8,6 +8,10 @@ export const glyphs = {
   "receipt": "<path d=\"M6.5 4.5h15v19l-2.5-1.8-2.5 1.8-2.5-1.8-2.5 1.8-2.5-1.8-2.5 1.8v-19Z\" /><path d=\"M10 10h8M10 14h8M10 18h5\" />",
   "document": "<path d=\"M7.5 4.5h9l4.5 4.5v14.5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 6 23.5V6a1.5 1.5 0 0 1 1.5-1.5Z\" /><path d=\"M16.5 4.5V9H21M10 14h8M10 18h6\" />",
   "calendar": "<rect x=\"4.5\" y=\"6\" width=\"19\" height=\"17.5\" rx=\"2.5\" /><path d=\"M4.5 11.5h19M9.5 4v4M18.5 4v4\" />",
+  "chevron-left": "<path d=\"M17 7l-7 7 7 7\" />",
+  "chevron-right": "<path d=\"M11 7l7 7-7 7\" />",
+  "truck": "<path d=\"M3.5 8.5A1.5 1.5 0 0 1 5 7h11a1.5 1.5 0 0 1 1.5 1.5V19h-14V8.5Z\" /><path d=\"M17.5 11h4l3 3.5V19h-7v-8Z\" /><circle cx=\"8\" cy=\"20.5\" r=\"2.2\" /><circle cx=\"20.5\" cy=\"20.5\" r=\"2.2\" />",
+  "package": "<path d=\"M14 4L4.5 9v10L14 24l9.5-5V9L14 4Z\" /><path d=\"M4.5 9L14 14l9.5-5M14 14v10M9.2 6.5l9.5 5\" />",
   "log-out": "<path d=\"M11 5.5H6.5A2 2 0 0 0 4.5 7.5v13a2 2 0 0 0 2 2H11\" /><path d=\"M17.5 18.5L22.5 14l-5-4.5M22.5 14H10.5\" />",
   "close": "<path d=\"M7 7l14 14M21 7L7 21\" />"
 } as const;

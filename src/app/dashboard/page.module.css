@@ -1,4 +1,201 @@
-/* Admin density: list rows, 1px dividers, row hover --bg-main. Not storefront cards. */
+/* Admin density: lists, 1px dividers, row hover --bg-main. Panels use --radius-md. */
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+}
+
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-12);
+}
+
+.switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dayName {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-dark);
+}
+
+.step,
+.today,
+.todayOn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px; /* Admin density control height */
+  padding: 0;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: background-color var(--duration-quick) var(--ease-standard),
+    border-color var(--duration-quick) var(--ease-standard);
+}
+
+.step {
+  width: 36px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-circle);
+}
+
+.today,
+.todayOn {
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.todayOn {
+  border-color: var(--text-dark);
+  background: var(--bg-main);
+}
+
+.step:hover,
+.today:hover,
+.todayOn:hover {
+  background: var(--bg-main);
+  border-color: var(--border-hover);
+}
+
+.todayOn:hover {
+  border-color: var(--text-dark);
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-8);
+  flex: 1 1 100%;
+}
+
+.dateField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+.dateField span {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-gray);
+}
+
+.dateField input {
+  min-height: 36px; /* Admin density control height */
+  padding: 0 var(--space-8);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  font-size: var(--font-size-14);
+  color: var(--text-dark);
+}
+
+.boards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-12);
+  align-items: stretch;
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.boardHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-main);
+}
+
+.boardIcon,
+.moduleIcon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-circle);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-dark);
+}
+
+.boardTitle,
+.railTitle {
+  margin: 0;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-dark);
+}
+
+.boardTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.count {
+  margin-left: auto;
+  padding: var(--space-2) var(--space-8);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-dark);
+}
+
+.empty {
+  flex: 1;
+  margin: 0;
+  padding: var(--space-16);
+  color: var(--text-gray);
+  font-size: var(--font-size-14);
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
 .modules {
   list-style: none;
   margin: 0;
@@ -8,6 +205,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   overflow: hidden;
+  background: var(--bg-card);
 }
 
 .modules a {
@@ -18,24 +216,7 @@
   padding: var(--space-12);
   border-bottom: 1px solid var(--border-color);
   color: var(--text-dark);
-}
-
-.moduleIcon {
-  width: 36px;
-  height: 36px;
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-circle);
-  background: var(--bg-main);
-  color: var(--text-dark);
-}
-
-.moduleText {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
+  transition: background-color var(--duration-quick) var(--ease-standard);
 }
 
 .modules li:last-child a {
@@ -46,6 +227,18 @@
   background: var(--bg-main);
 }
 
+.moduleIcon {
+  background: var(--bg-main);
+}
+
+.moduleText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .moduleName {
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-semibold);
@@ -54,4 +247,50 @@
 .moduleDescription {
   font-size: var(--font-size-12);
   color: var(--text-gray);
+}
+
+.chevron {
+  flex: 0 0 auto;
+  color: var(--text-gray);
+}
+
+.modules a:hover .chevron {
+  color: var(--text-dark);
+}
+
+@media (min-width: 480px) {
+  /* --bp-sm */
+  .picker {
+    flex: 0 1 auto;
+    margin-left: auto;
+  }
+
+  .dateField {
+    flex: 0 0 auto;
+  }
+}
+
+@media (min-width: 744px) {
+  /* --bp-md */
+  .boards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 950px) {
+  /* --bp-lg: day board takes the width; modules sit on the right */
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step,
+  .today,
+  .todayOn,
+  .modules a {
+    transition: none;
+  }
 }

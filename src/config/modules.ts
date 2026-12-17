@@ -6,8 +6,9 @@ export type AdminModule = {
 };
 
 /**
- * Post-login landing modules. Customers is live.
+ * Right-hand rail on /dashboard. Customers is live.
  * Orders, Reports, and Today are routes only until those desks exist.
+ * The day board (deliveries and pickups) lives on /dashboard itself.
  */
 export const MODULES: readonly AdminModule[] = [
   {

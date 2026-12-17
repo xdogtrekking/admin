@@ -110,7 +110,7 @@ export function StaffShell({
             </button>
           ) : back ? (
             <Link href="/dashboard/" className={styles.back}>
-              Modules
+              Dashboard
             </Link>
           ) : null}
           <h1 className={styles.title}>{title}</h1>

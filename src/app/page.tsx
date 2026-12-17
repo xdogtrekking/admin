@@ -43,7 +43,7 @@ export default function HomePage() {
         ) : null}
         {!ready ? <p className={styles.loading}>Loading…</p> : null}
         {ready && !user ? <PhoneLogin /> : null}
-        {ready && user ? <p className={styles.loading}>Opening modules…</p> : null}
+        {ready && user ? <p className={styles.loading}>Opening the dashboard…</p> : null}
       </main>
     </div>
   );
