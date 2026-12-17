@@ -2,15 +2,16 @@
  * Phone OTP form — same pattern as website /forms/new-customer.
  * Consumes docs common.css tokens. Touch targets use --space-48.
  * Admin density 32–36px applies to ops chrome, not this auth form.
+ * The sign-in panel uses --radius-md and a 1px border, same as other admin panels.
  */
 .card {
   width: 100%;
   max-width: 24rem; /* UNVERIFIED, proposed, pending Avinash's confirmation — no form max-width in extraction; keep existing */
   margin-inline: auto;
-  padding: var(--space-12);
+  padding: var(--space-16);
   background: var(--bg-card);
-  border-radius: var(--radius-card);
-  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
   font-size: var(--font-size-16); /* form scale vs denser admin chrome */
 }
 
@@ -65,8 +66,13 @@
 }
 
 .field input:focus-visible {
+  outline: none;
   border-color: var(--border-focus);
   box-shadow: var(--shadow-focus); /* UNVERIFIED 3px ring — docs working value */
+}
+
+.phone input:focus-visible {
+  outline: none;
 }
 
 .phone {
@@ -122,7 +128,7 @@
   min-height: var(--space-48);
   padding: 0 var(--space-16);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   background: var(--color-accent);
   color: var(--text-on-accent);
   font-weight: var(--font-weight-bold);

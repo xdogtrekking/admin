@@ -9,7 +9,15 @@
  */
 @import "../styles/xdog-common.css";
 
-/* Admin app chrome only — not design tokens */
+/* Admin app chrome only — not design tokens.
+   Zero user-agent margins so headings and lists use the spacing scale. */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+}
+
 html {
   scroll-behavior: smooth;
 }

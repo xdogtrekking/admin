@@ -12,23 +12,10 @@
   align-items: stretch;
   justify-content: center;
   gap: var(--space-12);
-  padding-block: var(--space-16);
-  padding-inline: var(--space-16);
+  padding: var(--space-16); /* Admin density: page padding stays 16px at every width */
   max-width: var(--content-max);
   width: 100%;
   margin-inline: auto;
-}
-
-@media (min-width: 744px) {
-  .main {
-    padding-inline: var(--space-24);
-  }
-}
-
-@media (min-width: 950px) {
-  .main {
-    padding-inline: var(--space-32);
-  }
 }
 
 .loading,

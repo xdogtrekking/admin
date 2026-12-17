@@ -230,26 +230,36 @@ export function CustomerList() {
   if (customers.length === 0) return <p className={styles.note}>No customers yet.</p>;
 
   return (
-    <ul className={styles.rows}>
-      {customers.map((customer) => (
-        <li key={customer.docId}>
-          <a
-            className={styles.row}
-            href={customerDetailPath(customer.docId)}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-              event.preventDefault();
-              openCustomer(customer.docId);
-            }}
-          >
-            <span className={styles.rowName}>{customer.billingName || "Unnamed customer"}</span>
-            <span className={styles.rowMeta}>
-              {customer.id} · {customer.phone} · Enabled {customer.enabled ? "true" : "false"} · {customer.role}
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div className={styles.table}>
+      <div className={styles.head}>
+        <span>Name</span>
+        <span>ID</span>
+        <span>Phone</span>
+        <span>Enabled</span>
+        <span>Role</span>
+      </div>
+      <ul className={styles.rows}>
+        {customers.map((customer) => (
+          <li key={customer.docId}>
+            <a
+              className={styles.row}
+              href={customerDetailPath(customer.docId)}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                openCustomer(customer.docId);
+              }}
+            >
+              <span className={styles.rowName}>{customer.billingName || "Unnamed customer"}</span>
+              <span><span className={styles.cellLabel}>ID</span>{customer.id}</span>
+              <span><span className={styles.cellLabel}>Phone</span>{customer.phone}</span>
+              <span><span className={styles.cellLabel}>Enabled</span>{customer.enabled ? "true" : "false"}</span>
+              <span><span className={styles.cellLabel}>Role</span>{customer.role}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
