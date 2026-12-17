@@ -66,9 +66,7 @@ function isPdf(url: string): boolean {
 }
 
 function DocumentBox({ type, label, file }: { type: string; label: string; file?: string }) {
-  const [loaded, setLoaded] = useState(false);
   const [large, setLarge] = useState(false);
-  const previewRef = useRef<HTMLButtonElement>(null);
   const pdf = file ? isPdf(file) : false;
   const heading = (
     <>
@@ -78,10 +76,6 @@ function DocumentBox({ type, label, file }: { type: string; label: string; file?
       <span className={styles.docLabel}>{label}</span>
     </>
   );
-
-  useEffect(() => {
-    if (loaded) previewRef.current?.focus();
-  }, [loaded]);
 
   if (!file) {
     return (
@@ -93,26 +87,15 @@ function DocumentBox({ type, label, file }: { type: string; label: string; file?
 
   return (
     <div className={styles.docBox} data-selected="true">
-      {loaded ? (
-        <div className={styles.docHead}>{heading}</div>
-      ) : (
-        <button type="button" className={styles.docHead} onClick={() => setLoaded(true)}>
-          {heading}
-        </button>
-      )}
-      {loaded ? (
-        <div className={styles.previewWrap}>
-          <button
-            ref={previewRef}
-            type="button"
-            className={styles.previewOpen}
-            aria-label={`Expand ${label}`}
-            onClick={() => setLarge(true)}
-          >
-            {pdf ? <span className={styles.previewPdf}>PDF</span> : <img src={file} alt="" className={styles.previewImg} />}
-          </button>
-        </div>
-      ) : null}
+      <div className={styles.docHead}>{heading}</div>
+      <div className={styles.previewWrap}>
+        {pdf ? (
+          <iframe title={`${label} preview`} src={`${file}#toolbar=0&navpanes=0&view=Fit`} className={styles.previewFrame} />
+        ) : (
+          <img src={file} alt="" className={styles.previewImg} />
+        )}
+        <button type="button" className={styles.previewOpen} aria-label={`Expand ${label}`} onClick={() => setLarge(true)} />
+      </div>
       {large ? <FilePreviewDialog label={label} url={file} pdf={pdf} onClose={() => setLarge(false)} /> : null}
     </div>
   );
