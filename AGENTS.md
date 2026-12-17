@@ -11,10 +11,10 @@ Guidance for AI coding agents working in the XDog Trekking **admin** repo (`xdog
 
 ## Design: docs is strictly authoritative
 
-**Docs is strictly authoritative.** Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/b89a260d307a71ebf0c488668c683c716405d931/design) (docs commit `b89a260d307a71ebf0c488668c683c716405d931`):
+**Docs is strictly authoritative.** Canonical design lives only in private `xdogtrekking/docs` → [`design/`](https://github.com/xdogtrekking/docs/tree/5ba277079a9dfc67a746a58c08a374d9f652c2e7/design) (docs commit `5ba277079a9dfc67a746a58c08a374d9f652c2e7`):
 
-- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/b89a260d307a71ebf0c488668c683c716405d931/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density, **Extraction-first — ABSOLUTE, ZERO TOLERANCE** (admin density is defined in docs, not here)
-- [`design/common.css`](https://github.com/xdogtrekking/docs/blob/b89a260d307a71ebf0c488668c683c716405d931/design/common.css) — shared CSS tokens + base styles (build-time fetch; see `design/README.md`)
+- [`design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/5ba277079a9dfc67a746a58c08a374d9f652c2e7/design/DESIGN.md) — tokens, style, **Responsiveness**, Admin density, **Extraction-first — ABSOLUTE, ZERO TOLERANCE** (admin density is defined in docs, not here)
+- [`design/common.css`](https://github.com/xdogtrekking/docs/blob/5ba277079a9dfc67a746a58c08a374d9f652c2e7/design/common.css) — shared CSS tokens + base styles (build-time fetch; see `design/README.md`)
 - `design/dembrandt/` — raw Dembrandt drafts (DTCG + raw JSON); every design value must cite extraction or be marked UNVERIFIED
 
 This repo’s root `DESIGN.md`, `design/dembrandt/README.md`, and `.cursor/rules/design-theme.mdc` are **pointers only**. The admin app **fetches** `design/common.css` at build/dev (`npm run fetch:common-css`, pin in `scripts/docs-design-pin.mjs`) into gitignored `src/styles/xdog-common.css` and imports it from `src/app/globals.css`. Do not commit a stale copy or redefine common `:root` tokens locally.

@@ -57,7 +57,14 @@ async function fetchFromLocalDocsClone() {
   for (const docsRoot of candidates) {
     if (!(await exists(docsRoot))) continue;
 
-    // Prefer the pinned blob from git (working tree may lack design/).
+    // Local dev applies the docs working tree so an uncommitted palette
+    // reaches the app. CI (DOCS_READ_TOKEN) still fetches the pinned commit.
+    const filePath = path.join(docsRoot, DOCS_COMMON_CSS_PATH);
+    if (await exists(filePath)) {
+      const working = await readFile(filePath, "utf8");
+      if (working.includes(":root")) return working;
+    }
+
     try {
       const blob = execFileSync(
         "git",
@@ -66,12 +73,7 @@ async function fetchFromLocalDocsClone() {
       );
       if (blob && blob.includes(":root")) return blob;
     } catch {
-      // Not a git repo, or pin not fetched — try working tree next.
-    }
-
-    const filePath = path.join(docsRoot, DOCS_COMMON_CSS_PATH);
-    if (await exists(filePath)) {
-      return readFile(filePath, "utf8");
+      // Not a git repo, or pin not fetched.
     }
   }
   return null;
@@ -89,7 +91,11 @@ async function main() {
     source = `GitHub API ${DOCS_REPO}@${DOCS_COMMIT}`;
   } else {
     css = await fetchFromLocalDocsClone();
-    if (css) source = `local docs clone @${DOCS_COMMIT}`;
+    if (css) {
+      source = css.includes("--color-brand-primary")
+        ? `local docs working tree (pin ${DOCS_COMMIT} may lag)`
+        : `local docs clone @${DOCS_COMMIT}`;
+    }
   }
 
   if (!css) {

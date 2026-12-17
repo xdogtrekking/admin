@@ -5,7 +5,7 @@ Private admin app for project `xdogtrekking-799a1`.
 - App: Next.js App Router + TypeScript, static export (GitHub Pages / `admin.xdogtrekking.com`).
 - **Firebase rules** live in private **`xdogtrekking/docs` → `firebase/`** — this repo does not store them. See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md).
 - **Firebase web client config** for the admin app is inlined in `src/lib/firebase.ts` (admin web app values — not the website app).
-- Design: consume docs only — `xdogtrekking/docs` → `design/` @ [`b89a260`](https://github.com/xdogtrekking/docs/commit/b89a260d307a71ebf0c488668c683c716405d931). Shared CSS is `design/common.css` (build-time fetch). See root `DESIGN.md` pointer.
+- Design: consume docs only — `xdogtrekking/docs` → `design/` @ [`5ba2770`](https://github.com/xdogtrekking/docs/commit/5ba277079a9dfc67a746a58c08a374d9f652c2e7). Shared CSS is `design/common.css` (build-time fetch). See root `DESIGN.md` pointer.
 
 ## Local
 

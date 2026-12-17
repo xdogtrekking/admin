@@ -143,8 +143,7 @@
 }
 
 .primary:active {
-  /* docs Buttons: slight press scale — exact 0.98 factor UNVERIFIED, proposed, pending Avinash's confirmation */
-  transform: scale(0.98);
+  transform: scale(0.99);
 }
 
 .primary:disabled {

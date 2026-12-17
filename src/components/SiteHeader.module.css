@@ -34,7 +34,7 @@
   font-size: var(--font-size-20);
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.18px; /* typography 20px spacing observation */
-  color: var(--text-dark);
+  color: var(--color-ink-primary);
 }
 
 .meta {
