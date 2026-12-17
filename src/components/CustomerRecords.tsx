@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { collection, doc, getDoc, getDocs, updateDoc } from "firebase/firestore";
 import { customerDetailPath, openCustomer } from "@/lib/customerRoute";
-import { getFirebaseFirestore } from "@/lib/firebase";
+import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
@@ -66,8 +66,8 @@ function isPdf(url: string): boolean {
 }
 
 function DocumentBox({ type, label, file }: { type: string; label: string; file?: string }) {
-  const [large, setLarge] = useState(false);
-  const pdf = file ? isPdf(file) : false;
+  const [phase, setPhase] = useState<"idle" | "loading" | "ready" | "error">("idle");
+  const [src, setSrc] = useState("");
   const heading = (
     <>
       <span className={styles.docIcon} aria-hidden>
@@ -85,51 +85,75 @@ function DocumentBox({ type, label, file }: { type: string; label: string; file?
     );
   }
 
-  return (
-    <div className={styles.docBox} data-selected="true">
-      <div className={styles.docHead}>{heading}</div>
-      <div className={styles.previewWrap}>
-        {pdf ? (
-          <iframe title={`${label} preview`} src={`${file}#toolbar=0&navpanes=0&view=Fit`} className={styles.previewFrame} />
-        ) : (
-          <img src={file} alt="" className={styles.previewImg} />
-        )}
-        <button type="button" className={styles.previewOpen} aria-label={`Expand ${label}`} onClick={() => setLarge(true)} />
-      </div>
-      {large ? <FilePreviewDialog label={label} url={file} pdf={pdf} onClose={() => setLarge(false)} /> : null}
-    </div>
-  );
-}
+  const stored = file;
+  const openHref = src || (/^https?:\/\//i.test(stored) ? stored : "");
 
-function FilePreviewDialog({
-  label,
-  url,
-  pdf,
-  onClose,
-}: {
-  label: string;
-  url: string;
-  pdf: boolean;
-  onClose: () => void;
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  async function load() {
+    if (phase === "loading" || phase === "ready") return;
+    setPhase("loading");
+    try {
+      setSrc(await storageDownloadUrl(stored));
+      setPhase("ready");
+    } catch {
+      setPhase("error");
+    }
+  }
 
-  useEffect(() => {
-    dialogRef.current?.showModal();
-  }, []);
+  function openFile(event: MouseEvent<HTMLAnchorElement>) {
+    if (openHref) return;
+    event.preventDefault();
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    void storageDownloadUrl(stored)
+      .then((next) => {
+        setSrc(next);
+        if (tab) tab.location.replace(next);
+      })
+      .catch(() => {
+        tab?.close();
+        setPhase("error");
+      });
+  }
 
   return (
-    <dialog ref={dialogRef} className={styles.lightbox} aria-label={`${label} preview`} onClose={onClose}>
-      {pdf ? (
-        <iframe title={label} src={url} className={styles.lightboxFrame} />
-      ) : (
-        <img src={url} alt={label} className={styles.lightboxImg} />
-      )}
-      <button type="button" className={styles.close} onClick={onClose}>
-        <Icon name="close" size={16} />
-        Close
+    <div className={styles.docBox} data-selected="true" aria-busy={phase === "loading"}>
+      <button
+        type="button"
+        className={styles.docHead}
+        aria-expanded={phase === "ready"}
+        aria-label={phase === "ready" ? label : `Load ${label}`}
+        onClick={() => {
+          void load();
+        }}
+      >
+        {heading}
       </button>
-    </dialog>
+      {phase === "loading" ? <p className={styles.docStatus}>Loading…</p> : null}
+      {phase === "error" ? (
+        <p className={`${styles.docStatus} ${styles.docStatusError}`} role="alert">
+          Could not load this document.
+        </p>
+      ) : null}
+      {phase === "ready" && src ? (
+        <div className={styles.previewWrap}>
+          {isPdf(src) ? (
+            <iframe title={`${label} preview`} src={`${src}#toolbar=0&navpanes=0&view=Fit`} className={styles.previewFrame} />
+          ) : (
+            <img src={src} alt="" className={styles.previewImg} />
+          )}
+        </div>
+      ) : null}
+      <a
+        className={styles.docOpen}
+        href={openHref || "#"}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Open ${label} in a new tab`}
+        onClick={openFile}
+      >
+        <Icon name="open" size={16} />
+      </a>
+    </div>
   );
 }
 

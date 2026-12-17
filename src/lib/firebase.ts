@@ -2,6 +2,7 @@ import { initializeApp, getApps, getApp, type FirebaseApp, type FirebaseOptions 
 import { getAuth, type Auth } from "firebase/auth";
 import { getFirestore, type Firestore } from "firebase/firestore";
 import { getFunctions, type Functions } from "firebase/functions";
+import { getDownloadURL, getStorage, ref, type FirebaseStorage } from "firebase/storage";
 
 /**
  * Client-only Firebase singleton for the **admin** web app
@@ -43,4 +44,44 @@ export function getFirebaseFirestore(): Firestore {
 /** syncRoleClaim is deployed in asia-south1. */
 export function getFirebaseFunctions(): Functions {
   return getFunctions(getFirebaseApp(), "asia-south1");
+}
+
+export function getFirebaseStorage(): FirebaseStorage {
+  return getStorage(getFirebaseApp());
+}
+
+const httpUrl = /^https?:\/\//i;
+
+function storageObjectPath(file: string): string | null {
+  const value = file.trim();
+  if (!value) return null;
+  if (value.startsWith("gs://")) {
+    const slash = value.indexOf("/", "gs://".length);
+    return slash === -1 ? null : value.slice(slash + 1);
+  }
+  if (!httpUrl.test(value)) return value.replace(/^\/+/, "");
+  try {
+    const url = new URL(value);
+    const marker = "/o/";
+    const index = url.pathname.indexOf(marker);
+    if (index === -1) return null;
+    return decodeURIComponent(url.pathname.slice(index + marker.length));
+  } catch {
+    return null;
+  }
+}
+
+/** Fresh Storage download URL for an ID file. `file` is a download URL or an object path. */
+export async function storageDownloadUrl(file: string): Promise<string> {
+  const path = storageObjectPath(file);
+  if (path && /^customers\/[A-Za-z0-9]+\/id-document\//.test(path)) {
+    try {
+      return await getDownloadURL(ref(getFirebaseStorage(), path));
+    } catch (error) {
+      if (httpUrl.test(file)) return file;
+      throw error;
+    }
+  }
+  if (httpUrl.test(file)) return file;
+  throw new Error("This document is not in Storage.");
 }

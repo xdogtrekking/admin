@@ -156,6 +156,7 @@
 }
 
 .docBox {
+  position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -182,6 +183,7 @@
 .docBox[data-selected="true"] {
   border-color: var(--color-accent);
   background: var(--color-accent-muted);
+  padding-bottom: calc(32px + var(--space-4));
 }
 
 .docHead {
@@ -203,6 +205,41 @@
 button.docHead {
   width: 100%;
   cursor: pointer;
+}
+
+.docStatus {
+  margin: 0;
+  font-size: var(--font-size-12);
+  color: var(--text-gray);
+}
+
+.docStatusError {
+  color: var(--error-red);
+}
+
+.docOpen {
+  position: absolute;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  color: var(--text-dark);
+}
+
+.docOpen:hover {
+  background: var(--color-focus-muted);
+}
+
+.docOpen:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
 }
 
 .docLabel {
@@ -257,66 +294,6 @@ button.docHead {
 
 .previewImg {
   object-fit: contain;
-}
-
-.previewOpen {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-
-.previewOpen:focus-visible {
-  outline: none;
-}
-
-.lightbox {
-  border: 0;
-  border-radius: var(--radius-lg);
-  padding: var(--space-16);
-  background: var(--bg-card);
-  width: min(560px, calc(100% - var(--space-16) * 2));
-  max-height: calc(100% - var(--space-16) * 2);
-}
-
-.lightbox::backdrop {
-  background: var(--overlay-scrim);
-}
-
-.lightboxImg,
-.lightboxFrame {
-  display: block;
-  width: 100%;
-  height: 360px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--bg-main);
-  object-fit: contain;
-}
-
-.close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-8);
-  width: 100%;
-  min-height: 36px;
-  margin-top: var(--space-12);
-  padding: 0 var(--space-12);
-  border: 1px solid var(--text-dark);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-dark);
-  font: inherit;
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-}
-
-.close:hover {
-  background: var(--color-focus-muted);
 }
 
 .controls {
