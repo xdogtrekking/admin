@@ -285,6 +285,7 @@ export function CustomerDetail({ id }: { id: string }) {
   const [actorRole, setActorRole] = useState("");
   const [rowError, setRowError] = useState("");
   const isAdmin = actorRole === "admin";
+  const canEditRole = isAdmin && customer?.role !== "admin";
 
   useEffect(() => {
     if (!user) return;
@@ -346,7 +347,7 @@ export function CustomerDetail({ id }: { id: string }) {
   }
 
   async function setRole(role: string) {
-    if (!customer || !isAdmin || !customerRoles.includes(role as CustomerRole) || role === customer.role) return;
+    if (!customer || customer.role === "admin" || !isAdmin || !customerRoles.includes(role as CustomerRole) || role === customer.role) return;
     const next = role as CustomerRole;
     setPending("role");
     setRowError("");
@@ -385,7 +386,7 @@ export function CustomerDetail({ id }: { id: string }) {
           <dt>Delivery Address</dt>
           <dd className={styles.address}>{customer.address}</dd>
         </div>
-        {isAdmin ? null : (
+        {canEditRole ? null : (
           <div>
             <dt>Role</dt>
             <dd>{customer.role}</dd>
@@ -409,7 +410,7 @@ export function CustomerDetail({ id }: { id: string }) {
             {pending === "enabled" ? "…" : customer.enabled ? "true" : "false"}
           </span>
         </button>
-        {isAdmin ? (
+        {canEditRole ? (
           <label className={styles.role}>
             Role
             <select
