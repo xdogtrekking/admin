@@ -170,18 +170,18 @@ function DocumentBox({ type, label, file }: { type: string; label: string; file?
           ) : (
             <img src={src} alt="" className={styles.previewImg} />
           )}
+          <a
+            className={styles.docOpen}
+            href={openHref || "#"}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open ${label} in a new tab`}
+            onClick={openFile}
+          >
+            <Icon name="open" size={16} />
+          </a>
         </div>
       ) : null}
-      <a
-        className={styles.docOpen}
-        href={openHref || "#"}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Open ${label} in a new tab`}
-        onClick={openFile}
-      >
-        <Icon name="open" size={16} />
-      </a>
     </div>
   );
 }
