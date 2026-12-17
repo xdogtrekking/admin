@@ -3,10 +3,10 @@
 import { StaffShell } from "@/components/StaffShell";
 import styles from "@/components/StaffShell.module.css";
 
-export default function ReportsPage() {
+export default function RolesPage() {
   return (
-    <StaffShell title="Reports" back>
-      <p className={styles.note}>Reports are not in this demo yet.</p>
+    <StaffShell title="Roles" back>
+      <p className={styles.note}>Roles is not in this demo yet.</p>
     </StaffShell>
   );
 }
