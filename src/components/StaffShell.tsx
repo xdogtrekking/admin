@@ -17,10 +17,14 @@ type Access = "loading" | "ready" | "denied" | "error";
 export function StaffShell({
   title,
   back = false,
+  backLabel = "Customers",
+  onBack,
   children,
 }: {
   title: string;
   back?: boolean;
+  backLabel?: string;
+  onBack?: () => void;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -100,7 +104,11 @@ export function StaffShell({
       />
       <main className={styles.main}>
         <section className={styles.panel}>
-          {back ? (
+          {onBack ? (
+            <button type="button" className={styles.back} onClick={onBack}>
+              {backLabel}
+            </button>
+          ) : back ? (
             <Link href="/dashboard/" className={styles.back}>
               Modules
             </Link>

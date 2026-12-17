@@ -46,9 +46,15 @@
 }
 
 .back {
+  align-self: flex-start;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font: inherit;
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
   color: var(--text-gray);
+  cursor: pointer;
 }
 
 .back:hover {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, updateDoc } from "firebase/firestore";
+import { customerDetailPath, openCustomer } from "@/lib/customerRoute";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
 import styles from "./CustomerRecords.module.css";
@@ -181,15 +182,30 @@ function DocIcon({ type }: { type: string }) {
   );
 }
 
-export function CustomerRecords() {
+function customerFromData(docId: string, data: Record<string, unknown>): Customer {
+  return {
+    id: text(data.id) || docId,
+    docId,
+    billingName: text(data.billingName),
+    phone: text(data.phone),
+    address: text(data.address),
+    enabled: data.enabled !== false,
+    role: asRole(data.role),
+    documents: asDocuments(data),
+  };
+}
+
+function readError(error: unknown): "denied" | "error" {
+  const code =
+    error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "";
+  return code.includes("permission-denied") ? "denied" : "error";
+}
+
+export function CustomerList() {
   const { user } = useAuth();
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [message, setMessage] = useState("");
-  const [pending, setPending] = useState<{ id: string; field: "enabled" | "role" } | null>(null);
-  const [actorRole, setActorRole] = useState("");
-  const [rowError, setRowError] = useState("");
-  const isAdmin = actorRole === "admin";
 
   useEffect(() => {
     if (!user) return;
@@ -198,19 +214,7 @@ export function CustomerRecords() {
     async function load() {
       try {
         const snap = await getDocs(collection(getFirebaseFirestore(), "customers"));
-        const rows = snap.docs.map((item) => {
-          const data = item.data() as Record<string, unknown>;
-          return {
-            id: text(data.id) || item.id,
-            docId: item.id,
-            billingName: text(data.billingName),
-            phone: text(data.phone),
-            address: text(data.address),
-            enabled: data.enabled !== false,
-            role: asRole(data.role),
-            documents: asDocuments(data),
-          };
-        });
+        const rows = snap.docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>));
         rows.sort((a, b) => a.billingName.localeCompare(b.billingName));
         if (!cancelled) {
           setCustomers(rows);
@@ -218,11 +222,7 @@ export function CustomerRecords() {
         }
       } catch (error) {
         if (cancelled) return;
-        const code =
-          error && typeof error === "object" && "code" in error
-            ? String((error as { code: unknown }).code)
-            : "";
-        if (code.includes("permission-denied")) {
+        if (readError(error) === "denied") {
           setStatus("denied");
           setMessage("This phone cannot read customers.");
         } else {
@@ -238,6 +238,83 @@ export function CustomerRecords() {
     };
   }, [user]);
 
+  if (status === "loading") return <p className={styles.note}>Loading customers…</p>;
+  if (status === "denied" || status === "error") {
+    return (
+      <p className={status === "error" ? styles.error : styles.note} role={status === "error" ? "alert" : "status"}>
+        {message}
+      </p>
+    );
+  }
+  if (customers.length === 0) return <p className={styles.note}>No customers yet.</p>;
+
+  return (
+    <ul className={styles.rows}>
+      {customers.map((customer) => (
+        <li key={customer.docId}>
+          <a
+            className={styles.row}
+            href={customerDetailPath(customer.docId)}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+              event.preventDefault();
+              openCustomer(customer.docId);
+            }}
+          >
+            <span className={styles.rowName}>{customer.billingName || "Unnamed customer"}</span>
+            <span className={styles.rowMeta}>
+              {customer.id} · {customer.phone} · Enabled {customer.enabled ? "true" : "false"} · {customer.role}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function CustomerDetail({ id }: { id: string }) {
+  const { user } = useAuth();
+  const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
+  const [customer, setCustomer] = useState<Customer | null>(null);
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState<"enabled" | "role" | null>(null);
+  const [actorRole, setActorRole] = useState("");
+  const [rowError, setRowError] = useState("");
+  const isAdmin = actorRole === "admin";
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const snap = await getDoc(doc(getFirebaseFirestore(), "customers", id));
+        if (cancelled) return;
+        if (!snap.exists()) {
+          setStatus("missing");
+          setMessage("No customer with that id.");
+          return;
+        }
+        setCustomer(customerFromData(snap.id, snap.data() as Record<string, unknown>));
+        setStatus("ready");
+      } catch (error) {
+        if (cancelled) return;
+        if (readError(error) === "denied") {
+          setStatus("denied");
+          setMessage("This phone cannot read customers.");
+        } else {
+          setStatus("error");
+          setMessage("Could not load this customer.");
+        }
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [user, id]);
+
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
@@ -250,14 +327,13 @@ export function CustomerRecords() {
     };
   }, [user]);
 
-  async function setEnabled(customer: Customer, enabled: boolean) {
-    setPending({ id: customer.docId, field: "enabled" });
+  async function setEnabled(enabled: boolean) {
+    if (!customer) return;
+    setPending("enabled");
     setRowError("");
     try {
       await updateDoc(doc(getFirebaseFirestore(), "customers", customer.docId), { enabled });
-      setCustomers((rows) =>
-        rows.map((row) => (row.docId === customer.docId ? { ...row, enabled } : row)),
-      );
+      setCustomer({ ...customer, enabled });
     } catch {
       setRowError(`Could not update ${customer.billingName || customer.id}.`);
     } finally {
@@ -265,16 +341,14 @@ export function CustomerRecords() {
     }
   }
 
-  async function setRole(customer: Customer, role: string) {
-    if (!isAdmin || !customerRoles.includes(role as CustomerRole) || role === customer.role) return;
+  async function setRole(role: string) {
+    if (!customer || !isAdmin || !customerRoles.includes(role as CustomerRole) || role === customer.role) return;
     const next = role as CustomerRole;
-    setPending({ id: customer.docId, field: "role" });
+    setPending("role");
     setRowError("");
     try {
       await updateDoc(doc(getFirebaseFirestore(), "customers", customer.docId), { role: next });
-      setCustomers((rows) =>
-        rows.map((row) => (row.docId === customer.docId ? { ...row, role: next } : row)),
-      );
+      setCustomer({ ...customer, role: next });
     } catch {
       setRowError(`Could not update ${customer.billingName || customer.id}.`);
     } finally {
@@ -282,103 +356,92 @@ export function CustomerRecords() {
     }
   }
 
-  if (status === "loading") return <p className={styles.note}>Loading customers…</p>;
-  if (status === "denied" || status === "error") {
+  if (status === "loading") return <p className={styles.note}>Loading customer…</p>;
+  if (status !== "ready" || !customer) {
     return (
       <p className={status === "error" ? styles.error : styles.note} role={status === "error" ? "alert" : "status"}>
         {message}
       </p>
     );
   }
-  if (customers.length === 0) return <p className={styles.note}>No customers yet.</p>;
 
   return (
-    <>
-    <ul className={styles.list}>
-      {customers.map((customer) => (
-        <li key={customer.id} className={styles.card}>
-          <h2 className={styles.name}>{customer.billingName || "Unnamed customer"}</h2>
-          <dl className={styles.facts}>
-            <div>
-              <dt>Customer ID</dt>
-              <dd>{customer.id}</dd>
-            </div>
-            <div>
-              <dt>Phone</dt>
-              <dd>{customer.phone}</dd>
-            </div>
-            <div>
-              <dt>Delivery Address</dt>
-              <dd className={styles.address}>{customer.address}</dd>
-            </div>
-            {isAdmin ? null : (
-              <div>
-                <dt>Role</dt>
-                <dd>{customer.role}</dd>
-              </div>
-            )}
-          </dl>
-          <div className={styles.controls}>
-            <button
-              type="button"
-              role="switch"
-              className={styles.toggle}
-              aria-checked={customer.enabled}
-              aria-label="Enabled"
-              disabled={pending?.id === customer.docId}
-              onClick={() => {
-                void setEnabled(customer, !customer.enabled);
+    <div className={styles.card}>
+      <h2 className={styles.name}>{customer.billingName || "Unnamed customer"}</h2>
+      <dl className={styles.facts}>
+        <div>
+          <dt>Customer ID</dt>
+          <dd>{customer.id}</dd>
+        </div>
+        <div>
+          <dt>Phone</dt>
+          <dd>{customer.phone}</dd>
+        </div>
+        <div>
+          <dt>Delivery Address</dt>
+          <dd className={styles.address}>{customer.address}</dd>
+        </div>
+        {isAdmin ? null : (
+          <div>
+            <dt>Role</dt>
+            <dd>{customer.role}</dd>
+          </div>
+        )}
+      </dl>
+      <div className={styles.controls}>
+        <button
+          type="button"
+          role="switch"
+          className={styles.toggle}
+          aria-checked={customer.enabled}
+          aria-label="Enabled"
+          disabled={pending !== null}
+          onClick={() => {
+            void setEnabled(!customer.enabled);
+          }}
+        >
+          <span>Enabled</span>
+          <span className={styles.toggleValue}>
+            {pending === "enabled" ? "…" : customer.enabled ? "true" : "false"}
+          </span>
+        </button>
+        {isAdmin ? (
+          <label className={styles.role}>
+            Role
+            <select
+              value={customer.role}
+              disabled={pending !== null}
+              aria-label={`Role for ${customer.billingName || customer.id}`}
+              onChange={(event) => {
+                void setRole(event.target.value);
               }}
             >
-              <span>Enabled</span>
-              <span className={styles.toggleValue}>
-                {pending?.id === customer.docId && pending.field === "enabled"
-                  ? "…"
-                  : customer.enabled
-                    ? "true"
-                    : "false"}
-              </span>
-            </button>
-            {isAdmin ? (
-              <label className={styles.role}>
-                Role
-                <select
-                  value={customer.role}
-                  disabled={pending?.id === customer.docId}
-                  aria-label={`Role for ${customer.billingName || customer.id}`}
-                  onChange={(event) => {
-                    void setRole(customer, event.target.value);
-                  }}
-                >
-                  {customerRoles.map((role) => (
-                    <option key={role} value={role}>
-                      {role}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-          </div>
-          <h3 className={styles.docsTitle}>Documents</h3>
-          {customer.documents.length === 0 ? (
-            <p className={styles.note}>No documents on this record.</p>
-          ) : (
-            <ul className={styles.docs}>
-              {customer.documents.map((document) => (
-                <li key={`${document.type}-${document.file}`}>
-                  <DocumentBox type={document.type} file={document.file} />
-                </li>
+              {customerRoles.map((role) => (
+                <option key={role} value={role}>
+                  {role}
+                </option>
               ))}
-            </ul>
-          )}
-        </li>
-      ))}
-    </ul>
-    {rowError ? (
-      <p className={styles.error} role="alert">
-        {rowError}
-      </p>
-    ) : null}
-    </>
+            </select>
+          </label>
+        ) : null}
+      </div>
+      <h3 className={styles.docsTitle}>Documents</h3>
+      {customer.documents.length === 0 ? (
+        <p className={styles.note}>No documents on this record.</p>
+      ) : (
+        <ul className={styles.docs}>
+          {customer.documents.map((document) => (
+            <li key={`${document.type}-${document.file}`}>
+              <DocumentBox type={document.type} file={document.file} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {rowError ? (
+        <p className={styles.error} role="alert">
+          {rowError}
+        </p>
+      ) : null}
+    </div>
   );
 }

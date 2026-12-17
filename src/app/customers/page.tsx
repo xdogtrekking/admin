@@ -1,12 +1,19 @@
 "use client";
 
-import { CustomerRecords } from "@/components/CustomerRecords";
+import { CustomerDetail, CustomerList } from "@/components/CustomerRecords";
 import { StaffShell } from "@/components/StaffShell";
+import { openCustomerList, useCustomerRoute } from "@/lib/customerRoute";
 
 export default function CustomersPage() {
+  const route = useCustomerRoute();
   return (
-    <StaffShell title="Customers" back>
-      <CustomerRecords />
+    <StaffShell
+      title={route.id ? "Customer" : "Customers"}
+      back={!route.id}
+      onBack={route.id ? openCustomerList : undefined}
+      backLabel="Customers"
+    >
+      {!route.ready ? null : route.id ? <CustomerDetail id={route.id} /> : <CustomerList />}
     </StaffShell>
   );
 }
