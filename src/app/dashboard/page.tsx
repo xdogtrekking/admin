@@ -14,6 +14,7 @@ import styles from "./page.module.css";
 const moduleIcons: Record<string, IconName> = {
   customers: "user",
   orders: "receipt",
+  products: "shop",
   analytics: "bar-chart",
   roles: "shield",
 };
