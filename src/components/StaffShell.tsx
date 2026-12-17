@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { httpsCallable } from "firebase/functions";
+import { Icon } from "@/components/Icon";
 import { SiteHeader } from "@/components/SiteHeader";
 import { useAuth } from "@/components/AuthProvider";
 import { useStaffWatch } from "@/components/StaffSession";
@@ -31,7 +32,7 @@ export function StaffShell({
 }) {
   const router = useRouter();
   const { ready, user } = useAuth();
-  const { watchReady } = useStaffWatch();
+  const { watchReady, profile } = useStaffWatch();
   const [access, setAccess] = useState<Access>("loading");
   const [message, setMessage] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -100,7 +101,8 @@ export function StaffShell({
     <div className={styles.page}>
       <SiteHeader
         homeHref={user ? "/dashboard/" : "/"}
-        phoneLabel={user?.phoneNumber}
+        accountName={profile.name}
+        phoneLabel={profile.phone || user?.phoneNumber}
         onSignOut={
           user
             ? () => {
@@ -112,16 +114,18 @@ export function StaffShell({
       />
       <main className={styles.main}>
         <section className={styles.panel}>
-          {onBack ? (
-            <button type="button" className={styles.back} onClick={onBack}>
-              {backLabel}
-            </button>
-          ) : back ? (
-            <Link href="/dashboard/" className={styles.back}>
-              Dashboard
-            </Link>
-          ) : null}
-          <h1 className={styles.title}>{title}</h1>
+          <div className={styles.heading}>
+            {onBack ? (
+              <button type="button" className={styles.back} aria-label={`Back to ${backLabel}`} onClick={onBack}>
+                <Icon name="chevron-left" size={16} />
+              </button>
+            ) : back ? (
+              <Link href="/dashboard/" className={styles.back} aria-label="Back to Dashboard">
+                <Icon name="chevron-left" size={16} />
+              </Link>
+            ) : null}
+            <h1 className={styles.title}>{title}</h1>
+          </div>
           {waiting ? <p className={styles.note}>Loading…</p> : null}
           {!waiting && access === "ready" ? children : null}
           {!waiting && access !== "ready" ? (

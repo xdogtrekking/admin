@@ -27,26 +27,44 @@
   gap: var(--space-8);
 }
 
+.heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
 .title {
+  min-width: 0;
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
   color: var(--text-dark);
 }
 
 .back {
-  align-self: flex-start;
-  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px; /* Admin density control height */
+  height: 36px;
+  flex: 0 0 auto;
   padding: 0;
-  background: transparent;
-  font: inherit;
-  font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-gray);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  color: var(--text-dark);
   cursor: pointer;
 }
 
 .back:hover {
-  color: var(--text-dark);
+  background: var(--bg-main);
+  border-color: var(--border-hover);
+}
+
+.back:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
 }
 
 .note {
