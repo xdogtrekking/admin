@@ -24,6 +24,14 @@ export function shiftIso(iso: string, days: number): string {
   return todayIso(date);
 }
 
+export function shortDate(iso: string): string {
+  return parseIso(iso).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
 export function longDate(iso: string): string {
   return parseIso(iso).toLocaleDateString("en-IN", {
     weekday: "long",

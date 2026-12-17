@@ -2,13 +2,14 @@
 
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
+import { DayPicker } from "@/components/DayPicker";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
 import { StaffShell } from "@/components/StaffShell";
 import { MODULES } from "@/config/modules";
 import { isRiderRole } from "@/lib/staffAccess";
-import { dayHeading, isIsoDate, relativeDay, shiftIso, todayIso } from "@/lib/deskDate";
+import { dayHeading, relativeDay, shiftIso, todayIso } from "@/lib/deskDate";
 import styles from "./page.module.css";
 
 const moduleIcons: Record<string, IconName> = {
@@ -41,6 +42,7 @@ export default function DashboardPage() {
     };
   }, [user]);
 
+  const dateLabelId = useId();
   const heading = day ? dayHeading(day) : "Today";
   const onToday = day ? relativeDay(day) === "Today" : true;
 
@@ -73,17 +75,10 @@ export default function DashboardPage() {
               >
                 Today
               </button>
-              <label className={styles.dateField}>
-                <span>Date</span>
-                <input
-                  type="date"
-                  value={day ?? ""}
-                  onChange={(event) => {
-                    const next = event.target.value;
-                    if (isIsoDate(next)) setDay(next);
-                  }}
-                />
-              </label>
+              <div className={styles.dateField}>
+                <span id={dateLabelId}>Date</span>
+                <DayPicker labelledBy={dateLabelId} value={day} onChange={setDay} />
+              </div>
             </div>
           </div>
           {role === null ? null : (

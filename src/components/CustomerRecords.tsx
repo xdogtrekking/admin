@@ -19,6 +19,7 @@ import { customerDetailPath, openCustomer } from "@/lib/customerRoute";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
 import { Icon } from "./Icon";
+import { OptionMenu } from "./OptionMenu";
 import type { IconName } from "./icons";
 import styles from "./CustomerRecords.module.css";
 
@@ -430,6 +431,7 @@ export function CustomerDetail({ id }: { id: string }) {
   const [actorRole, setActorRole] = useState("");
   const [rowError, setRowError] = useState("");
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
+  const roleLabelId = useId();
   const confirmTitleId = useId();
   const confirmBodyId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -608,23 +610,16 @@ export function CustomerDetail({ id }: { id: string }) {
       </dl>
       {canEditRole ? (
         <div className={styles.controls}>
-          <label className={styles.role}>
-            Role
-            <select
+          <div className={styles.role}>
+            <span id={roleLabelId}>Role</span>
+            <OptionMenu
+              labelledBy={roleLabelId}
               value={customer.role}
+              options={customerRoles}
               disabled={busy}
-              aria-label={`Role for ${customer.billingName || customer.id}`}
-              onChange={(event) => {
-                askRole(event.target.value);
-              }}
-            >
-              {customerRoles.map((role) => (
-                <option key={role} value={role}>
-                  {role}
-                </option>
-              ))}
-            </select>
-          </label>
+              onChange={askRole}
+            />
+          </div>
         </div>
       ) : null}
       <h3 className={styles.docsTitle}>Documents</h3>
