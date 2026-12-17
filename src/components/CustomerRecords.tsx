@@ -327,7 +327,7 @@ export function CustomerDetail({ id }: { id: string }) {
   }, [user]);
 
   async function setEnabled(enabled: boolean) {
-    if (!customer) return;
+    if (!customer || customer.role === "admin") return;
     setPending("enabled");
     setRowError("");
     try {
@@ -364,9 +364,27 @@ export function CustomerDetail({ id }: { id: string }) {
     );
   }
 
+  const enabledLocked = customer.role === "admin";
+
   return (
     <div className={styles.card}>
-      <h2 className={styles.name}>{customer.billingName || "Unnamed customer"}</h2>
+      <div className={styles.titleRow}>
+        <h2 className={styles.name}>{customer.billingName || "Unnamed customer"}</h2>
+        <button
+          type="button"
+          role="switch"
+          className={styles.switch}
+          aria-checked={customer.enabled}
+          aria-label="Enabled"
+          disabled={enabledLocked || pending !== null}
+          data-pending={pending === "enabled" ? "true" : "false"}
+          onClick={() => {
+            void setEnabled(!customer.enabled);
+          }}
+        >
+          <span className={styles.switchKnob} />
+        </button>
+      </div>
       <dl className={styles.facts}>
         <div>
           <dt>Customer ID</dt>
@@ -387,24 +405,8 @@ export function CustomerDetail({ id }: { id: string }) {
           </div>
         )}
       </dl>
-      <div className={styles.controls}>
-        <button
-          type="button"
-          role="switch"
-          className={styles.toggle}
-          aria-checked={customer.enabled}
-          aria-label="Enabled"
-          disabled={pending !== null}
-          onClick={() => {
-            void setEnabled(!customer.enabled);
-          }}
-        >
-          <span>Enabled</span>
-          <span className={styles.toggleValue}>
-            {pending === "enabled" ? "…" : customer.enabled ? "true" : "false"}
-          </span>
-        </button>
-        {canEditRole ? (
+      {canEditRole ? (
+        <div className={styles.controls}>
           <label className={styles.role}>
             Role
             <select
@@ -422,8 +424,8 @@ export function CustomerDetail({ id }: { id: string }) {
               ))}
             </select>
           </label>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
       <h3 className={styles.docsTitle}>Documents</h3>
       <div className={styles.docs}>
         {documentTypes.map((item) => (

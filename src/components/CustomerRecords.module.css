@@ -95,10 +95,74 @@
   gap: var(--space-8);
 }
 
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
 .name {
+  min-width: 0;
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
   color: var(--text-dark);
+}
+
+.switch {
+  /* 52px track width is UNVERIFIED, proposed, pending Avinash's confirmation. */
+  --switch-track: 52px;
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--switch-track);
+  height: 32px;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--duration-quick) var(--ease-standard);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--color-success-text);
+}
+
+.switch:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.switch:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.switch[data-pending="true"]:disabled {
+  cursor: wait;
+}
+
+.switchKnob {
+  display: block;
+  width: calc(32px - var(--space-4) * 2);
+  height: calc(32px - var(--space-4) * 2);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  transform: translateX(0);
+  transition: transform var(--duration-quick) var(--ease-standard);
+}
+
+.switch[aria-checked="true"] .switchKnob {
+  transform: translateX(calc(var(--switch-track) - 32px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switchKnob {
+    transition: none;
+  }
 }
 
 .facts {
@@ -301,48 +365,6 @@ button.docHead {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
-}
-
-/* Outlined pill — docs Components → Pill; Admin density control height 32–36px */
-.toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  min-height: 36px;
-  padding: 0 var(--space-4) 0 var(--space-12);
-  border: 1px solid var(--text-dark);
-  border-radius: var(--radius-pill);
-  background: var(--bg-card);
-  color: var(--text-dark);
-  font: inherit;
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-}
-
-.toggle:hover {
-  background: var(--color-focus-muted);
-}
-
-.toggle:disabled {
-  cursor: wait;
-}
-
-.toggleValue {
-  min-width: 36px;
-  min-height: 28px;
-  padding: 0 var(--space-8);
-  border-radius: var(--radius-pill);
-  background: var(--bg-main);
-  color: var(--text-dark);
-  font-size: var(--font-size-14);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.toggle[aria-checked="true"] .toggleValue {
-  background: var(--text-dark);
-  color: var(--text-on-accent);
 }
 
 .role {
