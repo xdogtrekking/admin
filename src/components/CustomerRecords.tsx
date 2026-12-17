@@ -5,6 +5,8 @@ import { collection, doc, getDoc, getDocs, updateDoc } from "firebase/firestore"
 import { customerDetailPath, openCustomer } from "@/lib/customerRoute";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "./AuthProvider";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
 import styles from "./CustomerRecords.module.css";
 
 const documentTypes = [
@@ -141,49 +143,24 @@ function FilePreviewDialog({
         <img src={url} alt={label} className={styles.lightboxImg} />
       )}
       <button type="button" className={styles.close} onClick={onClose}>
+        <Icon name="close" size={16} />
         Close
       </button>
     </dialog>
   );
 }
 
+const documentIcons: Record<string, IconName> = {
+  aadhaar: "aadhaar",
+  pan: "pan",
+  voter_id: "voter-id",
+  college_id: "college-id",
+};
+
 function DocIcon({ type }: { type: string }) {
-  const common = {
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.6,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-  };
-  return (
-    <svg width="22" height="22" viewBox="0 0 28 28" aria-hidden>
-      {type === "aadhaar" ? (
-        <>
-          <rect x="5" y="7" width="18" height="14" rx="2" {...common} />
-          <circle cx="11" cy="14" r="2" {...common} />
-          <path d="M16 12h4M16 16h4" {...common} />
-        </>
-      ) : null}
-      {type === "pan" ? (
-        <>
-          <path d="M8 6h8l5 5v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" {...common} />
-          <path d="M16 6v5h5M10 16h8M10 19h5" {...common} />
-        </>
-      ) : null}
-      {type === "voter_id" ? (
-        <>
-          <rect x="6" y="7" width="16" height="14" rx="2" {...common} />
-          <path d="M11 14.5l2 2 4.5-4.5" {...common} />
-        </>
-      ) : null}
-      {type === "college_id" ? (
-        <>
-          <path d="M4 12l10-5 10 5-10 5z" {...common} />
-          <path d="M8 14.5V19c2.2 1.6 9.8 1.6 12 0v-4.5" {...common} />
-        </>
-      ) : null}
-    </svg>
-  );
+  const name = documentIcons[type];
+  if (!name) return null;
+  return <Icon name={name} size={22} />;
 }
 
 function customerFromData(docId: string, data: Record<string, unknown>): Customer {

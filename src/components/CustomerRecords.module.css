@@ -234,6 +234,10 @@ button.docHead {
 }
 
 .close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
   width: 100%;
   min-height: 36px;
   margin-top: var(--space-12);

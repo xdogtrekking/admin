@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Icon } from "./Icon";
 import styles from "./SiteHeader.module.css";
 
 type SiteHeaderProps = {
@@ -27,6 +28,7 @@ export function SiteHeader({ homeHref = "/", phoneLabel, onSignOut, signingOut }
                 disabled={signingOut}
                 onClick={onSignOut}
               >
+                <Icon name="log-out" size={16} />
                 {signingOut ? "Signing out…" : "Sign out"}
               </button>
             ) : null}

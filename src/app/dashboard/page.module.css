@@ -12,11 +12,30 @@
 
 .modules a {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-12);
   padding: var(--space-12);
   border-bottom: 1px solid var(--border-color);
   color: var(--text-dark);
+}
+
+.moduleIcon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-circle);
+  background: var(--bg-main);
+  color: var(--text-dark);
+}
+
+.moduleText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
 .modules li:last-child a {

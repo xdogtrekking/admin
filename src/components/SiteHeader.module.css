@@ -53,6 +53,9 @@
 
 /* Outlined pill — docs Components → Pill; Admin density control height 32–36px */
 .signOut {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
   min-height: 36px; /* Admin density (docs DESIGN.md) */
   padding: 0 var(--space-12);
   border: 1px solid var(--text-dark);
