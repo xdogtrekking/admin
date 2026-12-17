@@ -14,9 +14,9 @@ import {
   where,
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
+import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { customerDetailPath, openCustomer } from "@/lib/customerRoute";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
-import { phoneError, nationalNumber } from "@/lib/phone";
 import { useAuth } from "./AuthProvider";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
@@ -209,24 +209,26 @@ export function CustomerList() {
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [message, setMessage] = useState("");
-  const [phone, setPhone] = useState("");
-  const [searchError, setSearchError] = useState("");
-  const [mode, setMode] = useState<"page" | "search">("page");
+  const [queryText, setQueryText] = useState("");
+  const [namePrefix, setNamePrefix] = useState("");
+  const [mode, setMode] = useState<"page" | "phone" | "name">("page");
   const [page, setPage] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [pending, setPending] = useState(false);
   const cursors = useRef<(QueryDocumentSnapshot | null)[]>([null]);
   const request = useRef(0);
 
-  async function loadPage(index: number) {
+  async function loadPage(index: number, prefix?: string) {
     const ticket = ++request.current;
     setPending(true);
-    setSearchError("");
     try {
       const start = cursors.current[index];
       const listQuery = query(
         collection(getFirebaseFirestore(), "customers"),
         orderBy("billingName"),
+        ...(prefix
+          ? [where("billingName", ">=", prefix), where("billingName", "<=", `${prefix}\uf8ff`)]
+          : []),
         ...(start ? [startAfter(start)] : []),
         limit(pageSize + 1),
       );
@@ -240,8 +242,9 @@ export function CustomerList() {
       setCustomers(docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>)));
       setHasNext(more);
       setPage(index);
-      setMode("page");
-      setMessage(docs.length === 0 ? "No customers yet." : "");
+      setNamePrefix(prefix ?? "");
+      setMode(prefix ? "name" : "page");
+      setMessage(docs.length === 0 ? (prefix ? "No customer with that name." : "No customers yet.") : "");
       setStatus("ready");
     } catch (error) {
       if (ticket !== request.current) return;
@@ -257,30 +260,31 @@ export function CustomerList() {
     }
   }
 
-  async function searchPhone(event: FormEvent<HTMLFormElement>) {
+  async function searchCustomers(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const digits = nationalNumber(phone);
-    if (!digits) {
-      setSearchError("");
+    const typed = capitaliseFirstLetter(queryText);
+    if (typed !== queryText) setQueryText(typed);
+    const parsed = customerSearchQuery(typed);
+    if (parsed.kind === "list") {
       void loadPage(0);
       return;
     }
-    const invalid = phoneError(digits);
-    if (invalid) {
-      setSearchError(invalid);
+    if (parsed.kind === "prefix") {
+      void loadPage(0, parsed.prefix);
       return;
     }
     const ticket = ++request.current;
     setPending(true);
-    setSearchError("");
     try {
       const snap = await getDocs(
-        query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${digits}`)),
+        query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
       );
       if (ticket !== request.current) return;
       setCustomers(snap.docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>)));
-      setMode("search");
+      setNamePrefix("");
+      setMode("phone");
       setHasNext(false);
+      setPage(0);
       setMessage(snap.empty ? "No customer with that phone." : "");
       setStatus("ready");
     } catch (error) {
@@ -306,36 +310,30 @@ export function CustomerList() {
 
   return (
     <div className={styles.list}>
-      <form className={styles.tools} onSubmit={(event) => void searchPhone(event)}>
-        <label className={styles.search} htmlFor="customer-phone">
-          <span className={styles.sr}>Phone</span>
+      <form className={styles.tools} onSubmit={(event) => void searchCustomers(event)}>
+        <label className={styles.search} htmlFor="customer-search">
+          <span className={styles.sr}>Name or phone</span>
           <input
-            id="customer-phone"
-            name="phone"
-            type="tel"
-            inputMode="numeric"
+            id="customer-search"
+            name="q"
+            type="text"
             autoComplete="off"
-            placeholder="10-digit mobile"
-            value={phone}
-            aria-invalid={searchError ? true : undefined}
-            aria-describedby={searchError ? "customer-phone-error" : undefined}
-            onChange={(event) => {
-              setPhone(nationalNumber(event.target.value));
-              setSearchError("");
-            }}
+            placeholder="Name or 10-digit mobile"
+            value={queryText}
+            onChange={(event) => setQueryText(capitaliseFirstLetter(event.target.value))}
           />
         </label>
         <button type="submit" className={styles.toolButton} aria-label="Search" disabled={pending}>
           <Icon name="search" size={16} />
         </button>
-        {mode === "search" ? (
+        {mode !== "page" ? (
           <button
             type="button"
             className={styles.toolButton}
             aria-label="Cancel search"
             disabled={pending}
             onClick={() => {
-              setPhone("");
+              setQueryText("");
               void loadPage(0);
             }}
           >
@@ -343,11 +341,6 @@ export function CustomerList() {
           </button>
         ) : null}
       </form>
-      {searchError ? (
-        <p id="customer-phone-error" className={styles.error} role="alert">
-          {searchError}
-        </p>
-      ) : null}
       {status === "loading" ? <p className={styles.note}>Loading customers…</p> : null}
       {status === "denied" || status === "error" ? (
         <p className={status === "error" ? styles.error : styles.note} role={status === "error" ? "alert" : "status"}>
@@ -387,14 +380,14 @@ export function CustomerList() {
       </ul>
     </div>
       ) : null}
-      {mode === "page" && status === "ready" ? (
+      {(mode === "page" || mode === "name") && status === "ready" ? (
         <div className={styles.pager}>
           <button
             type="button"
             className={styles.toolButton}
             aria-label="Previous page"
             disabled={pending || page === 0}
-            onClick={() => void loadPage(page - 1)}
+            onClick={() => void loadPage(page - 1, mode === "name" ? namePrefix : undefined)}
           >
             <Icon name="chevron-left" size={16} />
           </button>
@@ -403,7 +396,7 @@ export function CustomerList() {
             className={styles.toolButton}
             aria-label="Next page"
             disabled={pending || !hasNext}
-            onClick={() => void loadPage(page + 1)}
+            onClick={() => void loadPage(page + 1, mode === "name" ? namePrefix : undefined)}
           >
             <Icon name="chevron-right" size={16} />
           </button>
