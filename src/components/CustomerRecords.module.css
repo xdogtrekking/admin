@@ -506,3 +506,87 @@ button.docHead {
   color: var(--error-red);
   font-size: var(--font-size-14);
 }
+
+.confirmScrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50; /* above the sticky header — not a design token */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-16);
+  background: var(--overlay-scrim);
+}
+
+.confirm {
+  width: 100%;
+  /* 22rem is UNVERIFIED, proposed, pending Avinash's confirmation. */
+  max-width: 22rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  padding: var(--space-16);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sheet);
+}
+
+.confirmTitle {
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-dark);
+  overflow-wrap: anywhere;
+}
+
+.confirmBody {
+  margin: 0;
+  font-size: var(--font-size-14);
+  color: var(--text-gray);
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.confirmCancel,
+.confirmGo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px; /* Admin density (docs DESIGN.md) */
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.confirmCancel {
+  border: 1px solid var(--text-dark);
+  background: var(--bg-card);
+  color: var(--text-dark);
+}
+
+.confirmCancel:hover {
+  background: var(--color-focus-muted);
+}
+
+.confirmGo {
+  border: 0;
+  background: var(--color-accent);
+  color: var(--text-on-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.confirmGo:hover {
+  background: var(--color-accent-hover);
+}
+
+.confirmGo:active {
+  transform: scale(0.99);
+}

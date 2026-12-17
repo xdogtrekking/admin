@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import {
   collection,
   doc,
@@ -33,6 +33,21 @@ type IdFile = { type: string; file: string };
 
 const customerRoles = ["user", "ops", "editor", "admin", "rider"] as const;
 type CustomerRole = (typeof customerRoles)[number];
+
+type ConfirmAction = { kind: "enabled"; next: boolean } | { kind: "role"; next: CustomerRole };
+
+function confirmCopy(name: string, action: ConfirmAction, currentRole: string) {
+  if (action.kind === "enabled") {
+    return action.next
+      ? { title: `Enable ${name}?`, body: "They can sign in again.", label: "Enable" }
+      : { title: `Disable ${name}?`, body: "They are signed out until this is turned on.", label: "Disable" };
+  }
+  return {
+    title: `Change ${name} from ${currentRole} to ${action.next}?`,
+    body: "The new role applies the next time they sign in.",
+    label: "Change role",
+  };
+}
 
 type Customer = {
   id: string;
@@ -414,6 +429,10 @@ export function CustomerDetail({ id }: { id: string }) {
   const [pending, setPending] = useState<"enabled" | "role" | null>(null);
   const [actorRole, setActorRole] = useState("");
   const [rowError, setRowError] = useState("");
+  const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
+  const confirmTitleId = useId();
+  const confirmBodyId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const isAdmin = actorRole === "admin";
   const canEditRole = isAdmin && customer?.role !== "admin";
 
@@ -462,6 +481,49 @@ export function CustomerDetail({ id }: { id: string }) {
     };
   }, [user]);
 
+  useEffect(() => {
+    if (!confirm) return;
+    cancelRef.current?.focus();
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") setConfirm(null);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [confirm]);
+
+  function askEnabled() {
+    if (!customer || customer.role === "admin" || pending) return;
+    setConfirm({ kind: "enabled", next: !customer.enabled });
+  }
+
+  function askRole(role: string) {
+    if (!customer || customer.role === "admin" || !isAdmin || !customerRoles.includes(role as CustomerRole) || role === customer.role) return;
+    setConfirm({ kind: "role", next: role as CustomerRole });
+  }
+
+  function acceptConfirm() {
+    if (!confirm) return;
+    const action = confirm;
+    setConfirm(null);
+    if (action.kind === "enabled") void setEnabled(action.next);
+    else void setRole(action.next);
+  }
+
+  function trapConfirmKeys(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab") return;
+    const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button");
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
   async function setEnabled(enabled: boolean) {
     if (!customer || customer.role === "admin") return;
     setPending("enabled");
@@ -501,6 +563,10 @@ export function CustomerDetail({ id }: { id: string }) {
   }
 
   const enabledLocked = customer.role === "admin";
+  const busy = pending !== null || confirm !== null;
+  const prompt = confirm
+    ? confirmCopy(customer.billingName.trim() || "this customer", confirm, customer.role)
+    : null;
 
   return (
     <div className={styles.card}>
@@ -512,12 +578,10 @@ export function CustomerDetail({ id }: { id: string }) {
           className={styles.switch}
           aria-checked={customer.enabled}
           aria-label="Enabled"
-          disabled={enabledLocked || pending !== null}
+          disabled={enabledLocked || busy}
           data-locked={enabledLocked ? "true" : "false"}
           data-pending={pending === "enabled" ? "true" : "false"}
-          onClick={() => {
-            void setEnabled(!customer.enabled);
-          }}
+          onClick={askEnabled}
         >
           <span className={styles.switchKnob} />
         </button>
@@ -548,10 +612,10 @@ export function CustomerDetail({ id }: { id: string }) {
             Role
             <select
               value={customer.role}
-              disabled={pending !== null}
+              disabled={busy}
               aria-label={`Role for ${customer.billingName || customer.id}`}
               onChange={(event) => {
-                void setRole(event.target.value);
+                askRole(event.target.value);
               }}
             >
               {customerRoles.map((role) => (
@@ -578,6 +642,38 @@ export function CustomerDetail({ id }: { id: string }) {
         <p className={styles.error} role="alert">
           {rowError}
         </p>
+      ) : null}
+      {prompt ? (
+        <div
+          className={styles.confirmScrim}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setConfirm(null);
+          }}
+        >
+          <div
+            className={styles.confirm}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={confirmTitleId}
+            aria-describedby={confirmBodyId}
+            onKeyDown={trapConfirmKeys}
+          >
+            <h2 id={confirmTitleId} className={styles.confirmTitle}>
+              {prompt.title}
+            </h2>
+            <p id={confirmBodyId} className={styles.confirmBody}>
+              {prompt.body}
+            </p>
+            <div className={styles.confirmActions}>
+              <button ref={cancelRef} type="button" className={styles.confirmCancel} onClick={() => setConfirm(null)}>
+                Cancel
+              </button>
+              <button type="button" className={styles.confirmGo} onClick={acceptConfirm}>
+                {prompt.label}
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );
