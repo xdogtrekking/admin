@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type MouseEvent } from "react";
 import Link from "next/link";
 import { displayPhone, nationalNumber } from "@/lib/phone";
+import logo from "@/brand/xdog-logo.png";
 import { Icon } from "./Icon";
 import styles from "./SiteHeader.module.css";
 
@@ -113,7 +114,8 @@ export function SiteHeader({
     <header className={styles.header}>
       <div className={styles.inner}>
         <Link href={homeHref} className={styles.brand} onClick={reloadHome}>
-          XD Admins
+          <img src={logo.src} alt="" width={64} height={64} className={styles.mark} />
+          <span>XD Admins</span>
         </Link>
         {onSignOut ? (
           <div

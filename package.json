@@ -11,7 +11,8 @@
     "prebuild": "npm run fetch:common-css",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "icons": "node scripts/generate-brand-icons.mjs"
   },
   "dependencies": {
     "firebase": "^11.10.0",
@@ -23,6 +24,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "sharp": "^0.35.6",
     "typescript": "^5"
   }
 }

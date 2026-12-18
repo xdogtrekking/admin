@@ -3,6 +3,9 @@ import { AuthProvider } from "@/components/AuthProvider";
 import { StaffSessionProvider } from "@/components/StaffSession";
 import "./globals.css";
 
+/** Matches next.config.ts basePath when the Pages build sets GITHUB_PAGES. */
+const iconBase = process.env.GITHUB_PAGES === "true" ? "/admin" : "";
+
 export const metadata: Metadata = {
   title: {
     default: "XDog Admin",
@@ -12,6 +15,15 @@ export const metadata: Metadata = {
   // Explicit tel: CTAs own dialing — stop iOS from auto-detecting numbers as selectable text.
   formatDetection: {
     telephone: false,
+  },
+  icons: {
+    icon: [{ url: `${iconBase}/favicon.ico`, sizes: "any" }],
+    apple: [
+      { url: `${iconBase}/apple-touch-icon-120x120.png`, sizes: "120x120" },
+      { url: `${iconBase}/apple-touch-icon-152x152.png`, sizes: "152x152" },
+      { url: `${iconBase}/apple-touch-icon-167x167.png`, sizes: "167x167" },
+      { url: `${iconBase}/apple-touch-icon-180x180.png`, sizes: "180x180" },
+    ],
   },
 };
 
