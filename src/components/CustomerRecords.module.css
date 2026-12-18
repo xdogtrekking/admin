@@ -100,6 +100,7 @@
 }
 
 .row {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -176,7 +177,7 @@
   .head,
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 1.1fr) 4.5rem 4.5rem;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 1.1fr) 4.5rem max-content;
     align-items: center;
     column-gap: var(--space-12);
   }
@@ -210,6 +211,76 @@
   .row span.photoEmpty {
     color: var(--text-gray);
   }
+}
+
+/* Same mark as the storefront New badge: 20px, square, 12px bold. Colours are existing tokens. */
+.roleTag {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-none);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.33;
+  color: var(--text-on-accent);
+  white-space: nowrap;
+}
+
+.roleTag[data-role="ops"] {
+  background: var(--color-accent);
+}
+
+.roleTag[data-role="editor"] {
+  background: var(--color-info-text);
+}
+
+.roleTag[data-role="admin"] {
+  background: var(--color-danger-text);
+}
+
+.roleTag[data-role="rider"] {
+  background: var(--color-success-text);
+}
+
+.row span.roleTag {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-on-accent);
+}
+
+.roleCell:not(:empty) {
+  position: absolute;
+  top: var(--space-8);
+  right: var(--space-8);
+}
+
+.roleCell:empty {
+  display: none;
+}
+
+.row:has(.roleCell:not(:empty)) .identity {
+  padding-right: 5rem;
+}
+
+@media (min-width: 744px) {
+  .roleCell:not(:empty),
+  .roleCell:empty {
+    position: static;
+    display: block;
+  }
+
+  .row:has(.roleCell:not(:empty)) .identity {
+    padding-right: 0;
+  }
+}
+
+.titleActions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-8);
 }
 
 .card {
