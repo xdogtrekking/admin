@@ -49,7 +49,7 @@ function PhoneDialLink({ phone, empty = "—" }: { phone: string; empty?: string
 
 const documentTypes = [
   { type: "aadhaar", label: "Aadhaar" },
-  { type: "pan", label: "PAN" },
+  { type: "dl", label: "DL" },
   { type: "voter_id", label: "Voter ID" },
   { type: "college_id", label: "College ID" },
 ] as const;
@@ -263,7 +263,7 @@ function DocumentBox({ type, label, file }: { type: string; label: string; file?
 
 const documentIcons: Record<string, IconName> = {
   aadhaar: "aadhaar",
-  pan: "pan",
+  dl: "dl",
   voter_id: "voter-id",
   college_id: "college-id",
 };
