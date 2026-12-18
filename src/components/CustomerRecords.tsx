@@ -59,6 +59,15 @@ type IdFile = { type: string; file: string };
 const customerRoles = ["user", "ops", "editor", "admin", "rider"] as const;
 const staffRoles = ["ops", "editor", "admin", "rider"] as const;
 type CustomerRole = (typeof customerRoles)[number];
+type StaffRole = (typeof staffRoles)[number];
+
+function RoleTag({ role }: { role: StaffRole }) {
+  return (
+    <span className={styles.roleTag} data-role={role}>
+      {role}
+    </span>
+  );
+}
 
 type ConfirmAction = { kind: "enabled"; next: boolean } | { kind: "role"; next: CustomerRole };
 
@@ -559,7 +568,14 @@ export function CustomerList({
               <span><span className={styles.cellLabel}>ID</span>{customer.id}</span>
               <span><span className={styles.cellLabel}>Phone</span>{customer.phone}</span>
               <span><span className={styles.cellLabel}>Enabled</span>{customer.enabled ? "true" : "false"}</span>
-              <span><span className={styles.cellLabel}>Role</span>{customer.role}</span>
+              <span className={styles.roleCell}>
+                {customer.role === "user" ? null : (
+                  <>
+                    <span className={styles.sr}>Role</span>
+                    <RoleTag role={customer.role} />
+                  </>
+                )}
+              </span>
             </a>
           </li>
         ))}
@@ -785,19 +801,22 @@ export function CustomerDetail({ id }: { id: string }) {
           <CustomerPhoto stored={customer.photo} detail />
           <h2 className={styles.name}>{customer.billingName || "Unnamed customer"}</h2>
         </div>
-        <button
-          type="button"
-          role="switch"
-          className={styles.switch}
-          aria-checked={customer.enabled}
-          aria-label="Enabled"
-          disabled={enabledLocked || busy}
-          data-locked={enabledLocked ? "true" : "false"}
-          data-pending={pending === "enabled" ? "true" : "false"}
-          onClick={askEnabled}
-        >
-          <span className={styles.switchKnob} />
-        </button>
+        <div className={styles.titleActions}>
+          {customer.role === "user" ? null : <RoleTag role={customer.role} />}
+          <button
+            type="button"
+            role="switch"
+            className={styles.switch}
+            aria-checked={customer.enabled}
+            aria-label="Enabled"
+            disabled={enabledLocked || busy}
+            data-locked={enabledLocked ? "true" : "false"}
+            data-pending={pending === "enabled" ? "true" : "false"}
+            onClick={askEnabled}
+          >
+            <span className={styles.switchKnob} />
+          </button>
+        </div>
       </div>
       <dl className={styles.facts}>
         <div>
