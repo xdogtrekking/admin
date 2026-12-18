@@ -295,6 +295,18 @@
   color: var(--text-dark);
 }
 
+/* Dialer CTA — opens the device phone app via tel: */
+.phoneLink {
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.phoneLink:hover {
+  color: var(--color-accent);
+}
+
 .address {
   white-space: pre-line;
 }

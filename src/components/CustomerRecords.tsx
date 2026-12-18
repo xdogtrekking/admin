@@ -17,6 +17,7 @@ import {
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { customerDetailPath, openCustomer, type RecordSection } from "@/lib/customerRoute";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
+import { formatStoredPhone, telHref } from "@/lib/phone";
 import { useAuth } from "./AuthProvider";
 import { Icon } from "./Icon";
 import { OptionMenu } from "./OptionMenu";
@@ -24,6 +25,17 @@ import { Shimmer, shimmerClass } from "./Shimmer";
 import { useStaffGate } from "./StaffShell";
 import type { IconName } from "./icons";
 import styles from "./CustomerRecords.module.css";
+
+/** Phone / alternate phone on the customer page — tap opens the device dialer. */
+function PhoneDialLink({ phone, empty = "—" }: { phone: string; empty?: string }) {
+  const href = telHref(phone);
+  if (!href) return <>{phone.trim() ? formatStoredPhone(phone) : empty}</>;
+  return (
+    <a className={styles.phoneLink} href={href}>
+      {formatStoredPhone(phone)}
+    </a>
+  );
+}
 
 const documentTypes = [
   { type: "aadhaar", label: "Aadhaar" },
@@ -729,11 +741,15 @@ export function CustomerDetail({ id }: { id: string }) {
         </div>
         <div>
           <dt>Phone</dt>
-          <dd>{customer.phone}</dd>
+          <dd>
+            <PhoneDialLink phone={customer.phone} />
+          </dd>
         </div>
         <div>
           <dt>Alternate Phone</dt>
-          <dd>{customer.alternatePhone || "—"}</dd>
+          <dd>
+            <PhoneDialLink phone={customer.alternatePhone} />
+          </dd>
         </div>
         <div>
           <dt>Delivery Address</dt>
