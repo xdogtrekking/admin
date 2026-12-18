@@ -297,10 +297,18 @@
 
 /* Dialer CTA — opens the device phone app via tel: */
 .phoneLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px; /* Admin density control height — larger tap target */
   color: inherit;
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 0.15em;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .phoneLink:hover {

@@ -31,7 +31,17 @@ function PhoneDialLink({ phone, empty = "—" }: { phone: string; empty?: string
   const href = telHref(phone);
   if (!href) return <>{phone.trim() ? formatStoredPhone(phone) : empty}</>;
   return (
-    <a className={styles.phoneLink} href={href}>
+    <a
+      className={styles.phoneLink}
+      href={href}
+      // Mobile WebKit often selects phone-looking text instead of following tel:.
+      // Force the dialer navigation on the same tap.
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        window.location.assign(href);
+      }}
+    >
       {formatStoredPhone(phone)}
     </a>
   );

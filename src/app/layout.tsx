@@ -9,6 +9,10 @@ export const metadata: Metadata = {
     template: "%s · XDog Admin",
   },
   description: "XDog Trekking admin",
+  // Explicit tel: CTAs own dialing — stop iOS from auto-detecting numbers as selectable text.
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
