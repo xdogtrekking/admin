@@ -46,8 +46,12 @@ export function openCustomer(id: string, section: RecordSection = "customers") {
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
+function asSection(value: unknown, fallback: RecordSection): RecordSection {
+  return value === "customers" || value === "roles" ? value : fallback;
+}
+
 export function openCustomerList(section: RecordSection = "customers") {
-  window.history.pushState(null, "", sectionRoot(section));
+  window.history.pushState(null, "", sectionRoot(asSection(section, "customers")));
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 

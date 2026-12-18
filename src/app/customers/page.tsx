@@ -10,7 +10,7 @@ export default function CustomersPage() {
     <StaffShell
       title={route.id ? "Customer" : "Customers"}
       back={route.ready && !route.id}
-      onBack={route.ready && route.id ? openCustomerList : undefined}
+      onBack={route.ready && route.id ? () => openCustomerList("customers") : undefined}
       backLabel="Customers"
       staffOnly
     >
