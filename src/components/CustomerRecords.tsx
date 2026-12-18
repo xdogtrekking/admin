@@ -58,6 +58,7 @@ type Customer = {
   docId: string;
   billingName: string;
   phone: string;
+  alternatePhone: string;
   address: string;
   enabled: boolean;
   role: CustomerRole;
@@ -256,6 +257,7 @@ function customerFromData(docId: string, data: Record<string, unknown>): Custome
     docId,
     billingName: text(data.billingName),
     phone: text(data.phone),
+    alternatePhone: text(data.alternatePhone),
     address: text(data.address),
     enabled: data.enabled !== false,
     role: asRole(data.role),
@@ -728,6 +730,10 @@ export function CustomerDetail({ id }: { id: string }) {
         <div>
           <dt>Phone</dt>
           <dd>{customer.phone}</dd>
+        </div>
+        <div>
+          <dt>Alternate Phone</dt>
+          <dd>{customer.alternatePhone || "—"}</dd>
         </div>
         <div>
           <dt>Delivery Address</dt>
