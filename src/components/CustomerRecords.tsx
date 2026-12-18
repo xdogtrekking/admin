@@ -84,6 +84,7 @@ type Customer = {
   address: string;
   enabled: boolean;
   role: CustomerRole;
+  photo: string;
   documents: IdFile[];
 };
 
@@ -273,6 +274,47 @@ function DocIcon({ type }: { type: string }) {
   return <Icon name={name} size={22} />;
 }
 
+function CustomerPhoto({ stored, detail = false }: { stored: string; detail?: boolean }) {
+  const [phase, setPhase] = useState<"empty" | "loading" | "ready" | "error">(stored.trim() ? "loading" : "empty");
+  const [src, setSrc] = useState("");
+  const frame = detail ? styles.photoDetail : styles.photo;
+
+  useEffect(() => {
+    const value = stored.trim();
+    if (!value) {
+      setPhase("empty");
+      setSrc("");
+      return;
+    }
+    let alive = true;
+    setPhase("loading");
+    void storageDownloadUrl(value)
+      .then((href) => {
+        if (!alive) return;
+        setSrc(href);
+        setPhase("ready");
+      })
+      .catch(() => {
+        if (alive) setPhase("error");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [stored]);
+
+  if (phase === "loading") {
+    return <Shimmer className={detail ? shimmerClass.photoDetail : shimmerClass.photo} />;
+  }
+  if (phase === "ready" && src) {
+    return <img className={frame} src={src} alt="" onError={() => setPhase("error")} />;
+  }
+  return (
+    <span className={`${frame} ${styles.photoEmpty}`} aria-hidden>
+      <Icon name="user" size={detail ? 22 : 16} />
+    </span>
+  );
+}
+
 function customerFromData(docId: string, data: Record<string, unknown>): Customer {
   return {
     id: text(data.id) || docId,
@@ -281,6 +323,7 @@ function customerFromData(docId: string, data: Record<string, unknown>): Custome
     phone: text(data.phone),
     alternatePhone: text(data.alternatePhone),
     address: text(data.address),
+    photo: text(data.photo),
     enabled: data.enabled !== false,
     role: asRole(data.role),
     documents: asDocuments(data),
@@ -487,7 +530,10 @@ export function CustomerList({
           ? Array.from({ length: shimmerRows }, (_, index) => (
               <li key={index}>
                 <div className={styles.row}>
-                  <Shimmer width="72%" />
+                  <div className={styles.identity}>
+                    <Shimmer className={shimmerClass.photo} />
+                    <Shimmer width="9rem" />
+                  </div>
                   <Shimmer width="48%" />
                   <Shimmer width="64%" />
                   <Shimmer width="36%" />
@@ -506,7 +552,10 @@ export function CustomerList({
                 openCustomer(customer.docId, section);
               }}
             >
-              <span className={styles.rowName}>{customer.billingName || "Unnamed customer"}</span>
+              <span className={styles.identity}>
+                <CustomerPhoto stored={customer.photo} />
+                <span className={styles.rowName}>{customer.billingName || "Unnamed customer"}</span>
+              </span>
               <span><span className={styles.cellLabel}>ID</span>{customer.id}</span>
               <span><span className={styles.cellLabel}>Phone</span>{customer.phone}</span>
               <span><span className={styles.cellLabel}>Enabled</span>{customer.enabled ? "true" : "false"}</span>
@@ -547,7 +596,10 @@ function DetailSkeleton() {
   return (
     <div className={styles.card} aria-busy="true">
       <div className={styles.titleRow}>
-        <Shimmer width="46%" />
+        <div className={styles.identity}>
+          <Shimmer className={shimmerClass.photoDetail} />
+          <Shimmer width="46%" />
+        </div>
         <Shimmer className={shimmerClass.switch} />
       </div>
       <dl className={styles.facts}>
@@ -729,7 +781,10 @@ export function CustomerDetail({ id }: { id: string }) {
   return (
     <div className={styles.card}>
       <div className={styles.titleRow}>
-        <h2 className={styles.name}>{customer.billingName || "Unnamed customer"}</h2>
+        <div className={styles.identity}>
+          <CustomerPhoto stored={customer.photo} detail />
+          <h2 className={styles.name}>{customer.billingName || "Unnamed customer"}</h2>
+        </div>
         <button
           type="button"
           role="switch"

@@ -56,6 +56,22 @@
   border-radius: var(--radius-pill);
 }
 
+.bar.photo,
+.bar.photoDetail {
+  flex: 0 0 auto;
+  border-radius: var(--radius-circle);
+}
+
+.bar.photo {
+  width: 36px; /* Admin density control height */
+  height: 36px;
+}
+
+.bar.photoDetail {
+  width: var(--space-48);
+  height: var(--space-48);
+}
+
 .preview {
   width: 100%;
   height: auto;
