@@ -218,6 +218,8 @@
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  width: 4rem; /* shared width; Admin is the longest label */
   height: 20px;
   padding: var(--space-4) var(--space-8);
   border-radius: var(--radius-none);
