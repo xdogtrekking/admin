@@ -54,7 +54,16 @@ const documentTypes = [
   { type: "college_id", label: "College ID" },
 ] as const;
 
+const legacyPan = { type: "pan", label: "PAN" } as const;
+
 type IdFile = { type: string; file: string };
+
+/** Current types, plus PAN only when a file is already stored under that type. */
+function documentTypesFor(documents: readonly IdFile[]) {
+  const storedPan = documents.some((document) => document.type === "pan" && document.file.trim());
+  if (!storedPan) return documentTypes;
+  return [documentTypes[0], documentTypes[1], legacyPan, documentTypes[2], documentTypes[3]];
+}
 
 const customerRoles = ["user", "ops", "editor", "admin", "rider"] as const;
 const staffRoles = ["ops", "editor", "admin", "rider"] as const;
@@ -264,6 +273,7 @@ function DocumentBox({ type, label, file }: { type: string; label: string; file?
 const documentIcons: Record<string, IconName> = {
   aadhaar: "aadhaar",
   dl: "dl",
+  pan: "pan",
   voter_id: "voter-id",
   college_id: "college-id",
 };
@@ -843,7 +853,7 @@ export function CustomerDetail({ id }: { id: string }) {
       ) : null}
       <h3 className={styles.docsTitle}>Documents</h3>
       <div className={styles.docs}>
-        {documentTypes.map((item) => (
+        {documentTypesFor(customer.documents).map((item) => (
           <DocumentBox
             key={item.type}
             type={item.type}
