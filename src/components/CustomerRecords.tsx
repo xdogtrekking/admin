@@ -61,10 +61,14 @@ const staffRoles = ["ops", "editor", "admin", "rider"] as const;
 type CustomerRole = (typeof customerRoles)[number];
 type StaffRole = (typeof staffRoles)[number];
 
+function roleLabel(role: string) {
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
+
 function RoleTag({ role }: { role: StaffRole }) {
   return (
     <span className={styles.roleTag} data-role={role}>
-      {role}
+      {roleLabel(role)}
     </span>
   );
 }
