@@ -64,7 +64,6 @@ export function slugFromData(id: string, data: Record<string, unknown>): Editori
       type: discountType,
       value: numberOr(discountRaw.value, 0),
     },
-    description: text(data.description),
     updatedAt: text(data.updatedAt),
   };
 }

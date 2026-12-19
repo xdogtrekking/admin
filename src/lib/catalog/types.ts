@@ -75,6 +75,5 @@ export type EditorialSlugDoc = {
   pageSlug: string;
   status: PublishStatus;
   discount: SlugDiscount;
-  description: string;
   updatedAt: string;
 };

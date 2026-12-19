@@ -1304,7 +1304,6 @@ function SlugsPanel() {
     name: string;
     pageSlug: string;
     status: PublishStatus;
-    description: string;
     discountType: "percent" | "fixed";
     discountValue: number;
   }) {
@@ -1312,19 +1311,16 @@ function SlugsPanel() {
     setMessage("");
     try {
       const id = draft.id ?? newCatalogId();
-      await setDoc(
-        doc(getFirebaseFirestore(), "slugs", id),
-        {
-          id,
-          name: draft.name,
-          pageSlug: draft.pageSlug,
-          status: draft.status,
-          description: draft.description,
-          discount: { type: draft.discountType, value: draft.discountValue },
-          updatedAt: nowIso(),
-        },
-        { merge: Boolean(draft.id) },
-      );
+      const body: Record<string, unknown> = {
+        id,
+        name: draft.name,
+        pageSlug: draft.pageSlug,
+        status: draft.status,
+        discount: { type: draft.discountType, value: draft.discountValue },
+        updatedAt: nowIso(),
+      };
+      if (draft.id) body.description = deleteField();
+      await setDoc(doc(getFirebaseFirestore(), "slugs", id), body, { merge: Boolean(draft.id) });
       setCreating(false);
       setEditing(null);
       await reload();
@@ -1432,7 +1428,6 @@ function SlugForm({
     name: string;
     pageSlug: string;
     status: PublishStatus;
-    description: string;
     discountType: "percent" | "fixed";
     discountValue: number;
   }) => void;
@@ -1441,7 +1436,6 @@ function SlugForm({
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "published");
-  const [description, setDescription] = useState(initial?.description ?? "");
   const [discountType, setDiscountType] = useState<"percent" | "fixed">(initial?.discount.type ?? "percent");
   const [discountValue, setDiscountValue] = useState(String(initial?.discount.value ?? 10));
   const [error, setError] = useState("");
@@ -1469,7 +1463,6 @@ function SlugForm({
       name: name.trim(),
       pageSlug: slugCheck.pageSlug,
       status,
-      description: description.trim(),
       discountType,
       discountValue: value,
     });
@@ -1503,10 +1496,6 @@ function SlugForm({
             required
           />
           <span className={styles.pathPreview}>{storefrontPromoSlugUrl(slugifyPageSlug(pageSlug) || "…")}</span>
-        </label>
-        <label className={`${styles.label} ${styles.fieldsWide}`}>
-          Description
-          <textarea className={styles.textarea} value={description} onChange={(event) => setDescription(event.target.value)} />
         </label>
         <div className={styles.label}>
           <span id={discountLabelId}>Discount type</span>
