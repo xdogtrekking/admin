@@ -19,7 +19,7 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12); /* heading to the content below, on every StaffShell page */
+  gap: var(--space-24); /* heading to the content below, on every StaffShell page */
 }
 
 .heading {
