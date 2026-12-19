@@ -1,12 +1,22 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import { Shimmer } from "@/components/Shimmer";
 import styles from "./CatalogNav.module.css";
 
 export type DeskTab = "products" | "categories" | "tags" | "combos" | "collections";
+
+/** Same trailing-slash paths as the storefront account tabs: /profile/, /cart/, /orders/. */
+export const catalogTabPaths: Record<DeskTab, string> = {
+  products: "/products/",
+  categories: "/categories/",
+  tags: "/tags/",
+  combos: "/combos/",
+  collections: "/collections/",
+};
 
 const tabs: { id: DeskTab; label: string; icon: IconName }[] = [
   { id: "products", label: "Products", icon: "shop" },
@@ -16,15 +26,7 @@ const tabs: { id: DeskTab; label: string; icon: IconName }[] = [
   { id: "collections", label: "Collections", icon: "document" },
 ];
 
-export function CatalogNav({
-  tab,
-  pending,
-  onTab,
-}: {
-  tab: DeskTab;
-  pending: boolean;
-  onTab: (tab: DeskTab) => void;
-}) {
+export function CatalogNav({ tab, pending }: { tab: DeskTab; pending: boolean }) {
   if (pending) {
     return (
       <div className={styles.tabs}>
@@ -34,21 +36,20 @@ export function CatalogNav({
   }
 
   return (
-    <div className={styles.tabs} role="tablist" aria-label="Catalogue">
+    <nav className={styles.tabs} aria-label="Catalogue">
       {tabs.map((item) => (
-        <button
+        <Link
           key={item.id}
-          type="button"
-          role="tab"
+          href={catalogTabPaths[item.id]}
           className={styles.tab}
+          aria-current={tab === item.id ? "page" : undefined}
           aria-selected={tab === item.id}
-          onClick={() => onTab(item.id)}
         >
           <Icon name={item.icon} size={18} />
           {item.label}
-        </button>
+        </Link>
       ))}
-    </div>
+    </nav>
   );
 }
 

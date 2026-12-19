@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useStaffGate } from "@/components/StaffShell";
 import { Shimmer } from "@/components/Shimmer";
 import { CategoriesPanel } from "./categories/CategoriesPanel";
@@ -10,15 +9,14 @@ import { ProductsPanel } from "./products/ProductsPanel";
 import { TagsPanel } from "./tags/TagsPanel";
 import { CatalogNav, CatalogNavMain, CatalogNavShell, type DeskTab } from "./CatalogNav";
 
-export function CatalogDesk() {
+export function CatalogDesk({ tab }: { tab: DeskTab }) {
   const gate = useStaffGate();
-  const [tab, setTab] = useState<DeskTab>("products");
   const pending = gate === "pending";
 
   if (pending) {
     return (
       <CatalogNavShell pending>
-        <CatalogNav tab={tab} pending onTab={setTab} />
+        <CatalogNav tab={tab} pending />
         <CatalogNavMain>
           <Shimmer width="100%" />
           <Shimmer width="100%" />
@@ -29,7 +27,7 @@ export function CatalogDesk() {
 
   return (
     <CatalogNavShell>
-      <CatalogNav tab={tab} pending={false} onTab={setTab} />
+      <CatalogNav tab={tab} pending={false} />
       <CatalogNavMain>
         {tab === "products" ? <ProductsPanel /> : null}
         {tab === "categories" ? <CategoriesPanel /> : null}

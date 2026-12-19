@@ -7,7 +7,7 @@ export default function ProductsPage() {
   return (
     <StaffShell title="Products" back staffOnly>
       <UntilReady>
-        <CatalogDesk />
+        <CatalogDesk tab="products" />
       </UntilReady>
     </StaffShell>
   );
