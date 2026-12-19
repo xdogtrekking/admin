@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { shareUrlBesidePhoto } from "@/lib/catalog";
+import { Icon } from "@/components/Icon";
 import styles from "./catalog.module.css";
 
 export type ShareImageOption = {
@@ -20,6 +21,9 @@ export function ShareImageChoice({
   sizeLabel,
   onUpdate,
   updateDisabled = false,
+  onDelete,
+  canDelete,
+  deleteDisabled = false,
 }: {
   options: ShareImageOption[];
   value: string;
@@ -28,6 +32,9 @@ export function ShareImageChoice({
   sizeLabel?: string;
   onUpdate?: () => void;
   updateDisabled?: boolean;
+  onDelete?: (key: string) => void;
+  canDelete?: (key: string) => boolean;
+  deleteDisabled?: boolean;
 }) {
   const labelId = useId();
   return (
@@ -39,18 +46,30 @@ export function ShareImageChoice({
         {options.map((option) => {
           const selected = option.key === value;
           return (
-            <button
-              key={option.key}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              className={selected ? `${styles.shareChoice} ${styles.shareChoiceSelected}` : styles.shareChoice}
-              onClick={() => onChange(option.key)}
-            >
-              <img src={option.preview} alt="" />
-              <span>{option.label}</span>
-              {option.sizeLabel ? <span className={styles.hint}>{option.sizeLabel}</span> : null}
-            </button>
+            <div key={option.key} className={styles.shareChoiceWrap}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                className={selected ? `${styles.shareChoice} ${styles.shareChoiceSelected}` : styles.shareChoice}
+                onClick={() => onChange(option.key)}
+              >
+                <img src={option.preview} alt="" />
+                <span>{option.label}</span>
+                {option.sizeLabel ? <span className={styles.hint}>{option.sizeLabel}</span> : null}
+              </button>
+              {onDelete && (!canDelete || canDelete(option.key)) ? (
+                <button
+                  type="button"
+                  className={styles.ghost}
+                  aria-label={`Delete ${option.label}`}
+                  disabled={deleteDisabled}
+                  onClick={() => onDelete(option.key)}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              ) : null}
+            </div>
           );
         })}
       </div>

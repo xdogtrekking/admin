@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
+  catalogAssetMatchesRow,
   computeSortPrice,
   isCatalogId,
   isCatalogImageFile,
@@ -10,6 +11,8 @@ import {
   keptAssetDrafts,
   newCatalogId,
   prepareComboMedia,
+  removeComboAsset,
+  removeComboShareImage,
   slugifyPageSlug,
   storefrontComboUrl,
   validateTaxonomyPageSlug,
@@ -22,6 +25,7 @@ import {
 } from "@/lib/catalog";
 import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
+import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { MembershipChecks } from "../shared/MembershipChecks";
 import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
 import { nowIso, statusOptions } from "../shared/status";
@@ -110,8 +114,13 @@ export function ComboForm({
   });
   const [assets, setAssets] = useState<AssetDraft[]>(assetState.rows);
   const [shareKey, setShareKey] = useState(assetState.shareKey);
+  const [savedAssets, setSavedAssets] = useState(initial?.assets ?? []);
+  const [savedOgImageUrl, setSavedOgImageUrl] = useState(initial?.ogImageUrl ?? "");
   const [savingMedia, setSavingMedia] = useState(false);
   const [error, setError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState<
+    { kind: "asset"; index: number } | { kind: "share"; key: string } | null
+  >(null);
   const statusLabelId = useId();
   const formBusy = busy || savingMedia;
   const assetsRef = useRef(assets);
@@ -134,6 +143,60 @@ export function ComboForm({
   function toggleId(list: string[], id: string, on: boolean): string[] {
     if (on) return list.includes(id) ? list : [...list, id];
     return list.filter((item) => item !== id);
+  }
+
+  function dropAssetRow(index: number) {
+    const row = assets[index];
+    if (!row) return;
+    revokePreview(row.listingPreview);
+    revokePreview(row.pdpPreview);
+    const next = assets.filter((_, i) => i !== index);
+    setAssets(next.length > 0 ? next : [emptyAsset()]);
+    if (shareKey === row.key) setShareKey("");
+  }
+
+  async function deleteAsset(index: number) {
+    const row = assets[index];
+    if (!row) return;
+    const stored = Boolean(initial) && savedAssets.some((asset) => catalogAssetMatchesRow(asset, row));
+    if (!initial || !stored) {
+      dropAssetRow(index);
+      return;
+    }
+    setSavingMedia(true);
+    setError("");
+    try {
+      const next = await removeComboAsset(comboId, row);
+      setSavedAssets(next.assets);
+      setSavedOgImageUrl(next.ogImageUrl);
+      dropAssetRow(index);
+      if (!next.ogImageUrl && shareKey === "stored") setShareKey("");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not delete that asset.");
+    } finally {
+      setSavingMedia(false);
+    }
+  }
+
+  async function deleteShareImage(key: string) {
+    const row = key === "stored" ? null : assets.find((asset) => asset.key === key) ?? null;
+    const chosenIsShare = key === "stored" || (row != null && assetMatchesShareUrl(row, savedOgImageUrl));
+    if (!chosenIsShare) return;
+    if (!initial || !savedOgImageUrl) {
+      setShareKey("");
+      return;
+    }
+    setSavingMedia(true);
+    setError("");
+    try {
+      const next = await removeComboShareImage(comboId);
+      setSavedOgImageUrl(next.ogImageUrl);
+      setShareKey("");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not delete the share image.");
+    } finally {
+      setSavingMedia(false);
+    }
   }
 
   function toggleProduct(id: string, on: boolean) {
@@ -224,7 +287,7 @@ export function ComboForm({
       if (!preview || !(asset.photoFile || isHttpsUrl(preview))) return [];
       return [asset.key];
     });
-    const storedShare = initial?.ogImageUrl ?? "";
+    const storedShare = savedOgImageUrl;
     if (!shareChoiceReady(shareKey, photoKeys, storedShare)) {
       setError("Choose which image is the share preview.");
       return;
@@ -451,14 +514,9 @@ export function ComboForm({
                 <button
                   type="button"
                   className={styles.ghost}
-                  aria-label="Remove asset"
-                  onClick={() => {
-                    const row = assets[index];
-                    revokePreview(row.listingPreview);
-                    revokePreview(row.pdpPreview);
-                    setAssets(assets.filter((_, i) => i !== index));
-                  }}
-                  disabled={assets.length <= 1}
+                  aria-label="Delete asset"
+                  onClick={() => setConfirmDelete({ kind: "asset", index })}
+                  disabled={formBusy}
                 >
                   <Icon name="close" size={14} />
                 </button>
@@ -516,12 +574,30 @@ export function ComboForm({
                       <figure className={styles.assetPreview}>
                         <img src={asset.listingPreview} alt="" />
                         <figcaption>Listing</figcaption>
+                        <button
+                          type="button"
+                          className={styles.ghost}
+                          aria-label="Delete listing image"
+                          disabled={formBusy}
+                          onClick={() => setConfirmDelete({ kind: "asset", index })}
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
                       </figure>
                     ) : null}
                     {asset.pdpPreview && (asset.photoFile || isHttpsUrl(asset.pdpPreview)) ? (
                       <figure className={styles.assetPreview}>
                         <img src={asset.pdpPreview} alt="" />
                         <figcaption>PDP</figcaption>
+                        <button
+                          type="button"
+                          className={styles.ghost}
+                          aria-label="Delete PDP image"
+                          disabled={formBusy}
+                          onClick={() => setConfirmDelete({ kind: "asset", index })}
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
                       </figure>
                     ) : null}
                   </div>
@@ -537,8 +613,8 @@ export function ComboForm({
 
       <ShareImageChoice
         options={[
-          ...(shareKey === "stored" && initial?.ogImageUrl
-            ? [{ key: "stored", preview: initial.ogImageUrl, label: "Current share image" }]
+          ...(shareKey === "stored" && savedOgImageUrl
+            ? [{ key: "stored", preview: savedOgImageUrl, label: "Current share image" }]
             : []),
           ...assets.flatMap((asset, index) => {
             if (asset.type !== "photo") return [];
@@ -550,6 +626,14 @@ export function ComboForm({
         value={shareKey}
         onChange={setShareKey}
         emptyHint="Add a photo, then choose it as the share preview."
+        onDelete={(key) => setConfirmDelete({ kind: "share", key })}
+        canDelete={(key) => {
+          if (!savedOgImageUrl) return false;
+          if (key === "stored") return shareKey === "stored";
+          const row = assets.find((asset) => asset.key === key);
+          return Boolean(row && assetMatchesShareUrl(row, savedOgImageUrl));
+        }}
+        deleteDisabled={formBusy}
       />
 
       <MembershipChecks
@@ -574,6 +658,24 @@ export function ComboForm({
           {formBusy ? "Saving…" : "Save combo"}
         </button>
       </div>
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={confirmDelete.kind === "share" ? "Delete this share image?" : "Delete this asset?"}
+          body={
+            confirmDelete.kind === "share"
+              ? "This removes the share image from the combo. A share file stored on this combo is deleted from Storage."
+              : "This removes the asset from the combo and deletes its files from Storage."
+          }
+          confirmLabel="Delete"
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => {
+            const pending = confirmDelete;
+            setConfirmDelete(null);
+            if (pending.kind === "share") void deleteShareImage(pending.key);
+            else void deleteAsset(pending.index);
+          }}
+        />
+      ) : null}
     </form>
   );
 }

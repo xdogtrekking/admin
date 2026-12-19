@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
+  catalogAssetMatchesRow,
   computeSortPrice,
   isCatalogId,
   isCatalogImageFile,
@@ -10,6 +11,8 @@ import {
   keptAssetDrafts,
   newCatalogId,
   prepareProductMedia,
+  removeProductAsset,
+  removeProductShareImage,
   sharePhotoFromBlob,
   SHARE_PHOTO_MAX_BYTES,
   slugifyPageSlug,
@@ -25,6 +28,7 @@ import {
 } from "@/lib/catalog";
 import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
+import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { MembershipChecks } from "../shared/MembershipChecks";
 import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
 import { nowIso, statusOptions } from "../shared/status";
@@ -157,8 +161,13 @@ export function ProductForm({
   });
   const [assets, setAssets] = useState<AssetDraft[]>(assetState.rows);
   const [shareKey, setShareKey] = useState(assetState.shareKey);
+  const [savedAssets, setSavedAssets] = useState(initial?.assets ?? []);
+  const [savedOgImageUrl, setSavedOgImageUrl] = useState(initial?.ogImageUrl ?? "");
   const [savingMedia, setSavingMedia] = useState(false);
   const [error, setError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState<
+    { kind: "asset"; index: number } | { kind: "share"; key: string } | null
+  >(null);
   const statusLabelId = useId();
   const formBusy = busy || savingMedia;
   const assetsRef = useRef(assets);
@@ -246,6 +255,77 @@ export function ProductForm({
   function toggleId(list: string[], id: string, on: boolean): string[] {
     if (on) return list.includes(id) ? list : [...list, id];
     return list.filter((item) => item !== id);
+  }
+
+  function dropAssetRow(index: number) {
+    const row = assets[index];
+    if (!row) return;
+    revokeAssetPreviews(row);
+    const next = assets.filter((_, i) => i !== index);
+    setAssets(next.length > 0 ? next : [emptyAsset()]);
+    if (shareKey === row.key) setShareKey("");
+  }
+
+  async function deleteAsset(index: number) {
+    const row = assets[index];
+    if (!row) return;
+    const stored = Boolean(initial) && savedAssets.some((asset) => catalogAssetMatchesRow(asset, row));
+    if (!initial || !stored) {
+      dropAssetRow(index);
+      return;
+    }
+    setSavingMedia(true);
+    setError("");
+    try {
+      const next = await removeProductAsset(productId, row);
+      setSavedAssets(next.assets);
+      setSavedOgImageUrl(next.ogImageUrl);
+      dropAssetRow(index);
+      if (!next.ogImageUrl && shareKey === "stored") setShareKey("");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not delete that asset.");
+    } finally {
+      setSavingMedia(false);
+    }
+  }
+
+  async function deleteShareImage(key: string) {
+    const row = key === "stored" ? null : assets.find((asset) => asset.key === key) ?? null;
+    const storedShare = Boolean(savedOgImageUrl) && (key === "stored" || (row != null && assetMatchesShareUrl(row, savedOgImageUrl)));
+    const storedPhotoShare = Boolean(initial && row && savedAssets.some((asset) => catalogAssetMatchesRow(asset, row) && (asset.shareUrl || assetMatchesShareUrl(asset, savedOgImageUrl))));
+    if (!initial || (!storedShare && !storedPhotoShare)) {
+      if (row?.sharePreview.startsWith("blob:")) revokePreview(row.sharePreview);
+      if (row) {
+        setAssets((current) =>
+          current.map((asset) =>
+            asset.key === row.key ? { ...asset, shareBlob: null, sharePreview: "", shareBytes: null, shareUrl: "" } : asset,
+          ),
+        );
+      }
+      if (shareKey === key || key === "stored") setShareKey("");
+      return;
+    }
+    setSavingMedia(true);
+    setError("");
+    try {
+      const next = await removeProductShareImage(productId, row);
+      setSavedAssets(next.assets);
+      setSavedOgImageUrl(next.ogImageUrl);
+      if (row) {
+        setAssets((current) =>
+          current.map((asset) => {
+            if (asset.key !== row.key) return asset;
+            if (asset.sharePreview.startsWith("blob:")) revokePreview(asset.sharePreview);
+            return { ...asset, shareBlob: null, sharePreview: "", shareBytes: null, shareUrl: "" };
+          }),
+        );
+      }
+      if (shareKey === key || shareKey === "stored") setShareKey("");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not delete the share image.");
+    } finally {
+      setSavingMedia(false);
+    }
   }
 
   async function onPhotoFile(index: number, file: File | undefined) {
@@ -361,7 +441,7 @@ export function ProductForm({
       if (!preview || !(asset.photoFile || isHttpsUrl(preview))) return [];
       return [asset.key];
     });
-    const storedShare = initial?.ogImageUrl ?? "";
+    const storedShare = savedOgImageUrl;
     if (!shareChoiceReady(shareKey, photoKeys, storedShare)) {
       setError("Choose which image is the share preview.");
       return;
@@ -601,13 +681,9 @@ export function ProductForm({
                 <button
                   type="button"
                   className={styles.ghost}
-                  aria-label="Remove asset"
-                  onClick={() => {
-                    const row = assets[index];
-                    revokeAssetPreviews(row);
-                    setAssets(assets.filter((_, i) => i !== index));
-                  }}
-                  disabled={assets.length <= 1}
+                  aria-label="Delete asset"
+                  onClick={() => setConfirmDelete({ kind: "asset", index })}
+                  disabled={formBusy}
                 >
                   <Icon name="close" size={14} />
                 </button>
@@ -671,18 +747,45 @@ export function ProductForm({
                       <figure className={styles.assetPreview}>
                         <img src={asset.listingPreview} alt="" />
                         <figcaption>Listing</figcaption>
+                        <button
+                          type="button"
+                          className={styles.ghost}
+                          aria-label="Delete listing image"
+                          disabled={formBusy}
+                          onClick={() => setConfirmDelete({ kind: "asset", index })}
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
                       </figure>
                     ) : null}
                     {asset.pdpPreview && (asset.photoFile || isHttpsUrl(asset.pdpPreview)) ? (
                       <figure className={styles.assetPreview}>
                         <img src={asset.pdpPreview} alt="" />
                         <figcaption>PDP</figcaption>
+                        <button
+                          type="button"
+                          className={styles.ghost}
+                          aria-label="Delete PDP image"
+                          disabled={formBusy}
+                          onClick={() => setConfirmDelete({ kind: "asset", index })}
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
                       </figure>
                     ) : null}
                     {asset.sharePreview && (asset.shareBlob || isHttpsUrl(asset.sharePreview)) ? (
                       <figure className={styles.assetPreview}>
                         <img src={asset.sharePreview} alt="" />
                         <figcaption>{asset.shareBytes != null ? `Share ${shareSizeLabel(asset.shareBytes)}` : "Share"}</figcaption>
+                        <button
+                          type="button"
+                          className={styles.ghost}
+                          aria-label="Delete share image"
+                          disabled={formBusy}
+                          onClick={() => setConfirmDelete({ kind: "share", key: asset.key })}
+                        >
+                          <Icon name="close" size={14} />
+                        </button>
                       </figure>
                     ) : null}
                   </div>
@@ -698,8 +801,8 @@ export function ProductForm({
 
       <ShareImageChoice
         options={[
-          ...(shareKey === "stored" && initial?.ogImageUrl
-            ? [{ key: "stored", preview: initial.ogImageUrl, label: "Current share image" }]
+          ...(shareKey === "stored" && savedOgImageUrl
+            ? [{ key: "stored", preview: savedOgImageUrl, label: "Current share image" }]
             : []),
           ...assets.flatMap((asset, index) => {
             if (asset.type !== "photo") return [];
@@ -723,6 +826,8 @@ export function ProductForm({
         })()}
         onUpdate={() => void updateSharePreview()}
         updateDisabled={formBusy}
+        onDelete={(key) => setConfirmDelete({ kind: "share", key })}
+        deleteDisabled={formBusy}
       />
 
       <div className={styles.fields}>
@@ -785,6 +890,24 @@ export function ProductForm({
           {formBusy ? "Saving…" : "Save product"}
         </button>
       </div>
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={confirmDelete.kind === "share" ? "Delete this share image?" : "Delete this asset?"}
+          body={
+            confirmDelete.kind === "share"
+              ? "This removes the share image from the product and deletes the file from Storage."
+              : "This removes the asset from the product and deletes its files from Storage."
+          }
+          confirmLabel="Delete"
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => {
+            const pending = confirmDelete;
+            setConfirmDelete(null);
+            if (pending.kind === "share") void deleteShareImage(pending.key);
+            else void deleteAsset(pending.index);
+          }}
+        />
+      ) : null}
     </form>
   );
 }

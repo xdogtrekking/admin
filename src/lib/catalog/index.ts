@@ -59,7 +59,16 @@ export type {
   PublishStatus,
   TagDoc,
 } from "./types";
-export { catalogUploadError, uploadCatalogFile } from "./upload";
+export {
+  catalogAssetMatchesRow,
+  removeCollectionShareImage,
+  removeComboAsset,
+  removeComboShareImage,
+  removeProductAsset,
+  removeProductShareImage,
+  type CatalogAssetRef,
+} from "./deleteCatalogMedia";
+export { catalogDeleteError, catalogUploadError, deleteCatalogFile, uploadCatalogFile } from "./upload";
 export {
   STOREFRONT_PRODUCTS_BASE,
   storefrontComboUrl,
