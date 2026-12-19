@@ -1,0 +1,67 @@
+"use client";
+
+import { useId } from "react";
+import styles from "./catalog.module.css";
+
+export type ShareImageOption = {
+  key: string;
+  preview: string;
+  label: string;
+};
+
+/** Staff pick which existing image is the share preview. The stored value stays ogImageUrl. */
+export function ShareImageChoice({
+  options,
+  value,
+  onChange,
+  emptyHint,
+}: {
+  options: ShareImageOption[];
+  value: string;
+  onChange: (key: string) => void;
+  emptyHint: string;
+}) {
+  const labelId = useId();
+  return (
+    <div className={styles.label}>
+      <span id={labelId}>Share preview</span>
+      <span className={styles.hint}>Choose the image used when this page is shared.</span>
+      {options.length === 0 ? <span className={styles.hint}>{emptyHint}</span> : null}
+      <div className={styles.shareChoices} role="radiogroup" aria-labelledby={labelId}>
+        {options.map((option) => {
+          const selected = option.key === value;
+          return (
+            <button
+              key={option.key}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              className={selected ? `${styles.shareChoice} ${styles.shareChoiceSelected}` : styles.shareChoice}
+              onClick={() => onChange(option.key)}
+            >
+              <img src={option.preview} alt="" />
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function shareUrlForAsset(asset: { url: string; listingUrl?: string }): string {
+  return asset.url || asset.listingUrl || "";
+}
+
+export function assetMatchesShareUrl(asset: { url: string; listingUrl?: string }, ogImageUrl: string): boolean {
+  const chosen = ogImageUrl.trim();
+  if (!chosen) return false;
+  return asset.url === chosen || asset.listingUrl === chosen;
+}
+
+/** True when staff already chose a photo, or the stored share image is still selected. */
+export function shareChoiceReady(shareKey: string, photoKeys: string[], storedUrl: string): boolean {
+  if (shareKey === "stored" && storedUrl.trim()) return true;
+  if (photoKeys.includes(shareKey)) return true;
+  return photoKeys.length === 0 && !storedUrl.trim();
+}

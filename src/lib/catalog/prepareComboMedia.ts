@@ -10,7 +10,7 @@ import {
 import type { ProductAssetDraft } from "./prepareProductMedia";
 import { catalogUploadError, uploadCatalogFile } from "./upload";
 
-/** Combo photos use the same two-tier listing + PDP files as products. No ogImageUrl. */
+/** Combo photos use the same two-tier listing + PDP files as products. Share preview is chosen separately and stored as ogImageUrl. */
 export async function prepareComboMedia(input: {
   comboId: string;
   assets: ProductAssetDraft[];

@@ -17,21 +17,21 @@ import {
   DEFAULT_CATEGORY_ICON,
   categoryFromData,
   categoryIcon,
-  deleteCategoryWithCascade,
   isCategoryIconId,
   newCatalogId,
   productFromData,
   storefrontCategoryUrl,
   type CategoryDoc,
   type ProductDoc,
-  type PublishStatus,
+  type ProductStatus,
 } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Icon } from "@/components/Icon";
 import { Shimmer } from "@/components/Shimmer";
 import { CatalogIntro } from "../shared/CatalogIntro";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { nowIso, readError } from "../shared/status";
+import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
+import { nowIso, readError, visibleInList } from "../shared/status";
 import { CategoryForm } from "./CategoryForm";
 import styles from "../shared/catalog.module.css";
 
@@ -45,6 +45,7 @@ export function CategoriesPanel() {
   const [linking, setLinking] = useState<CategoryDoc | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CategoryDoc | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
 
   async function reload() {
     setStatus("loading");
@@ -72,7 +73,7 @@ export function CategoriesPanel() {
     id?: string;
     name: string;
     pageSlug: string;
-    status: PublishStatus;
+    status: ProductStatus;
     icon: string | null;
   }) {
     setBusy(true);
@@ -112,20 +113,26 @@ export function CategoriesPanel() {
     }
   }
 
-  async function confirmRemove() {
-    if (!confirmDelete) return;
-    const target = confirmDelete;
-    setConfirmDelete(null);
+  async function setCategoryStatus(category: CategoryDoc, next: ProductStatus) {
     setBusy(true);
     try {
-      await deleteCategoryWithCascade(getFirebaseFirestore(), target.id);
+      await updateDoc(doc(getFirebaseFirestore(), "categories", category.id), { status: next, updatedAt: nowIso() });
       await reload();
     } catch (error) {
-      setMessage(readError(error) === "denied" ? "Staff cannot delete categories yet." : "Could not delete category.");
+      setMessage(readError(error) === "denied" ? "Staff cannot update category status yet." : "Could not update status.");
     } finally {
       setBusy(false);
     }
   }
+
+  async function confirmRemove() {
+    if (!confirmDelete) return;
+    const target = confirmDelete;
+    setConfirmDelete(null);
+    await setCategoryStatus(target, "deleted");
+  }
+
+  const visible = rows.filter((row) => visibleInList(row.status, showDeleted));
 
   async function setProductLink(productId: string, categoryId: string, on: boolean) {
     setBusy(true);
@@ -162,7 +169,9 @@ export function CategoriesPanel() {
         <h2 className={styles.formTitle}>Link products — {linking.name}</h2>
         <p className={styles.hint}>Add or remove this category id on product categoryIds.</p>
         <div className={styles.checkGrid}>
-          {products.map((product) => (
+          {products
+            .filter((product) => product.status !== "deleted" || product.categoryIds.includes(linking.id))
+            .map((product) => (
             <label key={product.id} className={styles.check}>
               <input
                 type="checkbox"
@@ -174,7 +183,9 @@ export function CategoriesPanel() {
             </label>
           ))}
         </div>
-        {products.length === 0 ? <p className={styles.note}>No products to link.</p> : null}
+        {products.filter((product) => product.status !== "deleted" || product.categoryIds.includes(linking.id)).length === 0 ? (
+          <p className={styles.note}>No products to link.</p>
+        ) : null}
         {message ? <p className={styles.error}>{message}</p> : null}
         <div className={styles.formActions}>
           <button type="button" className={styles.ghost} onClick={() => setLinking(null)}>
@@ -198,26 +209,31 @@ export function CategoriesPanel() {
         <p className={styles.note}>
           Default icon in code: <code>{DEFAULT_CATEGORY_ICON}</code>
         </p>
+        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
           Add category
         </button>
       </div>
       {status === "loading" ? <Shimmer width="100%" /> : null}
       {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
-      {status === "ready" && rows.length > 0 ? (
-        <div className={`${styles.table} ${styles.compactTable}`}>
+      {status === "ready" && rows.length > 0 && visible.length === 0 ? (
+        <p className={styles.note}>No current categories. Turn on Show deleted to see deleted records.</p>
+      ) : null}
+      {status === "ready" && visible.length > 0 ? (
+        <div className={`${styles.table} ${styles.compactTable} ${styles.taxonomyTable}`}>
           <div className={styles.head}>
             <span>Name</span>
             <span>Path</span>
             <span>Icon</span>
+            <span>Status</span>
             <span>Actions</span>
           </div>
           <ul className={styles.rows}>
-            {rows.map((row) => {
+            {visible.map((row) => {
               const iconValue = categoryIcon(row.icon);
               return (
                 <li key={row.id}>
-                  <div className={styles.row}>
+                  <div className={row.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
                     <span className={styles.rowName}>{row.name}</span>
                     <span className={styles.meta}>{storefrontCategoryUrl(row.pageSlug)}</span>
                     <span
@@ -226,16 +242,37 @@ export function CategoriesPanel() {
                     >
                       <Icon name={iconValue} size={16} />
                     </span>
+                    <span className={styles.meta}>{row.status}</span>
                     <div className={styles.rowActions}>
-                      <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
-                        Edit
-                      </button>
-                      <button type="button" className={styles.ghost} disabled={busy} onClick={() => setLinking(row)}>
-                        Link products
-                      </button>
-                      <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
-                        Delete
-                      </button>
+                      {row.status === "deleted" ? (
+                        <>
+                          <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setCategoryStatus(row, "draft")}>
+                            Convert to draft
+                          </button>
+                          <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setCategoryStatus(row, "published")}>
+                            Publish
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
+                            Edit
+                          </button>
+                          {row.status === "draft" ? (
+                            <>
+                              <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setCategoryStatus(row, "published")}>
+                                Publish
+                              </button>
+                              <button type="button" className={styles.ghost} disabled={busy} onClick={() => setLinking(row)}>
+                                Link products
+                              </button>
+                            </>
+                          ) : null}
+                          <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
+                            Mark deleted
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 </li>
@@ -246,9 +283,9 @@ export function CategoriesPanel() {
       ) : null}
       {confirmDelete ? (
         <ConfirmDialog
-          title={`Delete ${confirmDelete.name}?`}
-          body="This removes the category id from every product’s categoryIds. Products stay."
-          confirmLabel="Delete"
+          title={`Mark ${confirmDelete.name} deleted?`}
+          body="This keeps the category and sets status to deleted. Products stay linked. Staff can convert it to draft or publish it."
+          confirmLabel="Mark deleted"
           onCancel={() => setConfirmDelete(null)}
           onConfirm={() => void confirmRemove()}
         />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, deleteDoc, deleteField, doc, getDocs, orderBy, query, setDoc } from "firebase/firestore";
+import { collection, deleteField, doc, getDocs, orderBy, query, setDoc, updateDoc } from "firebase/firestore";
 import {
   DEFAULT_TAG_BACKGROUND_COLOR,
   DEFAULT_TAG_TEXT_COLOR,
@@ -10,14 +10,15 @@ import {
   tagBackgroundColor,
   tagFromData,
   tagTextColor,
-  type PublishStatus,
+  type ProductStatus,
   type TagDoc,
 } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
 import { CatalogIntro } from "../shared/CatalogIntro";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { nowIso, readError } from "../shared/status";
+import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
+import { nowIso, readError, visibleInList } from "../shared/status";
 import { TagForm } from "./TagForm";
 import styles from "../shared/catalog.module.css";
 
@@ -29,6 +30,7 @@ export function TagsPanel() {
   const [editing, setEditing] = useState<TagDoc | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<TagDoc | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
 
   async function reload() {
     setStatus("loading");
@@ -51,7 +53,7 @@ export function TagsPanel() {
     id?: string;
     name: string;
     pageSlug: string;
-    status: PublishStatus;
+    status: ProductStatus;
     backgroundColor: string | null;
     textColor: string | null;
   }) {
@@ -81,20 +83,26 @@ export function TagsPanel() {
     }
   }
 
-  async function removeTag() {
-    if (!confirmDelete) return;
-    const target = confirmDelete;
-    setConfirmDelete(null);
+  async function setTagStatus(tag: TagDoc, next: ProductStatus) {
     setBusy(true);
     try {
-      await deleteDoc(doc(getFirebaseFirestore(), "tags", target.id));
+      await updateDoc(doc(getFirebaseFirestore(), "tags", tag.id), { status: next, updatedAt: nowIso() });
       await reload();
     } catch (error) {
-      setMessage(readError(error) === "denied" ? "Staff cannot delete tags yet." : "Could not delete tag.");
+      setMessage(readError(error) === "denied" ? "Staff cannot update tag status yet." : "Could not update status.");
     } finally {
       setBusy(false);
     }
   }
+
+  async function removeTag() {
+    if (!confirmDelete) return;
+    const target = confirmDelete;
+    setConfirmDelete(null);
+    await setTagStatus(target, "deleted");
+  }
+
+  const visible = rows.filter((row) => visibleInList(row.status, showDeleted));
 
   if (creating || editing) {
     return (
@@ -123,24 +131,29 @@ export function TagsPanel() {
         <p className={styles.note}>
           Defaults in code: bg {DEFAULT_TAG_BACKGROUND_COLOR}, text {DEFAULT_TAG_TEXT_COLOR}
         </p>
+        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
           Add tag
         </button>
       </div>
       {status === "loading" ? <Shimmer width="100%" /> : null}
       {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
-      {status === "ready" && rows.length > 0 ? (
-        <div className={`${styles.table} ${styles.compactTable}`}>
+      {status === "ready" && rows.length > 0 && visible.length === 0 ? (
+        <p className={styles.note}>No current tags. Turn on Show deleted to see deleted records.</p>
+      ) : null}
+      {status === "ready" && visible.length > 0 ? (
+        <div className={`${styles.table} ${styles.compactTable} ${styles.taxonomyTable}`}>
           <div className={styles.head}>
             <span>Name</span>
             <span>Path</span>
             <span>Colours</span>
+            <span>Status</span>
             <span>Actions</span>
           </div>
           <ul className={styles.rows}>
-            {rows.map((row) => (
+            {visible.map((row) => (
               <li key={row.id}>
-                <div className={styles.row}>
+                <div className={row.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
                   <span className={styles.rowName}>{row.name}</span>
                   <span className={styles.meta}>{storefrontTagUrl(row.pageSlug)}</span>
                   <span
@@ -152,13 +165,32 @@ export function TagsPanel() {
                   >
                     {row.name || "tag"}
                   </span>
+                  <span className={styles.meta}>{row.status}</span>
                   <div className={styles.rowActions}>
-                    <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
-                      Edit
-                    </button>
-                    <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
-                      Delete
-                    </button>
+                    {row.status === "deleted" ? (
+                      <>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setTagStatus(row, "draft")}>
+                          Convert to draft
+                        </button>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setTagStatus(row, "published")}>
+                          Publish
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
+                          Edit
+                        </button>
+                        {row.status === "draft" ? (
+                          <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setTagStatus(row, "published")}>
+                            Publish
+                          </button>
+                        ) : null}
+                        <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
+                          Mark deleted
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </li>
@@ -168,9 +200,9 @@ export function TagsPanel() {
       ) : null}
       {confirmDelete ? (
         <ConfirmDialog
-          title={`Delete ${confirmDelete.name}?`}
-          body="Tag delete does not cascade off products yet (undecided in docs)."
-          confirmLabel="Delete"
+          title={`Mark ${confirmDelete.name} deleted?`}
+          body="This keeps the tag and sets status to deleted. Staff can convert it to draft or publish it."
+          confirmLabel="Mark deleted"
           onCancel={() => setConfirmDelete(null)}
           onConfirm={() => void removeTag()}
         />

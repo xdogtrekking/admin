@@ -1,7 +1,7 @@
-export type PublishStatus = "draft" | "published";
+export type PublishStatus = "draft" | "published" | "deleted";
 
-/** Product documents also use `deleted`. Taxonomy stays `draft` | `published`. */
-export type ProductStatus = PublishStatus | "deleted";
+/** Same three values on products, combos, categories, tags, and collections. */
+export type ProductStatus = PublishStatus;
 
 export type AssetType = "photo" | "videoShort" | "videoLong" | "youtube";
 
@@ -32,7 +32,7 @@ export type ProductDoc = {
   tagIds: string[];
   attributes: { name: string; values: string[] }[];
   assets: CatalogAsset[];
-  /** Open Graph / social preview. Required on every product, including draft and deleted. */
+  /** Staff-chosen share image. Empty when none is selected. */
   ogImageUrl: string;
   daysOverride: number[] | null;
   dayPrices: DayPrice[];
@@ -79,6 +79,8 @@ export type CollectionDoc = {
   pageSlug: string;
   status: PublishStatus;
   discount: CollectionDiscount;
+  /** Share preview image chosen by staff. Same field name as products. */
+  ogImageUrl: string;
   updatedAt: string;
 };
 
@@ -90,6 +92,8 @@ export type ComboDoc = {
   productIds: string[];
   tagIds: string[];
   assets: CatalogAsset[];
+  /** Share preview image chosen by staff. Same field name as products. */
+  ogImageUrl: string;
   dayPrices: DayPrice[];
   sortPrice: number;
   createdAt: string;

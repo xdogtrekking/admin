@@ -1,4 +1,3 @@
-export { cascadeRemoveMembership, deleteCategoryWithCascade, deleteCollectionWithCascade } from "./cascade";
 export {
   CATEGORY_ICON_IDS,
   DEFAULT_CATEGORY_ICON,
@@ -37,7 +36,7 @@ export {
 } from "./pageSlug";
 export { comboFromData, categoryFromData, collectionFromData, productFromData, tagFromData } from "./parse";
 export { prepareComboMedia } from "./prepareComboMedia";
-export { prepareProductMedia, type ProductAssetDraft } from "./prepareProductMedia";
+export { keptAssetDrafts, prepareProductMedia, type ProductAssetDraft } from "./prepareProductMedia";
 export { computeSortPrice, payableForDay, type DayPriceInput } from "./pricing";
 export type {
   AssetType,

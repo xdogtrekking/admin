@@ -11,7 +11,7 @@ import {
   validateTaxonomyPageSlug,
   type CategoryDoc,
   type CategoryIconId,
-  type PublishStatus,
+  type ProductStatus,
 } from "@/lib/catalog";
 import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
@@ -35,14 +35,14 @@ export function CategoryForm({
     id?: string;
     name: string;
     pageSlug: string;
-    status: PublishStatus;
+    status: ProductStatus;
     icon: string | null;
   }) => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
-  const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "published");
+  const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "published");
   const [icon, setIcon] = useState<CategoryIconId>(categoryIcon(initial?.icon));
   const [error, setError] = useState("");
   const statusLabelId = useId();
@@ -122,7 +122,7 @@ export function CategoryForm({
         </div>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>
-          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
+          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as ProductStatus)} />
         </div>
       </div>
       {error ? (

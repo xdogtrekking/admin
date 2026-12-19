@@ -15,12 +15,12 @@ function text(value: unknown): string {
 }
 
 function statusOf(value: unknown): PublishStatus {
-  return value === "published" ? "published" : "draft";
+  if (value === "published" || value === "deleted") return value;
+  return "draft";
 }
 
 function productStatusOf(value: unknown): ProductStatus {
-  if (value === "published" || value === "deleted") return value;
-  return "draft";
+  return statusOf(value);
 }
 
 function stringList(value: unknown): string[] {
@@ -71,6 +71,7 @@ export function collectionFromData(id: string, data: Record<string, unknown>): C
       type: discountType,
       value: numberOr(discountRaw.value, 0),
     },
+    ogImageUrl: text(data.ogImageUrl),
     updatedAt: text(data.updatedAt),
   };
 }
@@ -153,6 +154,7 @@ export function comboFromData(id: string, data: Record<string, unknown>): ComboD
     productIds: stringList(data.productIds),
     tagIds: stringList(data.tagIds),
     assets: assetsFrom(data.assets),
+    ogImageUrl: text(data.ogImageUrl),
     dayPrices: dayPricesFrom(data.dayPrices),
     sortPrice: numberOr(data.sortPrice, 0),
     createdAt: text(data.createdAt),

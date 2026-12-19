@@ -1,20 +1,22 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { collection, deleteField, doc, getDocs, orderBy, query, setDoc } from "firebase/firestore";
+import { collection, deleteField, doc, getDocs, orderBy, query, setDoc, updateDoc } from "firebase/firestore";
 import {
   collectionFromData,
-  deleteCollectionWithCascade,
   newCatalogId,
+  productFromData,
   storefrontCollectionUrl,
   type CollectionDoc,
-  type PublishStatus,
+  type ProductDoc,
+  type ProductStatus,
 } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
 import { CatalogIntro } from "../shared/CatalogIntro";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { nowIso, readError } from "../shared/status";
+import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
+import { nowIso, readError, visibleInList } from "../shared/status";
 import { CollectionForm } from "./CollectionForm";
 import styles from "../shared/catalog.module.css";
 
@@ -22,16 +24,23 @@ export function CollectionsPanel() {
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [message, setMessage] = useState("");
   const [rows, setRows] = useState<CollectionDoc[]>([]);
+  const [products, setProducts] = useState<ProductDoc[]>([]);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CollectionDoc | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CollectionDoc | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
 
   async function reload() {
     setStatus("loading");
     try {
-      const snap = await getDocs(query(collection(getFirebaseFirestore(), "collections"), orderBy("name", "asc")));
+      const db = getFirebaseFirestore();
+      const [snap, productSnap] = await Promise.all([
+        getDocs(query(collection(db, "collections"), orderBy("name", "asc"))),
+        getDocs(query(collection(db, "products"), orderBy("name", "asc"))),
+      ]);
       setRows(snap.docs.map((row) => collectionFromData(row.id, row.data() as Record<string, unknown>)));
+      setProducts(productSnap.docs.map((row) => productFromData(row.id, row.data() as Record<string, unknown>)));
       setMessage(snap.empty ? "No Collections yet." : "");
       setStatus("ready");
     } catch (error) {
@@ -48,9 +57,10 @@ export function CollectionsPanel() {
     id?: string;
     name: string;
     pageSlug: string;
-    status: PublishStatus;
+    status: ProductStatus;
     discountType: "percent" | "fixed";
     discountValue: number;
+    ogImageUrl: string;
   }) {
     setBusy(true);
     setMessage("");
@@ -62,6 +72,7 @@ export function CollectionsPanel() {
         pageSlug: draft.pageSlug,
         status: draft.status,
         discount: { type: draft.discountType, value: draft.discountValue },
+        ogImageUrl: draft.ogImageUrl,
         updatedAt: nowIso(),
       };
       if (draft.id) body.description = deleteField();
@@ -76,25 +87,32 @@ export function CollectionsPanel() {
     }
   }
 
-  async function removeCollection() {
-    if (!confirmDelete) return;
-    const target = confirmDelete;
-    setConfirmDelete(null);
+  async function setCollectionStatus(row: CollectionDoc, next: ProductStatus) {
     setBusy(true);
     try {
-      await deleteCollectionWithCascade(getFirebaseFirestore(), target.id);
+      await updateDoc(doc(getFirebaseFirestore(), "collections", row.id), { status: next, updatedAt: nowIso() });
       await reload();
     } catch (error) {
-      setMessage(readError(error) === "denied" ? "Staff cannot delete Collections yet." : "Could not delete Collections.");
+      setMessage(readError(error) === "denied" ? "Staff cannot update collection status yet." : "Could not update status.");
     } finally {
       setBusy(false);
     }
   }
 
+  async function removeCollection() {
+    if (!confirmDelete) return;
+    const target = confirmDelete;
+    setConfirmDelete(null);
+    await setCollectionStatus(target, "deleted");
+  }
+
+  const visible = rows.filter((row) => visibleInList(row.status, showDeleted));
+
   if (creating || editing) {
     return (
       <CollectionForm
         initial={editing}
+        products={products}
         busy={busy}
         onCancel={() => {
           setCreating(false);
@@ -116,36 +134,60 @@ export function CollectionsPanel() {
       />
       <div className={styles.toolbar}>
         <p className={styles.note}>Theme and sale pages.</p>
+        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
           Add Collections
         </button>
       </div>
       {status === "loading" ? <Shimmer width="100%" /> : null}
       {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
-      {status === "ready" && rows.length > 0 ? (
-        <div className={`${styles.table} ${styles.compactTable}`}>
+      {status === "ready" && rows.length > 0 && visible.length === 0 ? (
+        <p className={styles.note}>No current collections. Turn on Show deleted to see deleted records.</p>
+      ) : null}
+      {status === "ready" && visible.length > 0 ? (
+        <div className={`${styles.table} ${styles.compactTable} ${styles.taxonomyTable}`}>
           <div className={styles.head}>
             <span>Name</span>
             <span>Path</span>
             <span>Discount</span>
+            <span>Status</span>
             <span>Actions</span>
           </div>
           <ul className={styles.rows}>
-            {rows.map((row) => (
+            {visible.map((row) => (
               <li key={row.id}>
-                <div className={styles.row}>
+                <div className={row.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
                   <span className={styles.rowName}>{row.name}</span>
                   <span className={styles.meta}>{storefrontCollectionUrl(row.pageSlug)}</span>
                   <span className={styles.meta}>
                     {row.discount.type === "percent" ? `${row.discount.value}%` : `₹${row.discount.value}`}
                   </span>
+                  <span className={styles.meta}>{row.status}</span>
                   <div className={styles.rowActions}>
-                    <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
-                      Edit
-                    </button>
-                    <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
-                      Delete
-                    </button>
+                    {row.status === "deleted" ? (
+                      <>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setCollectionStatus(row, "draft")}>
+                          Convert to draft
+                        </button>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setCollectionStatus(row, "published")}>
+                          Publish
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
+                          Edit
+                        </button>
+                        {row.status === "draft" ? (
+                          <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setCollectionStatus(row, "published")}>
+                            Publish
+                          </button>
+                        ) : null}
+                        <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
+                          Mark deleted
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </li>
@@ -155,9 +197,9 @@ export function CollectionsPanel() {
       ) : null}
       {confirmDelete ? (
         <ConfirmDialog
-          title={`Delete ${confirmDelete.name}?`}
-          body="This removes the Collections id from every product’s collectionIds. Products stay."
-          confirmLabel="Delete"
+          title={`Mark ${confirmDelete.name} deleted?`}
+          body="This keeps the collection and sets status to deleted. Products stay linked. Staff can convert it to draft or publish it."
+          confirmLabel="Mark deleted"
           onCancel={() => setConfirmDelete(null)}
           onConfirm={() => void removeCollection()}
         />

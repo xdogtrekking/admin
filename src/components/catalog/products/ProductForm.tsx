@@ -7,6 +7,7 @@ import {
   isCatalogImageFile,
   isHttpsUrl,
   listingPhotoFromFile,
+  keptAssetDrafts,
   newCatalogId,
   prepareProductMedia,
   slugifyPageSlug,
@@ -23,10 +24,9 @@ import {
 import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import { MembershipChecks } from "../shared/MembershipChecks";
-import { nowIso } from "../shared/status";
+import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
+import { nowIso, statusOptions } from "../shared/status";
 import styles from "../shared/catalog.module.css";
-
-const productStatusOptions = ["draft", "published", "deleted"] as const;
 const assetTypes: AssetType[] = ["photo", "videoShort", "videoLong", "youtube"];
 
 const defaultDayRows: DayPrice[] = [
@@ -111,20 +111,19 @@ export function ProductForm({
     })),
   );
   const [productId] = useState(() => initial?.id ?? newCatalogId());
-  const [assets, setAssets] = useState<AssetDraft[]>(
-    initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()],
-  );
-  const [ogImageUrl, setOgImageUrl] = useState(initial?.ogImageUrl ?? "");
-  const [ogFile, setOgFile] = useState<File | null>(null);
-  const [ogPreview, setOgPreview] = useState(initial?.ogImageUrl ?? "");
+  const [assetState] = useState(() => {
+    const rows = initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()];
+    const matched = rows.find((row) => assetMatchesShareUrl(row, initial?.ogImageUrl ?? ""));
+    return { rows, shareKey: matched?.key ?? (initial?.ogImageUrl ? "stored" : "") };
+  });
+  const [assets, setAssets] = useState<AssetDraft[]>(assetState.rows);
+  const [shareKey, setShareKey] = useState(assetState.shareKey);
   const [savingMedia, setSavingMedia] = useState(false);
   const [error, setError] = useState("");
   const statusLabelId = useId();
   const formBusy = busy || savingMedia;
   const assetsRef = useRef(assets);
-  const ogPreviewRef = useRef(ogPreview);
   assetsRef.current = assets;
-  ogPreviewRef.current = ogPreview;
 
   useEffect(() => {
     return () => {
@@ -132,7 +131,6 @@ export function ProductForm({
         revokePreview(asset.listingPreview);
         revokePreview(asset.pdpPreview);
       }
-      revokePreview(ogPreviewRef.current);
     };
   }, []);
 
@@ -169,19 +167,6 @@ export function ProductForm({
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not prepare that photo.");
     }
-  }
-
-  function onOgFile(file: File | undefined) {
-    if (!file) return;
-    if (!isCatalogImageFile(file)) {
-      setError("Choose a JPEG, PNG, WebP, or GIF Open Graph image.");
-      return;
-    }
-    setError("");
-    const preview = URL.createObjectURL(file);
-    revokePreview(ogPreview);
-    setOgFile(file);
-    setOgPreview(preview);
   }
 
   async function submit(event: FormEvent) {
@@ -232,18 +217,32 @@ export function ProductForm({
       setError("Product id must be letters and digits only.");
       return;
     }
+    const photoKeys = assets.flatMap((asset) => {
+      if (asset.type !== "photo") return [];
+      const preview = asset.listingPreview || asset.pdpPreview;
+      if (!preview || !(asset.photoFile || isHttpsUrl(preview))) return [];
+      return [asset.key];
+    });
+    const storedShare = initial?.ogImageUrl ?? "";
+    if (!shareChoiceReady(shareKey, photoKeys, storedShare)) {
+      setError("Choose which image is the share preview.");
+      return;
+    }
     setSavingMedia(true);
     let cleanedAssets: ProductDoc["assets"];
-    let nextOgImageUrl: string;
+    let nextOgImageUrl = "";
     try {
-      const prepared = await prepareProductMedia({
-        productId: id,
-        assets,
-        ogImageUrl,
-        ogFile,
-      });
-      cleanedAssets = prepared.assets;
-      nextOgImageUrl = prepared.ogImageUrl;
+      cleanedAssets = await prepareProductMedia({ productId: id, assets });
+      const kept = keptAssetDrafts(assets);
+      const chosenIndex = kept.findIndex((row) => row.key === shareKey);
+      const chosen = chosenIndex >= 0 ? cleanedAssets[chosenIndex] : undefined;
+      if (chosen?.type === "photo") nextOgImageUrl = shareUrlForAsset(chosen);
+      else if (shareKey === "stored" && storedShare) nextOgImageUrl = storedShare;
+      else if (photoKeys.length > 0 || storedShare) {
+        setSavingMedia(false);
+        setError("Choose which image is the share preview.");
+        return;
+      }
     } catch (caught) {
       setSavingMedia(false);
       setError(caught instanceof Error ? caught.message : "Could not prepare product images.");
@@ -309,7 +308,7 @@ export function ProductForm({
         </label>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>
-          <OptionMenu labelledBy={statusLabelId} value={status} options={productStatusOptions} onChange={(value) => setStatus(value as ProductStatus)} />
+          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as ProductStatus)} />
         </div>
         <label className={styles.label}>
           Brand
@@ -548,61 +547,44 @@ export function ProductForm({
         </div>
       </div>
 
-      <div className={styles.label}>
-        Open Graph preview
-        <span className={styles.hint}>Required on every product, including draft and deleted. Stored as ogImageUrl. No pixel size is set.</span>
-        <div className={styles.assetBlock}>
-          <label className={styles.label}>
-            Open Graph file
-            <input
-              className={styles.fileInput}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              disabled={formBusy}
-              onChange={(event) => onOgFile(event.target.files?.[0])}
-            />
-          </label>
-          <label className={styles.label}>
-            ogImageUrl
-            <input
-              className={styles.input}
-              value={ogImageUrl}
-              onChange={(event) => {
-                const value = event.target.value;
-                setOgImageUrl(value);
-                if (ogFile) revokePreview(ogPreview);
-                setOgFile(null);
-                setOgPreview(value);
-              }}
-              placeholder="https://…"
-            />
-          </label>
-          {ogPreview && (ogFile || isHttpsUrl(ogPreview)) ? (
-            <div className={styles.assetPreviews}>
-              <figure className={styles.assetPreview}>
-                <img src={ogPreview} alt="" />
-                <figcaption>Open Graph</figcaption>
-              </figure>
-            </div>
-          ) : null}
-        </div>
-      </div>
+      <ShareImageChoice
+        options={[
+          ...(shareKey === "stored" && initial?.ogImageUrl
+            ? [{ key: "stored", preview: initial.ogImageUrl, label: "Current share image" }]
+            : []),
+          ...assets.flatMap((asset, index) => {
+            if (asset.type !== "photo") return [];
+            const preview = asset.listingPreview || asset.pdpPreview;
+            if (!preview || !(asset.photoFile || isHttpsUrl(preview))) return [];
+            return [{ key: asset.key, preview, label: `Photo ${index + 1}` }];
+          }),
+        ]}
+        value={shareKey}
+        onChange={setShareKey}
+        emptyHint="Add a photo, then choose it as the share preview."
+      />
 
       <MembershipChecks
         title="Categories"
-        items={categories.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        items={categories
+          .filter((item) => item.status !== "deleted" || categoryIds.includes(item.id))
+          .map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
         selected={categoryIds}
         onToggle={(id, on) => setCategoryIds(toggleId(categoryIds, id, on))}
       />
       <MembershipChecks
         title="Tags"
-        items={tags.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        items={tags
+          .filter((item) => item.status !== "deleted" || tagIds.includes(item.id))
+          .map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
         selected={tagIds}
         onToggle={(id, on) => setTagIds(toggleId(tagIds, id, on))}
       />
       <MembershipChecks
         title="Collections"
-        items={collections.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        items={collections
+          .filter((item) => item.status !== "deleted" || collectionIds.includes(item.id))
+          .map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
         selected={collectionIds}
         onToggle={(id, on) => setCollectionIds(toggleId(collectionIds, id, on))}
       />

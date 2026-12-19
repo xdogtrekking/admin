@@ -7,6 +7,7 @@ import {
   isCatalogImageFile,
   isHttpsUrl,
   listingPhotoFromFile,
+  keptAssetDrafts,
   newCatalogId,
   prepareComboMedia,
   slugifyPageSlug,
@@ -22,10 +23,9 @@ import {
 import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import { MembershipChecks } from "../shared/MembershipChecks";
-import { nowIso } from "../shared/status";
+import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
+import { nowIso, statusOptions } from "../shared/status";
 import styles from "../shared/catalog.module.css";
-
-const comboStatusOptions = ["draft", "published", "deleted"] as const;
 const assetTypes: AssetType[] = ["photo", "videoShort", "videoLong", "youtube"];
 
 const defaultDayRows: DayPrice[] = [
@@ -103,9 +103,13 @@ export function ComboForm({
     })),
   );
   const [comboId] = useState(() => initial?.id ?? newCatalogId());
-  const [assets, setAssets] = useState<AssetDraft[]>(
-    initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()],
-  );
+  const [assetState] = useState(() => {
+    const rows = initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()];
+    const matched = rows.find((row) => assetMatchesShareUrl(row, initial?.ogImageUrl ?? ""));
+    return { rows, shareKey: matched?.key ?? (initial?.ogImageUrl ? "stored" : "") };
+  });
+  const [assets, setAssets] = useState<AssetDraft[]>(assetState.rows);
+  const [shareKey, setShareKey] = useState(assetState.shareKey);
   const [savingMedia, setSavingMedia] = useState(false);
   const [error, setError] = useState("");
   const statusLabelId = useId();
@@ -214,10 +218,32 @@ export function ComboForm({
       setError("Combo id must be letters and digits only.");
       return;
     }
+    const photoKeys = assets.flatMap((asset) => {
+      if (asset.type !== "photo") return [];
+      const preview = asset.listingPreview || asset.pdpPreview;
+      if (!preview || !(asset.photoFile || isHttpsUrl(preview))) return [];
+      return [asset.key];
+    });
+    const storedShare = initial?.ogImageUrl ?? "";
+    if (!shareChoiceReady(shareKey, photoKeys, storedShare)) {
+      setError("Choose which image is the share preview.");
+      return;
+    }
     setSavingMedia(true);
     let cleanedAssets: ComboDoc["assets"];
+    let nextOgImageUrl = "";
     try {
       cleanedAssets = await prepareComboMedia({ comboId: id, assets });
+      const kept = keptAssetDrafts(assets);
+      const chosenIndex = kept.findIndex((row) => row.key === shareKey);
+      const chosen = chosenIndex >= 0 ? cleanedAssets[chosenIndex] : undefined;
+      if (chosen?.type === "photo") nextOgImageUrl = shareUrlForAsset(chosen);
+      else if (shareKey === "stored" && storedShare) nextOgImageUrl = storedShare;
+      else if (photoKeys.length > 0 || storedShare) {
+        setSavingMedia(false);
+        setError("Choose which image is the share preview.");
+        return;
+      }
     } catch (caught) {
       setSavingMedia(false);
       setError(caught instanceof Error ? caught.message : "Could not prepare combo images.");
@@ -234,6 +260,7 @@ export function ComboForm({
       productIds,
       tagIds,
       assets: cleanedAssets,
+      ogImageUrl: nextOgImageUrl,
       dayPrices,
       sortPrice: computeSortPrice(dayPrices),
       createdAt,
@@ -272,7 +299,7 @@ export function ComboForm({
           <OptionMenu
             labelledBy={statusLabelId}
             value={status}
-            options={comboStatusOptions}
+            options={statusOptions}
             onChange={(value) => setStatus(value as ProductStatus)}
           />
         </div>
@@ -282,7 +309,9 @@ export function ComboForm({
         Products (2 or 3)
         <span className={styles.hint}>Display only. Pricing never sums these products.</span>
         <MembershipChecks
-          items={products.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+          items={products
+            .filter((item) => item.status !== "deleted" || productIds.includes(item.id))
+            .map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
           selected={productIds}
           onToggle={toggleProduct}
           emptyHint="Create products first."
@@ -506,9 +535,28 @@ export function ComboForm({
         </div>
       </div>
 
+      <ShareImageChoice
+        options={[
+          ...(shareKey === "stored" && initial?.ogImageUrl
+            ? [{ key: "stored", preview: initial.ogImageUrl, label: "Current share image" }]
+            : []),
+          ...assets.flatMap((asset, index) => {
+            if (asset.type !== "photo") return [];
+            const preview = asset.listingPreview || asset.pdpPreview;
+            if (!preview || !(asset.photoFile || isHttpsUrl(preview))) return [];
+            return [{ key: asset.key, preview, label: `Photo ${index + 1}` }];
+          }),
+        ]}
+        value={shareKey}
+        onChange={setShareKey}
+        emptyHint="Add a photo, then choose it as the share preview."
+      />
+
       <MembershipChecks
         title="Tags"
-        items={tags.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        items={tags
+          .filter((item) => item.status !== "deleted" || tagIds.includes(item.id))
+          .map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
         selected={tagIds}
         onToggle={(id, on) => setTagIds(toggleId(tagIds, id, on))}
       />

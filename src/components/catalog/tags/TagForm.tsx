@@ -10,7 +10,7 @@ import {
   tagBackgroundColor,
   tagTextColor,
   validateTaxonomyPageSlug,
-  type PublishStatus,
+  type ProductStatus,
   type TagDoc,
 } from "@/lib/catalog";
 import { OptionMenu } from "@/components/OptionMenu";
@@ -30,7 +30,7 @@ export function TagForm({
     id?: string;
     name: string;
     pageSlug: string;
-    status: PublishStatus;
+    status: ProductStatus;
     backgroundColor: string | null;
     textColor: string | null;
   }) => void;
@@ -38,7 +38,7 @@ export function TagForm({
   const [name, setName] = useState(initial?.name ?? "");
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
-  const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "published");
+  const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "published");
   const [backgroundColor, setBackgroundColor] = useState(initial?.backgroundColor ?? "");
   const [textColor, setTextColor] = useState(initial?.textColor ?? "");
   const [error, setError] = useState("");
@@ -114,7 +114,7 @@ export function TagForm({
         </label>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>
-          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
+          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as ProductStatus)} />
         </div>
         <div className={styles.label}>
           Preview

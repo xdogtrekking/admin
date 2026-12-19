@@ -17,7 +17,9 @@ import {
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
 import { CatalogIntro } from "../shared/CatalogIntro";
-import { nowIso, readError } from "../shared/status";
+import { ConfirmDialog } from "../shared/ConfirmDialog";
+import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
+import { nowIso, readError, visibleInList } from "../shared/status";
 import { ProductForm } from "./ProductForm";
 import styles from "../shared/catalog.module.css";
 
@@ -31,6 +33,8 @@ export function ProductsPanel() {
   const [editing, setEditing] = useState<ProductDoc | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<ProductDoc | null>(null);
 
   async function reload() {
     setStatus("loading");
@@ -109,6 +113,15 @@ export function ProductsPanel() {
     }
   }
 
+  async function confirmRemove() {
+    if (!confirmDelete) return;
+    const target = confirmDelete;
+    setConfirmDelete(null);
+    await setProductStatus(target, "deleted");
+  }
+
+  const visible = products.filter((product) => visibleInList(product.status, showDeleted));
+
   if (creating || editing) {
     return (
       <ProductForm
@@ -136,7 +149,8 @@ export function ProductsPanel() {
         ]}
       />
       <div className={styles.toolbar}>
-        <p className={styles.note}>Draft, published, and deleted products.</p>
+        <p className={styles.note}>Draft and published products. Show deleted is off until you turn it on.</p>
+        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
           Add product
         </button>
@@ -148,7 +162,10 @@ export function ProductsPanel() {
         </div>
       ) : null}
       {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
-      {status === "ready" && products.length > 0 ? (
+      {status === "ready" && products.length > 0 && visible.length === 0 ? (
+        <p className={styles.note}>No current products. Turn on Show deleted to see deleted records.</p>
+      ) : null}
+      {status === "ready" && visible.length > 0 ? (
         <div className={`${styles.table} ${styles.compactTable}`}>
           <div className={styles.head}>
             <span>Name</span>
@@ -157,25 +174,36 @@ export function ProductsPanel() {
             <span>Actions</span>
           </div>
           <ul className={styles.rows}>
-            {products.map((product) => (
+            {visible.map((product) => (
               <li key={product.id}>
-                <div className={styles.row}>
+                <div className={product.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
                   <span className={styles.rowName}>{product.name || "Untitled"}</span>
                   <span className={styles.meta}>{storefrontProductUrl(product.pageSlug)}</span>
                   <span className={styles.meta}>{product.status}</span>
                   <div className={styles.rowActions}>
-                    <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(product)}>
-                      Edit
-                    </button>
-                    {product.status === "deleted" ? null : (
-                      <button
-                        type="button"
-                        className={styles.ghost}
-                        disabled={busy}
-                        onClick={() => void setProductStatus(product, product.status === "published" ? "draft" : "published")}
-                      >
-                        {product.status === "published" ? "Unpublish" : "Publish"}
-                      </button>
+                    {product.status === "deleted" ? (
+                      <>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setProductStatus(product, "draft")}>
+                          Convert to draft
+                        </button>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setProductStatus(product, "published")}>
+                          Publish
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(product)}>
+                          Edit
+                        </button>
+                        {product.status === "draft" ? (
+                          <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setProductStatus(product, "published")}>
+                            Publish
+                          </button>
+                        ) : null}
+                        <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(product)}>
+                          Mark deleted
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -183,6 +211,15 @@ export function ProductsPanel() {
             ))}
           </ul>
         </div>
+      ) : null}
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={`Mark ${confirmDelete.name || "this product"} deleted?`}
+          body="This keeps the product and sets status to deleted. Staff can convert it to draft or publish it."
+          confirmLabel="Mark deleted"
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => void confirmRemove()}
+        />
       ) : null}
     </div>
   );

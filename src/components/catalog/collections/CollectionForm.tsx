@@ -2,40 +2,65 @@
 
 import { useId, useState, type FormEvent } from "react";
 import {
+  isHttpsUrl,
   slugifyPageSlug,
   storefrontCollectionUrl,
   validateTaxonomyPageSlug,
   type CollectionDoc,
-  type PublishStatus,
+  type ProductDoc,
+  type ProductStatus,
 } from "@/lib/catalog";
 import { OptionMenu } from "@/components/OptionMenu";
+import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
 import { statusOptions } from "../shared/status";
 import styles from "../shared/catalog.module.css";
 
 export function CollectionForm({
   initial,
+  products,
   busy,
   onCancel,
   onSave,
 }: {
   initial: CollectionDoc | null;
+  products: ProductDoc[];
   busy: boolean;
   onCancel: () => void;
   onSave: (draft: {
     id?: string;
     name: string;
     pageSlug: string;
-    status: PublishStatus;
+    status: ProductStatus;
     discountType: "percent" | "fixed";
     discountValue: number;
+    ogImageUrl: string;
   }) => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
-  const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "published");
+  const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "published");
   const [discountType, setDiscountType] = useState<"percent" | "fixed">(initial?.discount.type ?? "percent");
   const [discountValue, setDiscountValue] = useState(String(initial?.discount.value ?? 10));
+  const memberPhotos = products.flatMap((product) => {
+    if (!initial || !product.collectionIds.includes(initial.id)) return [];
+    return product.assets.flatMap((asset, index) => {
+      if (asset.type !== "photo") return [];
+      const preview = asset.listingUrl || asset.url;
+      if (!isHttpsUrl(preview)) return [];
+      return [{
+        key: `${product.id}:${index}`,
+        preview,
+        label: `${product.name || product.pageSlug} photo ${index + 1}`,
+        url: shareUrlForAsset(asset),
+        asset,
+      }];
+    });
+  });
+  const [shareKey, setShareKey] = useState(() => {
+    const matched = memberPhotos.find((photo) => assetMatchesShareUrl(photo.asset, initial?.ogImageUrl ?? ""));
+    return matched?.key ?? (initial?.ogImageUrl ? "stored" : "");
+  });
   const [error, setError] = useState("");
   const statusLabelId = useId();
   const discountLabelId = useId();
@@ -56,6 +81,13 @@ export function CollectionForm({
       setError("Discount value must be a non-negative number.");
       return;
     }
+    const chosen = memberPhotos.find((photo) => photo.key === shareKey);
+    const storedUrl = initial?.ogImageUrl ?? "";
+    if (!shareChoiceReady(shareKey, memberPhotos.map((photo) => photo.key), storedUrl)) {
+      setError("Choose which image is the share preview.");
+      return;
+    }
+    const ogImageUrl = chosen?.url || (shareKey === "stored" ? storedUrl : "");
     onSave({
       id: initial?.id,
       name: name.trim(),
@@ -63,6 +95,7 @@ export function CollectionForm({
       status,
       discountType,
       discountValue: value,
+      ogImageUrl,
     });
   }
 
@@ -110,9 +143,20 @@ export function CollectionForm({
         </label>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>
-          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
+          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as ProductStatus)} />
         </div>
       </div>
+      <ShareImageChoice
+        options={[
+          ...(shareKey === "stored" && initial?.ogImageUrl
+            ? [{ key: "stored", preview: initial.ogImageUrl, label: "Current share image" }]
+            : []),
+          ...memberPhotos.map(({ key, preview, label }) => ({ key, preview, label })),
+        ]}
+        value={shareKey}
+        onChange={setShareKey}
+        emptyHint="Tick this collection on a product that has a photo, then choose that image."
+      />
       {error ? (
         <p className={styles.error} role="alert">
           {error}

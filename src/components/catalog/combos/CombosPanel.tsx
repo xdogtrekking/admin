@@ -15,7 +15,9 @@ import {
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
 import { CatalogIntro } from "../shared/CatalogIntro";
-import { nowIso, readError } from "../shared/status";
+import { ConfirmDialog } from "../shared/ConfirmDialog";
+import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
+import { nowIso, readError, visibleInList } from "../shared/status";
 import { ComboForm } from "./ComboForm";
 import styles from "../shared/catalog.module.css";
 
@@ -28,6 +30,8 @@ export function CombosPanel() {
   const [editing, setEditing] = useState<ComboDoc | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<ComboDoc | null>(null);
 
   async function reload() {
     setStatus("loading");
@@ -91,6 +95,15 @@ export function CombosPanel() {
     }
   }
 
+  async function confirmRemove() {
+    if (!confirmDelete) return;
+    const target = confirmDelete;
+    setConfirmDelete(null);
+    await setComboStatus(target, "deleted");
+  }
+
+  const visible = rows.filter((row) => visibleInList(row.status, showDeleted));
+
   if (creating || editing) {
     return (
       <ComboForm
@@ -117,14 +130,18 @@ export function CombosPanel() {
         ]}
       />
       <div className={styles.toolbar}>
-        <p className={styles.note}>Packs of 2 or 3 products.</p>
+        <p className={styles.note}>Packs of 2 or 3 products. Show deleted is off until you turn it on.</p>
+        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
           Add combo
         </button>
       </div>
       {status === "loading" ? <Shimmer width="100%" /> : null}
       {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
-      {status === "ready" && rows.length > 0 ? (
+      {status === "ready" && rows.length > 0 && visible.length === 0 ? (
+        <p className={styles.note}>No current combos. Turn on Show deleted to see deleted records.</p>
+      ) : null}
+      {status === "ready" && visible.length > 0 ? (
         <div className={`${styles.table} ${styles.compactTable}`}>
           <div className={styles.head}>
             <span>Name</span>
@@ -133,25 +150,36 @@ export function CombosPanel() {
             <span>Actions</span>
           </div>
           <ul className={styles.rows}>
-            {rows.map((row) => (
+            {visible.map((row) => (
               <li key={row.id}>
-                <div className={styles.row}>
+                <div className={row.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
                   <span className={styles.rowName}>{row.name || "Untitled"}</span>
                   <span className={styles.meta}>{storefrontComboUrl(row.pageSlug)}</span>
                   <span className={styles.meta}>{row.status}</span>
                   <div className={styles.rowActions}>
-                    <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
-                      Edit
-                    </button>
-                    {row.status === "deleted" ? null : (
-                      <button
-                        type="button"
-                        className={styles.ghost}
-                        disabled={busy}
-                        onClick={() => void setComboStatus(row, row.status === "published" ? "draft" : "published")}
-                      >
-                        {row.status === "published" ? "Unpublish" : "Publish"}
-                      </button>
+                    {row.status === "deleted" ? (
+                      <>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setComboStatus(row, "draft")}>
+                          Convert to draft
+                        </button>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setComboStatus(row, "published")}>
+                          Publish
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
+                          Edit
+                        </button>
+                        {row.status === "draft" ? (
+                          <button type="button" className={styles.ghost} disabled={busy} onClick={() => void setComboStatus(row, "published")}>
+                            Publish
+                          </button>
+                        ) : null}
+                        <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
+                          Mark deleted
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>
@@ -159,6 +187,15 @@ export function CombosPanel() {
             ))}
           </ul>
         </div>
+      ) : null}
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={`Mark ${confirmDelete.name || "this combo"} deleted?`}
+          body="This keeps the combo and sets status to deleted. Staff can convert it to draft or publish it."
+          confirmLabel="Mark deleted"
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => void confirmRemove()}
+        />
       ) : null}
     </div>
   );

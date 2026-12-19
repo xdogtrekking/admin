@@ -5,7 +5,6 @@ import {
   LISTING_PHOTO_MIME,
   listingPhotoFromFile,
   productListingPath,
-  productOgPath,
   productPdpPath,
 } from "./images";
 import { catalogUploadError, uploadCatalogFile } from "./upload";
@@ -22,9 +21,7 @@ export type ProductAssetDraft = {
 export async function prepareProductMedia(input: {
   productId: string;
   assets: ProductAssetDraft[];
-  ogImageUrl: string;
-  ogFile: File | null;
-}): Promise<{ assets: CatalogAsset[]; ogImageUrl: string }> {
+}): Promise<CatalogAsset[]> {
   const assets: CatalogAsset[] = [];
 
   for (const asset of input.assets) {
@@ -65,19 +62,13 @@ export async function prepareProductMedia(input: {
     assets.push({ type: asset.type, url });
   }
 
-  let ogImageUrl = input.ogImageUrl.trim();
-  if (input.ogFile) {
-    try {
-      const ext = catalogImageExtension(input.ogFile);
-      const contentType = input.ogFile.type || "image/jpeg";
-      ogImageUrl = await uploadCatalogFile(productOgPath(input.productId, ext), input.ogFile, contentType);
-    } catch (error) {
-      throw new Error(catalogUploadError(error));
-    }
-  }
-  if (!isHttpsUrl(ogImageUrl)) {
-    throw new Error("Open Graph preview image is required. Use an HTTPS URL or upload a file.");
-  }
+  return assets;
+}
 
-  return { assets, ogImageUrl };
+/** Draft rows that prepare keeps, in the same order as the returned assets. */
+export function keptAssetDrafts(assets: ProductAssetDraft[]): ProductAssetDraft[] {
+  return assets.filter((asset) => {
+    if (asset.type === "photo") return Boolean(asset.url.trim() || asset.listingUrl.trim() || asset.photoFile);
+    return Boolean(asset.url.trim());
+  });
 }

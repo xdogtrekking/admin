@@ -7,4 +7,9 @@ export function nowIso(): string {
   return new Date().toISOString();
 }
 
-export const statusOptions = ["draft", "published"] as const;
+export const statusOptions = ["draft", "published", "deleted"] as const;
+
+/** Off hides deleted records. On keeps them in the same list. */
+export function visibleInList(status: string, showDeleted: boolean): boolean {
+  return showDeleted || status !== "deleted";
+}

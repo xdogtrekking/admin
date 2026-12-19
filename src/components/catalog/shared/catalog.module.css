@@ -22,6 +22,62 @@
   gap: var(--space-8);
 }
 
+.filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  color: var(--text-gray);
+  font-size: var(--font-size-14);
+}
+
+/* Same switch as the customer Enabled control. 52px width is UNVERIFIED in docs style.md. */
+.switch {
+  --switch-track: 52px;
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--switch-track);
+  height: 32px;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color var(--duration-quick) var(--ease-standard);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--color-success-text);
+}
+
+.switch:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.switchKnob {
+  display: block;
+  width: calc(32px - var(--space-4) * 2);
+  height: calc(32px - var(--space-4) * 2);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+  transform: translateX(0);
+  transition: transform var(--duration-quick) var(--ease-standard);
+}
+
+.switch[aria-checked="true"] .switchKnob {
+  transform: translateX(calc(var(--switch-track) - 32px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switchKnob {
+    transition: none;
+  }
+}
+
 .primary {
   display: inline-flex;
   align-items: center;
@@ -138,6 +194,15 @@
   color: var(--text-dark);
 }
 
+.deletedRow {
+  background: var(--color-danger-bg);
+}
+
+.deletedRow .rowName,
+.deletedRow .meta {
+  color: var(--color-danger-text);
+}
+
 .rows li:last-child .row {
   border-bottom: 0;
 }
@@ -232,6 +297,11 @@
     column-gap: var(--space-12);
   }
 
+  .taxonomyTable .head,
+  .taxonomyTable .row {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) 5.5rem 5.5rem minmax(0, 1fr);
+  }
+
   .head {
     padding: var(--space-8) var(--space-12);
     border-bottom: 1px solid var(--border-color);
@@ -259,6 +329,11 @@
   .categoryTable .head,
   .categoryTable .row {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) 5.5rem max-content;
+  }
+
+  .taxonomyTable .head,
+  .taxonomyTable .row {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 5.5rem 5.5rem max-content;
   }
 
   .compactTable .rowName,
@@ -469,6 +544,45 @@
   font-size: var(--font-size-12);
   font-weight: var(--font-weight-regular);
   color: var(--text-gray);
+}
+
+.shareChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.shareChoice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 7.5rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-ink-primary);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font-size: var(--font-size-12);
+  cursor: pointer;
+}
+
+.shareChoice img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: var(--bg-main);
+}
+
+.shareChoiceSelected {
+  border-color: var(--color-accent);
+  background: var(--color-brand-soft);
+}
+
+.shareChoice:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
 }
 
 .fileInput {
