@@ -118,6 +118,33 @@
   background: var(--bg-main);
 }
 
+.cartButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px; /* Admin density (docs DESIGN.md) */
+  margin: 0 var(--space-12) var(--space-12);
+  padding: 0 var(--space-12);
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.cartButton:hover {
+  background: var(--color-focus-muted);
+}
+
+.cartButton:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
 .identity {
   display: flex;
   align-items: center;

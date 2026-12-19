@@ -372,6 +372,7 @@ export function CustomerList({
   const [page, setPage] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [pending, setPending] = useState(false);
+  const [cartCustomerId, setCartCustomerId] = useState<string | null>(null);
   const cursors = useRef<(QueryDocumentSnapshot | null)[]>([null]);
   const request = useRef(0);
 
@@ -379,6 +380,7 @@ export function CustomerList({
     const ticket = ++request.current;
     setPending(true);
     setStatus("loading");
+    setCartCustomerId(null);
     try {
       const start = rolesOnly ? null : cursors.current[index];
       const listQuery = query(
@@ -452,6 +454,7 @@ export function CustomerList({
     const ticket = ++request.current;
     setPending(true);
     setStatus("loading");
+    setCartCustomerId(null);
     try {
       const snap = await getDocs(
         query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
@@ -581,10 +584,24 @@ export function CustomerList({
                 )}
               </span>
             </a>
+            {!rolesOnly ? (
+              <button
+                type="button"
+                className={styles.cartButton}
+                onClick={() => setCartCustomerId(customer.docId)}
+              >
+                View cart
+              </button>
+            ) : null}
           </li>
         ))}
       </ul>
     </div>
+      ) : null}
+      {!rolesOnly && status === "ready" && cartCustomerId ? (
+        <p className={styles.note} role="status">
+          {customers.find((customer) => customer.docId === cartCustomerId)?.billingName || "This customer"}: the cart was not loaded. The cart path is customers/{"{customerId}"}/cart. The document id is not decided.
+        </p>
       ) : null}
       {!rolesOnly && status !== "denied" && status !== "error" && status !== "index" ? (
         <div className={styles.pager}>
