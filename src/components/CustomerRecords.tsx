@@ -16,6 +16,7 @@ import {
 } from "firebase/firestore";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { customerDetailPath, openCustomer, type RecordSection } from "@/lib/customerRoute";
+import { presentCartLines, type CartLineView } from "@/lib/customers/cartView";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { formatStoredPhone, telHref } from "@/lib/phone";
 import { useAuth } from "./AuthProvider";
@@ -351,23 +352,11 @@ function readError(error: unknown): "denied" | "index" | "error" {
   return "error";
 }
 
-type CartLine = {
-  docId: string;
-  id: string;
-  customerId: string;
-  productId: string;
-  comboId: string;
-  quantity: number | null;
-  size: string;
-  collectionId: string;
-  updatedAt: string;
-};
-
 function cartText(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function cartLineFromData(docId: string, data: Record<string, unknown>): CartLine {
+function cartLineFromData(docId: string, data: Record<string, unknown>): Omit<CartLineView, "name" | "image" | "collectionName"> {
   return {
     docId,
     id: cartText(data.id) || docId,
@@ -379,6 +368,30 @@ function cartLineFromData(docId: string, data: Record<string, unknown>): CartLin
     collectionId: cartText(data.collectionId),
     updatedAt: cartText(data.updatedAt),
   };
+}
+
+function CartThumb({ src, name }: { src: string; name: string }) {
+  const [status, setStatus] = useState<"loading" | "ready" | "empty">(src ? "loading" : "empty");
+
+  useEffect(() => {
+    setStatus(src ? "loading" : "empty");
+  }, [src]);
+
+  return (
+    <span className={styles.cartThumb}>
+      {status === "loading" ? <Shimmer className={styles.cartThumbShimmer} /> : null}
+      {src ? (
+        <img
+          className={styles.cartThumbImg}
+          src={src}
+          alt={name}
+          hidden={status !== "ready"}
+          onLoad={() => setStatus("ready")}
+          onError={() => setStatus("empty")}
+        />
+      ) : null}
+    </span>
+  );
 }
 
 const pageSize = 25;
@@ -690,7 +703,7 @@ export function CustomerDetail({ id }: { id: string }) {
   const [rowError, setRowError] = useState("");
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
   const [cartStatus, setCartStatus] = useState<"idle" | "loading" | "ready" | "denied" | "error">("idle");
-  const [cartLines, setCartLines] = useState<CartLine[]>([]);
+  const [cartLines, setCartLines] = useState<CartLineView[]>([]);
   const [cartMessage, setCartMessage] = useState("");
   const roleLabelId = useId();
   const confirmTitleId = useId();
@@ -716,7 +729,10 @@ export function CustomerDetail({ id }: { id: string }) {
     try {
       const snap = await getDocs(collection(getFirebaseFirestore(), "customers", customer.docId, "cart"));
       if (ticket !== cartRequest.current) return;
-      setCartLines(snap.docs.map((item) => cartLineFromData(item.id, item.data() as Record<string, unknown>)));
+      const lines = snap.docs.map((item) => cartLineFromData(item.id, item.data() as Record<string, unknown>));
+      const presented = await presentCartLines(lines);
+      if (ticket !== cartRequest.current) return;
+      setCartLines(presented);
       setCartStatus("ready");
     } catch (error) {
       if (ticket !== cartRequest.current) return;
@@ -946,9 +962,16 @@ export function CustomerDetail({ id }: { id: string }) {
         <div className={styles.cartPanel} aria-live="polite" aria-busy={cartStatus === "loading" ? "true" : undefined}>
           {cartStatus === "loading" ? (
             <div className={styles.cartLines}>
-              <Shimmer width="40%" />
-              <Shimmer width="64%" />
-              <Shimmer width="48%" />
+              <div className={styles.cartLine}>
+                <span className={styles.cartThumb}>
+                  <Shimmer className={styles.cartThumbShimmer} />
+                </span>
+                <div className={styles.cartBody}>
+                  <Shimmer width="40%" />
+                  <Shimmer width="64%" />
+                  <Shimmer width="48%" />
+                </div>
+              </div>
             </div>
           ) : null}
           {cartStatus === "denied" || cartStatus === "error" ? (
@@ -961,14 +984,14 @@ export function CustomerDetail({ id }: { id: string }) {
             <ul className={styles.cartLines}>
               {cartLines.map((line) => (
                 <li key={line.docId} className={styles.cartLine}>
-                  <span>Line {line.id}</span>
-                  {line.customerId ? <span>Customer {line.customerId}</span> : null}
-                  {line.productId ? <span>Product {line.productId}</span> : null}
-                  {line.comboId ? <span>Combo {line.comboId}</span> : null}
-                  <span>Quantity {line.quantity == null ? "—" : line.quantity}</span>
-                  {line.size ? <span>Size {line.size}</span> : null}
-                  {line.collectionId ? <span>Collection {line.collectionId}</span> : null}
-                  {line.updatedAt ? <span>Updated {line.updatedAt}</span> : null}
+                  <CartThumb src={line.image} name={line.name} />
+                  <div className={styles.cartBody}>
+                    <span className={styles.cartName}>{line.name}</span>
+                    <span>Quantity {line.quantity == null ? "—" : line.quantity}</span>
+                    {line.size ? <span>Size {line.size}</span> : null}
+                    {line.collectionId ? <span>Collection {line.collectionName || line.collectionId}</span> : null}
+                    {line.updatedAt ? <span>Updated {line.updatedAt}</span> : null}
+                  </div>
                 </li>
               ))}
             </ul>

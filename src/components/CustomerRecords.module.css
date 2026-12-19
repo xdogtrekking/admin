@@ -163,14 +163,61 @@
 
 .cartLine {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-12);
   padding: var(--space-12);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-card);
   color: var(--text-dark);
   font-size: var(--font-size-14);
+}
+
+.cartThumb {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--space-48);
+  height: var(--space-48);
+  aspect-ratio: 1 / 1; /* Product thumbnail — docs DESIGN.md Admin density */
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card); /* Product thumbnail — docs DESIGN.md */
+  background: var(--bg-main);
+}
+
+.cartThumbImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cartThumb .cartThumbShimmer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-card);
+}
+
+.cartBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.cartName {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-dark);
+  overflow-wrap: anywhere;
+}
+
+.cartBody span:not(.cartName) {
+  font-size: var(--font-size-12);
+  color: var(--text-gray);
 }
 
 .identity {
