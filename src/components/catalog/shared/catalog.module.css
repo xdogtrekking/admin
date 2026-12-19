@@ -240,12 +240,16 @@
 }
 
 @media (min-width: 950px) {
-  /* --bp-lg. Categories have three actions. Name takes less of the row so they stay on one line. */
+  /* --bp-lg. Name takes less of the row so actions stay on one line. Same treatment as categories (d0b182f). */
+  .compactTable .head,
+  .compactTable .row,
   .categoryTable .head,
   .categoryTable .row {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) 5.5rem max-content;
   }
 
+  .compactTable .rowName,
+  .compactTable .meta,
   .categoryTable .rowName,
   .categoryTable .meta {
     min-width: 0;
@@ -254,6 +258,7 @@
     white-space: nowrap;
   }
 
+  .compactTable .rowActions,
   .categoryTable .rowActions {
     flex-wrap: nowrap;
   }

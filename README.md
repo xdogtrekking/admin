@@ -15,10 +15,10 @@ Private ops app for project `xdogtrekking-799a1`. Live: https://admin.xdogtrekki
 | `/dashboard` | Day board + module rail (ops / editor / admin). Riders see deliveries and returns only. |
 | `/customers` | Walk-in list and detail (search, IDs, enabled, role) |
 | `/roles` | Staff roles only (`ops`, `editor`, `admin`, `rider`) — no search or pager |
-| `/products` | Catalogue desk: products, categories, tags, collections; product status draft / published / deleted |
+| `/products` | Catalogue desk: products, categories, tags, combos, collections; product and combo status draft / published / deleted |
 | `/orders`, `/analytics` | Routes only — not built yet |
 
-Phone OTP alone stays `user` and has no portal access. `syncRoleClaim` copies `customers.role` onto the token at sign-in. Staff writes for the catalogue need docs Firestore rules that allow `isStaff()` on `products`, `categories`, `tags`, and `collections`.
+Phone OTP alone stays `user` and has no portal access. `syncRoleClaim` copies `customers.role` onto the token at sign-in. Staff writes for the catalogue need docs Firestore rules that allow `isStaff()` on `products`, `categories`, `tags`, `collections`, and `bundles`. Combos live in Firestore `bundles/{id}`.
 
 ## Local
 
@@ -57,7 +57,7 @@ Push to `main`.
 ## Config
 
 - `src/components/nav/` — dashboard module rail
-- `src/components/catalog/` — catalogue desk (products, categories, tags, collections)
+- `src/components/catalog/` — catalogue desk (products, categories, tags, combos, collections)
 - `src/lib/firebase.ts` — admin Firebase web client (inlined)
 - `src/lib/catalog/` — catalogue types, pricing, pageSlug, storefront URL helpers
 - `scripts/docs-design-pin.mjs` — docs commit pin for `design/common.css`

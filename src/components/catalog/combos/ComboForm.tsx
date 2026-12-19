@@ -1,0 +1,531 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import {
+  computeSortPrice,
+  isCatalogId,
+  isCatalogImageFile,
+  isHttpsUrl,
+  listingPhotoFromFile,
+  newCatalogId,
+  prepareBundleMedia,
+  slugifyPageSlug,
+  storefrontBundleUrl,
+  validateTaxonomyPageSlug,
+  type AssetType,
+  type BundleDoc,
+  type DayPrice,
+  type ProductDoc,
+  type ProductStatus,
+  type TagDoc,
+} from "@/lib/catalog";
+import { Icon } from "@/components/Icon";
+import { OptionMenu } from "@/components/OptionMenu";
+import { MembershipChecks } from "../shared/MembershipChecks";
+import { nowIso } from "../shared/status";
+import styles from "../shared/catalog.module.css";
+
+const comboStatusOptions = ["draft", "published", "deleted"] as const;
+const assetTypes: AssetType[] = ["photo", "videoShort", "videoLong", "youtube"];
+
+const defaultDayRows: DayPrice[] = [
+  { days: 2, price: 0 },
+  { days: 3, price: 0 },
+  { days: 4, price: 0 },
+  { days: 10, price: 0 },
+];
+
+type DayDraft = { days: string; price: string; discountedPrice: string };
+type AssetDraft = {
+  key: string;
+  type: AssetType;
+  url: string;
+  listingUrl: string;
+  photoFile: File | null;
+  listingBlob: Blob | null;
+  listingPreview: string;
+  pdpPreview: string;
+};
+
+function emptyAsset(type: AssetType = "photo"): AssetDraft {
+  return {
+    key: newCatalogId(),
+    type,
+    url: "",
+    listingUrl: "",
+    photoFile: null,
+    listingBlob: null,
+    listingPreview: "",
+    pdpPreview: "",
+  };
+}
+
+function revokePreview(url: string) {
+  if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+}
+
+function assetFromStored(asset: BundleDoc["assets"][number]): AssetDraft {
+  return {
+    ...emptyAsset(asset.type),
+    url: asset.url,
+    listingUrl: asset.listingUrl ?? "",
+    listingPreview: asset.listingUrl ?? "",
+    pdpPreview: asset.url,
+  };
+}
+
+export function ComboForm({
+  initial,
+  products,
+  tags,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  initial: BundleDoc | null;
+  products: ProductDoc[];
+  tags: TagDoc[];
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (bundle: BundleDoc) => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initial));
+  const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "draft");
+  const [productIds, setProductIds] = useState<string[]>(initial?.productIds ?? []);
+  const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
+  const [days, setDays] = useState<DayDraft[]>(
+    (initial?.dayPrices.length ? initial.dayPrices : defaultDayRows).map((row) => ({
+      days: String(row.days),
+      price: String(row.price || ""),
+      discountedPrice: row.discountedPrice != null ? String(row.discountedPrice) : "",
+    })),
+  );
+  const [bundleId] = useState(() => initial?.id ?? newCatalogId());
+  const [assets, setAssets] = useState<AssetDraft[]>(
+    initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()],
+  );
+  const [savingMedia, setSavingMedia] = useState(false);
+  const [error, setError] = useState("");
+  const statusLabelId = useId();
+  const formBusy = busy || savingMedia;
+  const assetsRef = useRef(assets);
+  assetsRef.current = assets;
+
+  useEffect(() => {
+    return () => {
+      for (const asset of assetsRef.current) {
+        revokePreview(asset.listingPreview);
+        revokePreview(asset.pdpPreview);
+      }
+    };
+  }, []);
+
+  function onNameChange(value: string) {
+    setName(value);
+    if (!slugTouched) setPageSlug(slugifyPageSlug(value));
+  }
+
+  function toggleId(list: string[], id: string, on: boolean): string[] {
+    if (on) return list.includes(id) ? list : [...list, id];
+    return list.filter((item) => item !== id);
+  }
+
+  function toggleProduct(id: string, on: boolean) {
+    if (on && productIds.length >= 3 && !productIds.includes(id)) {
+      setError("A combo holds 2 or 3 products.");
+      return;
+    }
+    setError("");
+    setProductIds(toggleId(productIds, id, on));
+  }
+
+  async function onPhotoFile(index: number, file: File | undefined) {
+    if (!file) return;
+    if (!isCatalogImageFile(file)) {
+      setError("Choose a JPEG, PNG, WebP, or GIF photo.");
+      return;
+    }
+    setError("");
+    try {
+      const listingBlob = await listingPhotoFromFile(file);
+      const listingPreview = URL.createObjectURL(listingBlob);
+      const pdpPreview = URL.createObjectURL(file);
+      setAssets((current) => {
+        const next = [...current];
+        const row = next[index];
+        if (!row) return current;
+        revokePreview(row.listingPreview);
+        revokePreview(row.pdpPreview);
+        next[index] = { ...row, type: "photo", photoFile: file, listingBlob, listingPreview, pdpPreview };
+        return next;
+      });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not prepare that photo.");
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    const slugCheck = validateTaxonomyPageSlug(pageSlug || name);
+    if (!slugCheck.ok) {
+      setError(slugCheck.error);
+      return;
+    }
+    if (!name.trim()) {
+      setError("Name is required.");
+      return;
+    }
+    if (productIds.length < 2 || productIds.length > 3) {
+      setError("Pick 2 or 3 products. Checkout uses this combo’s day prices, not the sum of those products.");
+      return;
+    }
+    const dayPrices: DayPrice[] = [];
+    for (const row of days) {
+      const dayCount = Number(row.days);
+      const price = Number(row.price);
+      if (!Number.isFinite(dayCount) || dayCount <= 0) {
+        setError("Each day row needs a positive day count.");
+        return;
+      }
+      if (!Number.isFinite(price) || price < 0) {
+        setError("Each day row needs a price (INR integer).");
+        return;
+      }
+      const entry: DayPrice = { days: dayCount, price: Math.round(price) };
+      if (row.discountedPrice.trim()) {
+        const discounted = Number(row.discountedPrice);
+        if (!Number.isFinite(discounted) || discounted < 0) {
+          setError("Discounted price must be a non-negative number when set.");
+          return;
+        }
+        entry.discountedPrice = Math.round(discounted);
+      }
+      dayPrices.push(entry);
+    }
+    if (dayPrices.length === 0) {
+      setError("Add at least one day-to-price row.");
+      return;
+    }
+    const id = bundleId;
+    if (!isCatalogId(id)) {
+      setError("Combo id must be letters and digits only.");
+      return;
+    }
+    setSavingMedia(true);
+    let cleanedAssets: BundleDoc["assets"];
+    try {
+      cleanedAssets = await prepareBundleMedia({ bundleId: id, assets });
+    } catch (caught) {
+      setSavingMedia(false);
+      setError(caught instanceof Error ? caught.message : "Could not prepare combo images.");
+      return;
+    }
+    setSavingMedia(false);
+    const updatedAt = nowIso();
+    const createdAt = initial?.createdAt ?? updatedAt;
+    const bundle: BundleDoc = {
+      id,
+      name: name.trim(),
+      pageSlug: slugCheck.pageSlug,
+      status,
+      productIds,
+      tagIds,
+      assets: cleanedAssets,
+      dayPrices,
+      sortPrice: computeSortPrice(dayPrices),
+      createdAt,
+      updatedAt,
+      publishedAt: status === "published" ? initial?.publishedAt ?? updatedAt : null,
+    };
+    onSave(bundle);
+  }
+
+  return (
+    <form className={styles.form} onSubmit={submit}>
+      <h2 className={styles.formTitle}>{initial ? "Edit combo" : "Add combo"}</h2>
+      <p className={styles.hint}>
+        A combo is 2 or 3 products with its own day prices. Checkout uses this pack price, not the sum of the member products.
+      </p>
+      <div className={styles.fields}>
+        <label className={styles.label}>
+          Name
+          <input className={styles.input} value={name} onChange={(event) => onNameChange(event.target.value)} required />
+        </label>
+        <label className={styles.label}>
+          Page slug
+          <input
+            className={styles.input}
+            value={pageSlug}
+            onChange={(event) => {
+              setSlugTouched(true);
+              setPageSlug(event.target.value);
+            }}
+            required
+          />
+          <span className={styles.pathPreview}>{storefrontBundleUrl(slugifyPageSlug(pageSlug) || "…")}</span>
+        </label>
+        <div className={styles.label}>
+          <span id={statusLabelId}>Status</span>
+          <OptionMenu
+            labelledBy={statusLabelId}
+            value={status}
+            options={comboStatusOptions}
+            onChange={(value) => setStatus(value as ProductStatus)}
+          />
+        </div>
+      </div>
+
+      <div className={styles.label}>
+        Products (2 or 3)
+        <span className={styles.hint}>Display only. Pricing never sums these products.</span>
+        <MembershipChecks
+          items={products.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+          selected={productIds}
+          onToggle={toggleProduct}
+          emptyHint="Create products first."
+        />
+      </div>
+
+      <div className={styles.label}>
+        Day to price (INR)
+        <span className={styles.hint}>Optional discountedPrice is what the customer pays when set.</span>
+        <div className={styles.dayRows}>
+          {days.map((row, index) => (
+            <div key={index} className={styles.dayRow}>
+              <label className={styles.label}>
+                Days
+                <input
+                  className={styles.input}
+                  inputMode="numeric"
+                  value={row.days}
+                  onChange={(event) => {
+                    const next = [...days];
+                    next[index] = { ...row, days: event.target.value };
+                    setDays(next);
+                  }}
+                />
+              </label>
+              <label className={styles.label}>
+                Price
+                <input
+                  className={styles.input}
+                  inputMode="numeric"
+                  value={row.price}
+                  onChange={(event) => {
+                    const next = [...days];
+                    next[index] = { ...row, price: event.target.value };
+                    setDays(next);
+                  }}
+                />
+              </label>
+              <label className={styles.label}>
+                Discounted
+                <input
+                  className={styles.input}
+                  inputMode="numeric"
+                  value={row.discountedPrice}
+                  onChange={(event) => {
+                    const next = [...days];
+                    next[index] = { ...row, discountedPrice: event.target.value };
+                    setDays(next);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className={styles.ghost}
+                aria-label="Remove day row"
+                onClick={() => setDays(days.filter((_, i) => i !== index))}
+                disabled={days.length <= 1}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className={styles.ghost}
+            onClick={() => setDays([...days, { days: "", price: "", discountedPrice: "" }])}
+          >
+            Add day option
+          </button>
+        </div>
+      </div>
+
+      <div className={styles.label}>
+        Assets
+        <span className={styles.hint}>
+          Photos store a 400×400 listing file and a full-size PDP file. Video and YouTube keep one HTTPS URL.
+        </span>
+        <div className={styles.assetRows}>
+          {assets.map((asset, index) => (
+            <div key={asset.key} className={styles.assetBlock}>
+              <div className={styles.assetRow}>
+                <label className={styles.label}>
+                  Type
+                  <select
+                    className={styles.input}
+                    value={asset.type}
+                    onChange={(event) => {
+                      const nextType = event.target.value as AssetType;
+                      const next = [...assets];
+                      const row = next[index];
+                      revokePreview(row.listingPreview);
+                      revokePreview(row.pdpPreview);
+                      next[index] = {
+                        ...emptyAsset(nextType),
+                        key: row.key,
+                        url: row.url,
+                        listingUrl: nextType === "photo" ? row.listingUrl : "",
+                        listingPreview: nextType === "photo" ? row.listingUrl : "",
+                        pdpPreview: nextType === "photo" ? row.url : "",
+                      };
+                      setAssets(next);
+                    }}
+                  >
+                    {assetTypes.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {asset.type === "photo" ? (
+                  <label className={styles.label}>
+                    Photo file
+                    <input
+                      className={styles.fileInput}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      disabled={formBusy}
+                      onChange={(event) => void onPhotoFile(index, event.target.files?.[0])}
+                    />
+                  </label>
+                ) : (
+                  <label className={styles.label}>
+                    URL
+                    <input
+                      className={styles.input}
+                      value={asset.url}
+                      onChange={(event) => {
+                        const next = [...assets];
+                        next[index] = { ...asset, url: event.target.value };
+                        setAssets(next);
+                      }}
+                      placeholder="https://…"
+                    />
+                  </label>
+                )}
+                <button
+                  type="button"
+                  className={styles.ghost}
+                  aria-label="Remove asset"
+                  onClick={() => {
+                    const row = assets[index];
+                    revokePreview(row.listingPreview);
+                    revokePreview(row.pdpPreview);
+                    setAssets(assets.filter((_, i) => i !== index));
+                  }}
+                  disabled={assets.length <= 1}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+              {asset.type === "photo" ? (
+                <div className={styles.assetPhotoFields}>
+                  <label className={styles.label}>
+                    Listing URL (400×400)
+                    <input
+                      className={styles.input}
+                      value={asset.listingUrl}
+                      onChange={(event) => {
+                        const next = [...assets];
+                        const value = event.target.value;
+                        if (asset.listingBlob) revokePreview(asset.listingPreview);
+                        if (asset.photoFile) revokePreview(asset.pdpPreview);
+                        next[index] = {
+                          ...asset,
+                          listingUrl: value,
+                          listingPreview: value,
+                          pdpPreview: asset.url,
+                          photoFile: null,
+                          listingBlob: null,
+                        };
+                        setAssets(next);
+                      }}
+                      placeholder="https://…"
+                    />
+                  </label>
+                  <label className={styles.label}>
+                    Full-size PDP URL
+                    <input
+                      className={styles.input}
+                      value={asset.url}
+                      onChange={(event) => {
+                        const next = [...assets];
+                        const value = event.target.value;
+                        if (asset.listingBlob) revokePreview(asset.listingPreview);
+                        if (asset.photoFile) revokePreview(asset.pdpPreview);
+                        next[index] = {
+                          ...asset,
+                          url: value,
+                          listingPreview: asset.listingUrl,
+                          pdpPreview: value,
+                          photoFile: null,
+                          listingBlob: null,
+                        };
+                        setAssets(next);
+                      }}
+                      placeholder="https://…"
+                    />
+                  </label>
+                  <div className={styles.assetPreviews}>
+                    {asset.listingPreview && (asset.listingBlob || isHttpsUrl(asset.listingPreview)) ? (
+                      <figure className={styles.assetPreview}>
+                        <img src={asset.listingPreview} alt="" />
+                        <figcaption>Listing</figcaption>
+                      </figure>
+                    ) : null}
+                    {asset.pdpPreview && (asset.photoFile || isHttpsUrl(asset.pdpPreview)) ? (
+                      <figure className={styles.assetPreview}>
+                        <img src={asset.pdpPreview} alt="" />
+                        <figcaption>PDP</figcaption>
+                      </figure>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ))}
+          <button type="button" className={styles.ghost} onClick={() => setAssets([...assets, emptyAsset()])}>
+            Add asset
+          </button>
+        </div>
+      </div>
+
+      <MembershipChecks
+        title="Tags"
+        items={tags.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        selected={tagIds}
+        onToggle={(id, on) => setTagIds(toggleId(tagIds, id, on))}
+      />
+
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className={styles.formActions}>
+        <button type="button" className={styles.ghost} onClick={onCancel} disabled={formBusy}>
+          Cancel
+        </button>
+        <button type="submit" className={styles.primary} disabled={formBusy}>
+          {formBusy ? "Saving…" : "Save combo"}
+        </button>
+      </div>
+    </form>
+  );
+}

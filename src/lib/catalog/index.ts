@@ -36,6 +36,7 @@ export {
   type ReservedProductPageSlug,
 } from "./pageSlug";
 export { bundleFromData, categoryFromData, collectionFromData, productFromData, tagFromData } from "./parse";
+export { prepareBundleMedia } from "./prepareBundleMedia";
 export { prepareProductMedia, type ProductAssetDraft } from "./prepareProductMedia";
 export { computeSortPrice, payableForDay, type DayPriceInput } from "./pricing";
 export type {

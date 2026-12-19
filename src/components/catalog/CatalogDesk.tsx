@@ -5,6 +5,7 @@ import { useStaffGate } from "@/components/StaffShell";
 import { Shimmer } from "@/components/Shimmer";
 import { CategoriesPanel } from "./categories/CategoriesPanel";
 import { CollectionsPanel } from "./collections/CollectionsPanel";
+import { CombosPanel } from "./combos/CombosPanel";
 import { ProductsPanel } from "./products/ProductsPanel";
 import { TagsPanel } from "./tags/TagsPanel";
 import { CatalogNav, CatalogNavMain, CatalogNavShell, type DeskTab } from "./CatalogNav";
@@ -33,6 +34,7 @@ export function CatalogDesk() {
         {tab === "products" ? <ProductsPanel /> : null}
         {tab === "categories" ? <CategoriesPanel /> : null}
         {tab === "tags" ? <TagsPanel /> : null}
+        {tab === "combos" ? <CombosPanel /> : null}
         {tab === "collections" ? <CollectionsPanel /> : null}
       </CatalogNavMain>
     </CatalogNavShell>

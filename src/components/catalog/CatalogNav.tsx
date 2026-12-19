@@ -6,12 +6,13 @@ import type { IconName } from "@/components/icons";
 import { Shimmer } from "@/components/Shimmer";
 import styles from "./CatalogNav.module.css";
 
-export type DeskTab = "products" | "categories" | "tags" | "collections";
+export type DeskTab = "products" | "categories" | "tags" | "combos" | "collections";
 
 const tabs: { id: DeskTab; label: string; icon: IconName }[] = [
   { id: "products", label: "Products", icon: "shop" },
   { id: "categories", label: "Categories", icon: "grid" },
   { id: "tags", label: "Tags", icon: "tag" },
+  { id: "combos", label: "Combos", icon: "package" },
   { id: "collections", label: "Collections", icon: "document" },
 ];
 

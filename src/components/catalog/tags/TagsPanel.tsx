@@ -122,7 +122,7 @@ export function TagsPanel() {
       {status === "loading" ? <Shimmer width="100%" /> : null}
       {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
       {status === "ready" && rows.length > 0 ? (
-        <div className={styles.table}>
+        <div className={`${styles.table} ${styles.compactTable}`}>
           <div className={styles.head}>
             <span>Name</span>
             <span>Path</span>
