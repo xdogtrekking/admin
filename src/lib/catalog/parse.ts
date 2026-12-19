@@ -31,7 +31,6 @@ export function categoryFromData(id: string, data: Record<string, unknown>): Cat
     id: text(data.id) || id,
     name: text(data.name),
     pageSlug: text(data.pageSlug),
-    parentId: typeof data.parentId === "string" ? data.parentId : null,
     sortOrder: numberOr(data.sortOrder, 0),
     status: statusOf(data.status),
     ...(icon ? { icon } : {}),
