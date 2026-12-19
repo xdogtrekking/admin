@@ -15,6 +15,7 @@ import {
 } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
+import { CatalogIntro } from "../shared/CatalogIntro";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { nowIso, readError } from "../shared/status";
 import { TagForm } from "./TagForm";
@@ -111,6 +112,13 @@ export function TagsPanel() {
 
   return (
     <div className={styles.desk}>
+      <CatalogIntro
+        lines={[
+          "Tags are short labels, like New.",
+          "Add a tag here, then tick it on a product.",
+          "Customers can use tags to find that gear.",
+        ]}
+      />
       <div className={styles.toolbar}>
         <p className={styles.note}>
           Defaults in code: bg {DEFAULT_TAG_BACKGROUND_COLOR}, text {DEFAULT_TAG_TEXT_COLOR}

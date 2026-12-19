@@ -16,6 +16,7 @@ import {
 } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
+import { CatalogIntro } from "../shared/CatalogIntro";
 import { nowIso, readError } from "../shared/status";
 import { ProductForm } from "./ProductForm";
 import styles from "../shared/catalog.module.css";
@@ -127,8 +128,15 @@ export function ProductsPanel() {
 
   return (
     <div className={styles.desk}>
+      <CatalogIntro
+        lines={[
+          "This page is the gear list for the shop.",
+          "Add a product, then fill in the name, photos, and day prices.",
+          "Publish it when customers should see it.",
+        ]}
+      />
       <div className={styles.toolbar}>
-        <p className={styles.note}>All products — draft, published, and deleted.</p>
+        <p className={styles.note}>Draft, published, and deleted products.</p>
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
           Add product
         </button>

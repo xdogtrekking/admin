@@ -14,6 +14,7 @@ import {
 } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
+import { CatalogIntro } from "../shared/CatalogIntro";
 import { nowIso, readError } from "../shared/status";
 import { ComboForm } from "./ComboForm";
 import styles from "../shared/catalog.module.css";
@@ -108,8 +109,15 @@ export function CombosPanel() {
 
   return (
     <div className={styles.desk}>
+      <CatalogIntro
+        lines={[
+          "A combo is a pack of 2 or 3 products with one pack price.",
+          "Add a combo, pick the products, and set the day prices.",
+          "Checkout charges the pack price, not the sum of the items.",
+        ]}
+      />
       <div className={styles.toolbar}>
-        <p className={styles.note}>Combos of 2 or 3 products. Checkout uses the combo day prices.</p>
+        <p className={styles.note}>Packs of 2 or 3 products.</p>
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
           Add combo
         </button>

@@ -12,6 +12,7 @@ import {
 } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
+import { CatalogIntro } from "../shared/CatalogIntro";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { nowIso, readError } from "../shared/status";
 import { CollectionForm } from "./CollectionForm";
@@ -106,8 +107,15 @@ export function CollectionsPanel() {
 
   return (
     <div className={styles.desk}>
+      <CatalogIntro
+        lines={[
+          "A collection is a shop page for a theme or sale.",
+          "Add a collection and set the discount.",
+          "Tick that collection on each product that belongs on the page.",
+        ]}
+      />
       <div className={styles.toolbar}>
-        <p className={styles.note}>Themed product groupings under /products/collections/…</p>
+        <p className={styles.note}>Theme and sale pages.</p>
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
           Add Collections
         </button>

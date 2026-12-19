@@ -29,6 +29,7 @@ import {
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Icon } from "@/components/Icon";
 import { Shimmer } from "@/components/Shimmer";
+import { CatalogIntro } from "../shared/CatalogIntro";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { nowIso, readError } from "../shared/status";
 import { CategoryForm } from "./CategoryForm";
@@ -186,6 +187,13 @@ export function CategoriesPanel() {
 
   return (
     <div className={styles.desk}>
+      <CatalogIntro
+        lines={[
+          "Categories group gear on the shop, like Camping.",
+          "Add a category, then use Link products to put gear in it.",
+          "A product can sit in more than one category.",
+        ]}
+      />
       <div className={styles.toolbar}>
         <p className={styles.note}>
           Default icon in code: <code>{DEFAULT_CATEGORY_ICON}</code>
