@@ -247,11 +247,11 @@ export function CategoriesPanel() {
         <p className={styles.note}>No current categories. Turn on Show deleted to see deleted records.</p>
       ) : null}
       {status === "ready" && visible.length > 0 ? (
-        <div className={`${styles.table} ${styles.compactTable} ${styles.taxonomyTable}`}>
+        <div className={`${styles.table} ${styles.compactTable} ${styles.categoryTable}`}>
           <div className={styles.head}>
+            <span>Icon</span>
             <span>Name</span>
             <span>Path</span>
-            <span>Icon</span>
             <span>Status</span>
             <span>Actions</span>
           </div>
@@ -261,14 +261,14 @@ export function CategoriesPanel() {
               return (
                 <li key={row.id}>
                   <div className={row.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
-                    <span className={styles.rowName}>{row.name}</span>
-                    <span className={styles.meta}>{storefrontCategoryUrl(row.pageSlug)}</span>
                     <span
                       className={styles.iconSwatch}
                       title={row.icon && isCategoryIconId(row.icon) ? `Icon: ${row.icon}` : `Default: ${DEFAULT_CATEGORY_ICON}`}
                     >
                       <Icon name={iconValue} size={16} />
                     </span>
+                    <span className={styles.rowName}>{row.name}</span>
+                    <span className={styles.meta}>{storefrontCategoryUrl(row.pageSlug)}</span>
                     <span className={styles.meta}>{row.status}</span>
                     <div className={styles.rowActions}>
                       {row.status === "deleted" ? (

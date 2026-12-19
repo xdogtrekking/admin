@@ -302,6 +302,12 @@
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) 5.5rem 5.5rem minmax(0, 1fr);
   }
 
+  /* Categories: Icon first. Name, Path, Status, and Actions keep the widths they had as a taxonomy table. */
+  .categoryTable .head,
+  .categoryTable .row {
+    grid-template-columns: 5.5rem minmax(0, 1.2fr) minmax(0, 1.1fr) 5.5rem minmax(0, 1fr);
+  }
+
   .head {
     padding: var(--space-8) var(--space-12);
     border-bottom: 1px solid var(--border-color);
@@ -325,15 +331,19 @@
 @media (min-width: 950px) {
   /* --bp-lg. Name takes less of the row so actions stay on one line. Same treatment as categories (d0b182f). */
   .compactTable .head,
-  .compactTable .row,
-  .categoryTable .head,
-  .categoryTable .row {
+  .compactTable .row {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) 5.5rem max-content;
   }
 
   .taxonomyTable .head,
   .taxonomyTable .row {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 5.5rem 5.5rem max-content;
+  }
+
+  /* Same tracks as the taxonomy table above, with the 5.5rem icon track first. */
+  .categoryTable .head,
+  .categoryTable .row {
+    grid-template-columns: 5.5rem minmax(0, 0.8fr) minmax(0, 1fr) 5.5rem max-content;
   }
 
   .compactTable .rowName,
