@@ -210,8 +210,41 @@
   flex: 0 0 auto;
 }
 
-.iconSwatch[data-hex="true"] {
-  color: var(--text-on-accent);
+.iconPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.iconChoice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.iconChoice:hover {
+  background: var(--bg-main);
+  border-color: var(--border-hover);
+}
+
+.iconChoice[aria-checked="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-brand-soft);
+}
+
+.iconChoice:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
 }
 
 @media (min-width: 744px) {

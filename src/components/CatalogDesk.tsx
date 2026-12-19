@@ -16,12 +16,15 @@ import {
 } from "firebase/firestore";
 import { deleteCategoryWithCascade, deleteSlugWithCascade } from "@/lib/catalog/cascade";
 import {
+  CATEGORY_ICON_IDS,
   DEFAULT_CATEGORY_ICON,
   DEFAULT_TAG_BACKGROUND_COLOR,
   DEFAULT_TAG_TEXT_COLOR,
   categoryIcon,
+  isCategoryIconId,
   tagBackgroundColor,
   tagTextColor,
+  type CategoryIconId,
 } from "@/lib/catalog/defaults";
 import { normalizeCategoryIcon, normalizeHexColor } from "@/lib/catalog/hex";
 import { newCatalogId } from "@/lib/catalog/ids";
@@ -45,7 +48,6 @@ import {
 } from "@/lib/catalog/urls";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Icon } from "./Icon";
-import type { IconName } from "./icons";
 import { OptionMenu } from "./OptionMenu";
 import { Shimmer } from "./Shimmer";
 import { useStaffGate } from "./StaffShell";
@@ -79,8 +81,8 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-function isPackIcon(name: string): name is IconName {
-  return name === "package" || name === "shop" || name === "truck" || name === "calendar";
+function categoryIconLabel(id: CategoryIconId): string {
+  return id.charAt(0).toUpperCase() + id.slice(1);
 }
 
 export function CatalogDesk() {
@@ -800,7 +802,6 @@ function CategoriesPanel() {
           <ul className={styles.rows}>
             {rows.map((row) => {
               const iconValue = categoryIcon(row.icon);
-              const hex = iconValue.startsWith("#");
               return (
                 <li key={row.id}>
                   <div className={styles.row}>
@@ -808,11 +809,9 @@ function CategoriesPanel() {
                     <span className={styles.meta}>{storefrontCategoryUrl(row.pageSlug)}</span>
                     <span
                       className={styles.iconSwatch}
-                      data-hex={hex ? "true" : "false"}
-                      style={hex ? { background: iconValue } : undefined}
-                      title={row.icon ? `Override: ${row.icon}` : `Default: ${DEFAULT_CATEGORY_ICON}`}
+                      title={row.icon && isCategoryIconId(row.icon) ? `Icon: ${row.icon}` : `Default: ${DEFAULT_CATEGORY_ICON}`}
                     >
-                      {hex ? null : <Icon name={isPackIcon(iconValue) ? iconValue : "package"} size={16} />}
+                      <Icon name={iconValue} size={16} />
                     </span>
                     <div className={styles.rowActions}>
                       <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
@@ -867,7 +866,7 @@ function CategoryForm({
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "published");
-  const [icon, setIcon] = useState(initial?.icon ?? "");
+  const [icon, setIcon] = useState<CategoryIconId>(categoryIcon(initial?.icon));
   const [sortOrder, setSortOrder] = useState(String(initial?.sortOrder ?? 10));
   const [error, setError] = useState("");
   const statusLabelId = useId();
@@ -928,11 +927,25 @@ function CategoryForm({
           />
           <span className={styles.pathPreview}>{storefrontCategoryUrl(slugifyPageSlug(pageSlug) || "…")}</span>
         </label>
-        <label className={styles.label}>
-          Icon override
-          <input className={styles.input} value={icon} onChange={(event) => setIcon(event.target.value)} placeholder={`default ${DEFAULT_CATEGORY_ICON}, or #hex`} />
-          <span className={styles.hint}>Hex colour or icon id. Leave blank for the code default.</span>
-        </label>
+        <div className={styles.label}>
+          Icon
+          <div className={styles.iconPicker} role="radiogroup" aria-label="Category icon">
+            {CATEGORY_ICON_IDS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                className={styles.iconChoice}
+                aria-checked={icon === id}
+                aria-label={categoryIconLabel(id)}
+                onClick={() => setIcon(id)}
+              >
+                <Icon name={id} size={16} />
+              </button>
+            ))}
+          </div>
+          <span className={styles.hint}>Default is {DEFAULT_CATEGORY_ICON} when none is stored.</span>
+        </div>
         <label className={styles.label}>
           Sort order
           <input className={styles.input} inputMode="numeric" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />

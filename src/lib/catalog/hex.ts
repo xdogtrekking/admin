@@ -1,3 +1,5 @@
+import { DEFAULT_CATEGORY_ICON, isCategoryIconId } from "./defaults";
+
 const hexPattern = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
 
 /** Accepts #RGB or #RRGGBB. Empty string means “use code default” (omit from Firestore). */
@@ -16,13 +18,10 @@ export function normalizeHexColor(raw: string): { ok: true; value: string | null
   return { ok: true, value: trimmed.toLowerCase() };
 }
 
-/** Category icon: hex colour or icon identifier; empty → omit (code default). */
+/** Category icon identifier from the picker. Empty or the code default is omitted in Firestore. */
 export function normalizeCategoryIcon(raw: string): { ok: true; value: string | null } | { ok: false; error: string } {
   const trimmed = raw.trim();
-  if (!trimmed) return { ok: true, value: null };
-  if (trimmed.startsWith("#")) return normalizeHexColor(trimmed);
-  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(trimmed)) {
-    return { ok: false, error: "Icon id uses letters, digits, hyphen, or underscore." };
-  }
-  return { ok: true, value: trimmed };
+  if (!trimmed || trimmed === DEFAULT_CATEGORY_ICON) return { ok: true, value: null };
+  if (isCategoryIconId(trimmed)) return { ok: true, value: trimmed };
+  return { ok: false, error: "Choose package, shop, truck, or calendar." };
 }
