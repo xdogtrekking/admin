@@ -25,12 +25,37 @@
   flex: 1 1 auto;
 }
 
+.tabSlot {
+  display: grid;
+  flex: 0 0 auto;
+}
+
+.tabSizer,
+.tab {
+  grid-area: 1 / 1;
+}
+
+/* Hidden Collections label at the selected weight. Every tab uses that width, so the bar does not grow or shrink. */
+.tabSizer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--space-48);
+  padding: 0 var(--space-12);
+  border: 1px solid transparent;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
-  flex: 0 0 auto;
+  width: 100%;
   min-height: var(--space-48);
   padding: 0 var(--space-12);
   border: 1px solid var(--color-ink-primary);
@@ -58,8 +83,12 @@
     width: auto;
   }
 
-  .tab {
+  .tabSlot {
     width: 100%;
+  }
+
+  .tabSizer,
+  .tab {
     justify-content: flex-start;
     text-align: left;
   }

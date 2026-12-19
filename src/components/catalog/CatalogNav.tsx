@@ -29,16 +29,21 @@ export function CatalogNav({ tab }: { tab: DeskTab }) {
   return (
     <nav className={styles.tabs} aria-label="Catalogue">
       {tabs.map((item) => (
-        <Link
-          key={item.id}
-          href={catalogTabPaths[item.id]}
-          className={styles.tab}
-          aria-current={tab === item.id ? "page" : undefined}
-          aria-selected={tab === item.id}
-        >
-          <Icon name={item.icon} size={18} />
-          {item.label}
-        </Link>
+        <span key={item.id} className={styles.tabSlot}>
+          <span className={styles.tabSizer} aria-hidden="true">
+            <Icon name="document" size={18} />
+            Collections
+          </span>
+          <Link
+            href={catalogTabPaths[item.id]}
+            className={styles.tab}
+            aria-current={tab === item.id ? "page" : undefined}
+            aria-selected={tab === item.id}
+          >
+            <Icon name={item.icon} size={18} />
+            {item.label}
+          </Link>
+        </span>
       ))}
     </nav>
   );
