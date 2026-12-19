@@ -177,7 +177,9 @@
   .head,
   .row {
     display: grid;
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 1.1fr) 4.5rem max-content;
+    /* Role is a fixed 4rem, the same width as the badge, so an empty role cell
+       does not shrink and pull Enabled out of line. */
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.9fr) minmax(0, 1.1fr) 4.5rem 4rem;
     align-items: center;
     column-gap: var(--space-12);
   }
@@ -239,7 +241,7 @@
 }
 
 .roleTag[data-role="admin"] {
-  background: var(--color-danger-text);
+  background: var(--color-ink-primary);
 }
 
 .roleTag[data-role="rider"] {
