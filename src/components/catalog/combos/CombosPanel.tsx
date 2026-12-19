@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { collection, doc, getDocs, orderBy, query, setDoc, updateDoc } from "firebase/firestore";
 import {
-  bundleFromData,
+  comboFromData,
   productFromData,
-  storefrontBundleUrl,
+  storefrontComboUrl,
   tagFromData,
-  type BundleDoc,
+  type ComboDoc,
   type ProductDoc,
   type ProductStatus,
   type TagDoc,
@@ -22,10 +22,10 @@ import styles from "../shared/catalog.module.css";
 export function CombosPanel() {
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [message, setMessage] = useState("");
-  const [rows, setRows] = useState<BundleDoc[]>([]);
+  const [rows, setRows] = useState<ComboDoc[]>([]);
   const [products, setProducts] = useState<ProductDoc[]>([]);
   const [tags, setTags] = useState<TagDoc[]>([]);
-  const [editing, setEditing] = useState<BundleDoc | null>(null);
+  const [editing, setEditing] = useState<ComboDoc | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -33,15 +33,15 @@ export function CombosPanel() {
     setStatus("loading");
     try {
       const db = getFirebaseFirestore();
-      const [bundleSnap, productSnap, tagSnap] = await Promise.all([
-        getDocs(query(collection(db, "bundles"), orderBy("updatedAt", "desc"))),
+      const [comboSnap, productSnap, tagSnap] = await Promise.all([
+        getDocs(query(collection(db, "combos"), orderBy("updatedAt", "desc"))),
         getDocs(query(collection(db, "products"), orderBy("name", "asc"))),
         getDocs(query(collection(db, "tags"), orderBy("name", "asc"))),
       ]);
-      setRows(bundleSnap.docs.map((row) => bundleFromData(row.id, row.data() as Record<string, unknown>)));
+      setRows(comboSnap.docs.map((row) => comboFromData(row.id, row.data() as Record<string, unknown>)));
       setProducts(productSnap.docs.map((row) => productFromData(row.id, row.data() as Record<string, unknown>)));
       setTags(tagSnap.docs.map((row) => tagFromData(row.id, row.data() as Record<string, unknown>)));
-      setMessage(bundleSnap.empty ? "No combos yet." : "");
+      setMessage(comboSnap.empty ? "No combos yet." : "");
       setStatus("ready");
     } catch (error) {
       setStatus(readError(error) === "denied" ? "denied" : "error");
@@ -53,7 +53,7 @@ export function CombosPanel() {
     void reload();
   }, []);
 
-  async function saveCombo(payload: BundleDoc, isNew: boolean) {
+  async function saveCombo(payload: ComboDoc, isNew: boolean) {
     setBusy(true);
     setMessage("");
     try {
@@ -61,14 +61,14 @@ export function CombosPanel() {
       const body: Record<string, unknown> = { ...rest };
       if (publishedAt) body.publishedAt = publishedAt;
       else if (!isNew) body.publishedAt = null;
-      await setDoc(doc(getFirebaseFirestore(), "bundles", payload.id), body, { merge: !isNew });
+      await setDoc(doc(getFirebaseFirestore(), "combos", payload.id), body, { merge: !isNew });
       setCreating(false);
       setEditing(null);
       await reload();
     } catch (error) {
       setMessage(
         readError(error) === "denied"
-          ? "Staff write to bundles is denied by Firestore rules. Rules need an isStaff() write allow on bundles."
+          ? "Staff write to combos is denied by Firestore rules. Rules need an isStaff() write allow on combos."
           : "Could not save this combo.",
       );
     } finally {
@@ -76,13 +76,13 @@ export function CombosPanel() {
     }
   }
 
-  async function setComboStatus(combo: BundleDoc, next: ProductStatus) {
+  async function setComboStatus(combo: ComboDoc, next: ProductStatus) {
     setBusy(true);
     try {
       const updatedAt = nowIso();
       const patch: Record<string, unknown> = { status: next, updatedAt };
       if (next === "published") patch.publishedAt = updatedAt;
-      await updateDoc(doc(getFirebaseFirestore(), "bundles", combo.id), patch);
+      await updateDoc(doc(getFirebaseFirestore(), "combos", combo.id), patch);
       await reload();
     } catch (error) {
       setMessage(readError(error) === "denied" ? "Staff cannot update combo status yet." : "Could not update status.");
@@ -137,7 +137,7 @@ export function CombosPanel() {
               <li key={row.id}>
                 <div className={styles.row}>
                   <span className={styles.rowName}>{row.name || "Untitled"}</span>
-                  <span className={styles.meta}>{storefrontBundleUrl(row.pageSlug)}</span>
+                  <span className={styles.meta}>{storefrontComboUrl(row.pageSlug)}</span>
                   <span className={styles.meta}>{row.status}</span>
                   <div className={styles.rowActions}>
                     <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>

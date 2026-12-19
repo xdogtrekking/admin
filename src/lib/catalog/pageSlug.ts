@@ -11,8 +11,8 @@ export const RESERVED_PRODUCT_PAGE_SLUGS = [
   "collections",
   "slug",
   "slugs",
-  "bundle",
-  "bundles",
+  "combo",
+  "combos",
   "search",
   "products",
 ] as const;

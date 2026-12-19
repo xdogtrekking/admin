@@ -36,12 +36,12 @@ export function productOgPath(productId: string, ext: string): string {
   return `products/${productId}/og.${ext}`;
 }
 
-export function bundleListingPath(bundleId: string, assetKey: string): string {
-  return `bundles/${bundleId}/assets/${assetKey}/listing.jpg`;
+export function comboListingPath(comboId: string, assetKey: string): string {
+  return `combos/${comboId}/assets/${assetKey}/listing.jpg`;
 }
 
-export function bundlePdpPath(bundleId: string, assetKey: string, ext: string): string {
-  return `bundles/${bundleId}/assets/${assetKey}/pdp.${ext}`;
+export function comboPdpPath(comboId: string, assetKey: string, ext: string): string {
+  return `combos/${comboId}/assets/${assetKey}/pdp.${ext}`;
 }
 
 export function loadImageFile(file: File): Promise<{ image: HTMLImageElement; objectUrl: string }> {

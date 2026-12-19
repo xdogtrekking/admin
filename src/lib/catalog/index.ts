@@ -16,8 +16,8 @@ export {
   LISTING_PHOTO_MIME,
   LISTING_PHOTO_QUALITY,
   LISTING_PHOTO_SIZE,
-  bundleListingPath,
-  bundlePdpPath,
+  comboListingPath,
+  comboPdpPath,
   catalogImageExtension,
   isCatalogImageFile,
   isHttpsUrl,
@@ -35,13 +35,13 @@ export {
   RESERVED_PRODUCT_PAGE_SLUGS,
   type ReservedProductPageSlug,
 } from "./pageSlug";
-export { bundleFromData, categoryFromData, collectionFromData, productFromData, tagFromData } from "./parse";
-export { prepareBundleMedia } from "./prepareBundleMedia";
+export { comboFromData, categoryFromData, collectionFromData, productFromData, tagFromData } from "./parse";
+export { prepareComboMedia } from "./prepareComboMedia";
 export { prepareProductMedia, type ProductAssetDraft } from "./prepareProductMedia";
 export { computeSortPrice, payableForDay, type DayPriceInput } from "./pricing";
 export type {
   AssetType,
-  BundleDoc,
+  ComboDoc,
   CatalogAsset,
   CategoryDoc,
   CollectionDiscount,
@@ -55,7 +55,7 @@ export type {
 export { catalogUploadError, uploadCatalogFile } from "./upload";
 export {
   STOREFRONT_PRODUCTS_BASE,
-  storefrontBundleUrl,
+  storefrontComboUrl,
   storefrontCategoryUrl,
   storefrontCollectionUrl,
   storefrontProductUrl,

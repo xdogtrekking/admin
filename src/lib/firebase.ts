@@ -73,7 +73,7 @@ function storageObjectPath(file: string): string | null {
 
 /** ID scans, profile photos, and catalogue listing / PDP / OG files. */
 const customerMediaPath = /^customers\/[A-Za-z0-9]+\/(?:id-document|photo)\//;
-const catalogMediaPath = /^(?:products|bundles)\/[A-Za-z0-9]+\//;
+const catalogMediaPath = /^(?:products|combos)\/[A-Za-z0-9]+\//;
 
 /** Fresh Storage download URL. `file` is a download URL, a gs:// URL, or an object path. */
 export async function storageDownloadUrl(file: string): Promise<string> {

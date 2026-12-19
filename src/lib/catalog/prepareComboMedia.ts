@@ -1,7 +1,7 @@
 import type { CatalogAsset } from "./types";
 import {
-  bundleListingPath,
-  bundlePdpPath,
+  comboListingPath,
+  comboPdpPath,
   catalogImageExtension,
   isHttpsUrl,
   LISTING_PHOTO_MIME,
@@ -10,9 +10,9 @@ import {
 import type { ProductAssetDraft } from "./prepareProductMedia";
 import { catalogUploadError, uploadCatalogFile } from "./upload";
 
-/** Bundle photos use the same two-tier listing + PDP files as products. No ogImageUrl. */
-export async function prepareBundleMedia(input: {
-  bundleId: string;
+/** Combo photos use the same two-tier listing + PDP files as products. No ogImageUrl. */
+export async function prepareComboMedia(input: {
+  comboId: string;
   assets: ProductAssetDraft[];
 }): Promise<CatalogAsset[]> {
   const assets: CatalogAsset[] = [];
@@ -27,11 +27,11 @@ export async function prepareBundleMedia(input: {
           const ext = catalogImageExtension(asset.photoFile);
           const contentType = asset.photoFile.type || "image/jpeg";
           listingUrl = await uploadCatalogFile(
-            bundleListingPath(input.bundleId, asset.key),
+            comboListingPath(input.comboId, asset.key),
             listingBlob,
             LISTING_PHOTO_MIME,
           );
-          url = await uploadCatalogFile(bundlePdpPath(input.bundleId, asset.key, ext), asset.photoFile, contentType);
+          url = await uploadCatalogFile(comboPdpPath(input.comboId, asset.key, ext), asset.photoFile, contentType);
         } catch (error) {
           throw new Error(catalogUploadError(error));
         }

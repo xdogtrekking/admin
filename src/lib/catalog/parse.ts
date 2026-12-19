@@ -1,5 +1,5 @@
 import type {
-  BundleDoc,
+  ComboDoc,
   CatalogAsset,
   CategoryDoc,
   DayPrice,
@@ -144,7 +144,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
   };
 }
 
-export function bundleFromData(id: string, data: Record<string, unknown>): BundleDoc {
+export function comboFromData(id: string, data: Record<string, unknown>): ComboDoc {
   return {
     id: text(data.id) || id,
     name: text(data.name),

@@ -8,12 +8,12 @@ import {
   isHttpsUrl,
   listingPhotoFromFile,
   newCatalogId,
-  prepareBundleMedia,
+  prepareComboMedia,
   slugifyPageSlug,
-  storefrontBundleUrl,
+  storefrontComboUrl,
   validateTaxonomyPageSlug,
   type AssetType,
-  type BundleDoc,
+  type ComboDoc,
   type DayPrice,
   type ProductDoc,
   type ProductStatus,
@@ -64,7 +64,7 @@ function revokePreview(url: string) {
   if (url.startsWith("blob:")) URL.revokeObjectURL(url);
 }
 
-function assetFromStored(asset: BundleDoc["assets"][number]): AssetDraft {
+function assetFromStored(asset: ComboDoc["assets"][number]): AssetDraft {
   return {
     ...emptyAsset(asset.type),
     url: asset.url,
@@ -82,12 +82,12 @@ export function ComboForm({
   onCancel,
   onSave,
 }: {
-  initial: BundleDoc | null;
+  initial: ComboDoc | null;
   products: ProductDoc[];
   tags: TagDoc[];
   busy: boolean;
   onCancel: () => void;
-  onSave: (bundle: BundleDoc) => void;
+  onSave: (combo: ComboDoc) => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
@@ -102,7 +102,7 @@ export function ComboForm({
       discountedPrice: row.discountedPrice != null ? String(row.discountedPrice) : "",
     })),
   );
-  const [bundleId] = useState(() => initial?.id ?? newCatalogId());
+  const [comboId] = useState(() => initial?.id ?? newCatalogId());
   const [assets, setAssets] = useState<AssetDraft[]>(
     initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()],
   );
@@ -209,15 +209,15 @@ export function ComboForm({
       setError("Add at least one day-to-price row.");
       return;
     }
-    const id = bundleId;
+    const id = comboId;
     if (!isCatalogId(id)) {
       setError("Combo id must be letters and digits only.");
       return;
     }
     setSavingMedia(true);
-    let cleanedAssets: BundleDoc["assets"];
+    let cleanedAssets: ComboDoc["assets"];
     try {
-      cleanedAssets = await prepareBundleMedia({ bundleId: id, assets });
+      cleanedAssets = await prepareComboMedia({ comboId: id, assets });
     } catch (caught) {
       setSavingMedia(false);
       setError(caught instanceof Error ? caught.message : "Could not prepare combo images.");
@@ -226,7 +226,7 @@ export function ComboForm({
     setSavingMedia(false);
     const updatedAt = nowIso();
     const createdAt = initial?.createdAt ?? updatedAt;
-    const bundle: BundleDoc = {
+    const combo: ComboDoc = {
       id,
       name: name.trim(),
       pageSlug: slugCheck.pageSlug,
@@ -240,7 +240,7 @@ export function ComboForm({
       updatedAt,
       publishedAt: status === "published" ? initial?.publishedAt ?? updatedAt : null,
     };
-    onSave(bundle);
+    onSave(combo);
   }
 
   return (
@@ -265,7 +265,7 @@ export function ComboForm({
             }}
             required
           />
-          <span className={styles.pathPreview}>{storefrontBundleUrl(slugifyPageSlug(pageSlug) || "…")}</span>
+          <span className={styles.pathPreview}>{storefrontComboUrl(slugifyPageSlug(pageSlug) || "…")}</span>
         </label>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>

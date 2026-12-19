@@ -82,7 +82,7 @@ export type CollectionDoc = {
   updatedAt: string;
 };
 
-export type BundleDoc = {
+export type ComboDoc = {
   id: string;
   name: string;
   pageSlug: string;

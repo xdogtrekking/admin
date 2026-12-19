@@ -24,8 +24,8 @@ export function storefrontProductUrl(productPageSlug: string): string {
   return `${STOREFRONT_PRODUCTS_BASE}/${productPageSlug}`;
 }
 
-export function storefrontBundleUrl(bundlePageSlug: string): string {
-  return `${STOREFRONT_PRODUCTS_BASE}/bundles/${bundlePageSlug}`;
+export function storefrontComboUrl(comboPageSlug: string): string {
+  return `${STOREFRONT_PRODUCTS_BASE}/combos/${comboPageSlug}`;
 }
 
 export function storefrontSearchUrl(query: string): string {
