@@ -11,6 +11,8 @@ export type CatalogAsset = {
   url: string;
   /** 400×400 listing photo. Required on `photo` rows; omitted on video and YouTube. */
   listingUrl?: string;
+  /** Compressed share JPEG beside the PDP file. Used for ogImageUrl when this photo is the share image. */
+  shareUrl?: string;
 };
 
 export type DayPrice = {

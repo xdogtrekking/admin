@@ -42,6 +42,7 @@ type AssetDraft = {
   type: AssetType;
   url: string;
   listingUrl: string;
+  shareUrl: string;
   photoFile: File | null;
   listingBlob: Blob | null;
   listingPreview: string;
@@ -54,6 +55,7 @@ function emptyAsset(type: AssetType = "photo"): AssetDraft {
     type,
     url: "",
     listingUrl: "",
+    shareUrl: "",
     photoFile: null,
     listingBlob: null,
     listingPreview: "",
@@ -70,6 +72,7 @@ function assetFromStored(asset: ProductDoc["assets"][number]): AssetDraft {
     ...emptyAsset(asset.type),
     url: asset.url,
     listingUrl: asset.listingUrl ?? "",
+    shareUrl: asset.shareUrl ?? "",
     listingPreview: asset.listingUrl ?? "",
     pdpPreview: asset.url,
   };
@@ -161,7 +164,7 @@ export function ProductForm({
         if (!row) return current;
         revokePreview(row.listingPreview);
         revokePreview(row.pdpPreview);
-        next[index] = { ...row, type: "photo", photoFile: file, listingBlob, listingPreview, pdpPreview };
+        next[index] = { ...row, type: "photo", photoFile: file, listingBlob, listingPreview, pdpPreview, shareUrl: "" };
         return next;
       });
     } catch (caught) {
@@ -494,6 +497,7 @@ export function ProductForm({
                           pdpPreview: asset.url,
                           photoFile: null,
                           listingBlob: null,
+                          shareUrl: "",
                         };
                         setAssets(next);
                       }}
@@ -517,6 +521,7 @@ export function ProductForm({
                           pdpPreview: value,
                           photoFile: null,
                           listingBlob: null,
+                          shareUrl: "",
                         };
                         setAssets(next);
                       }}

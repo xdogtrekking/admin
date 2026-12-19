@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { shareUrlBesidePhoto } from "@/lib/catalog";
 import styles from "./catalog.module.css";
 
 export type ShareImageOption = {
@@ -49,14 +50,18 @@ export function ShareImageChoice({
   );
 }
 
-export function shareUrlForAsset(asset: { url: string; listingUrl?: string }): string {
-  return asset.url || asset.listingUrl || "";
+export function shareUrlForAsset(asset: { url: string; listingUrl?: string; shareUrl?: string }): string {
+  return asset.shareUrl || asset.url || asset.listingUrl || "";
 }
 
-export function assetMatchesShareUrl(asset: { url: string; listingUrl?: string }, ogImageUrl: string): boolean {
+export function assetMatchesShareUrl(
+  asset: { url: string; listingUrl?: string; shareUrl?: string },
+  ogImageUrl: string,
+): boolean {
   const chosen = ogImageUrl.trim();
   if (!chosen) return false;
-  return asset.url === chosen || asset.listingUrl === chosen;
+  if (asset.shareUrl === chosen || asset.url === chosen || asset.listingUrl === chosen) return true;
+  return shareUrlBesidePhoto(asset.url, chosen);
 }
 
 /** True when staff already chose a photo, or the stored share image is still selected. */

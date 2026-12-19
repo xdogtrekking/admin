@@ -87,7 +87,8 @@ function assetsFrom(value: unknown): CatalogAsset[] {
     if (!url) return [];
     if (type === "photo") {
       const listingUrl = text(row.listingUrl);
-      return [{ type, url, ...(listingUrl ? { listingUrl } : {}) }];
+      const shareUrl = text(row.shareUrl);
+      return [{ type, url, ...(listingUrl ? { listingUrl } : {}), ...(shareUrl ? { shareUrl } : {}) }];
     }
     return [{ type, url }];
   });

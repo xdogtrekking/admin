@@ -26,6 +26,13 @@ export {
   productListingPath,
   productOgPath,
   productPdpPath,
+  productSharePath,
+  sharePhotoFromBlob,
+  shareUrlBesidePhoto,
+  SHARE_PHOTO_MAX_BYTES,
+  SHARE_PHOTO_MAX_EDGE,
+  SHARE_PHOTO_MIN_WIDTH,
+  SHARE_PHOTO_QUALITY_START,
 } from "./images";
 export {
   isReservedProductPageSlug,
