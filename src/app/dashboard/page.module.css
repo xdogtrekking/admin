@@ -46,18 +46,16 @@
   flex: 0 0 auto;
   min-height: 36px; /* Admin density control height */
   padding: 0;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-ink-primary);
   border-radius: var(--radius-circle);
   background: var(--bg-card);
   color: var(--text-dark);
   cursor: pointer;
-  transition: background-color var(--duration-emphasized) var(--ease-standard),
-    border-color var(--duration-emphasized) var(--ease-standard);
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .step:hover {
   background: var(--bg-main);
-  border-color: var(--border-hover);
 }
 
 .picker {

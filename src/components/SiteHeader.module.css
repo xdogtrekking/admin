@@ -47,7 +47,15 @@
   /* Fills the 72px bar with --space-4 padding. 64px is not a spacing token. */
   width: 64px;
   height: 64px;
+  display: grid;
+  place-items: center;
   flex: 0 0 auto;
+  color: var(--color-brand-primary);
+}
+
+.mark svg {
+  width: 64px;
+  height: 64px;
 }
 
 .account {

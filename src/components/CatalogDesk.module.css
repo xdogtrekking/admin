@@ -30,7 +30,7 @@
   flex: 0 0 auto;
   height: 36px;
   padding: 0 var(--space-12);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-ink-primary);
   border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-dark);
@@ -60,14 +60,12 @@
   }
 }
 
-.tab:hover {
-  background: var(--bg-main);
-  border-color: var(--border-hover);
+.tab:hover,
+.tab[aria-selected="true"] {
+  background: var(--color-bg-subtle);
 }
 
 .tab[aria-selected="true"] {
-  border-color: var(--color-accent);
-  background: var(--color-brand-soft);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -120,7 +118,7 @@
   justify-content: center;
   min-height: 36px;
   padding: 0 var(--space-12);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-ink-primary);
   border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-dark);
@@ -130,7 +128,6 @@
 
 .ghost:hover {
   background: var(--bg-main);
-  border-color: var(--border-hover);
 }
 
 .ghost:disabled {
@@ -262,7 +259,7 @@
   height: 36px;
   flex: 0 0 auto;
   padding: 0;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-ink-primary);
   border-radius: var(--radius-circle);
   background: var(--bg-card);
   color: var(--text-dark);
@@ -271,7 +268,6 @@
 
 .iconChoice:hover {
   background: var(--bg-main);
-  border-color: var(--border-hover);
 }
 
 .iconChoice[aria-checked="true"] {

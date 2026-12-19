@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Build favicon.ico and Apple touch icons from the XDog mark.
- * Source: src/brand/xdog-logo.png
+ * White tent mark on a Glacier Teal square.
+ * Writes favicon.ico (16, 32, 48) and Apple touch icons (120, 152, 167, 180).
  * Run: node scripts/generate-brand-icons.mjs
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -10,14 +10,27 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const source = path.join(root, "src/brand/xdog-logo.png");
 const outDir = path.join(root, "public");
+/** Glacier Teal, --color-brand-primary. */
+const teal = "#0E6F73";
 
 const faviconSizes = [16, 32, 48];
 const appleSizes = [120, 152, 167, 180];
 
+function tentSvg(size) {
+  const pad = size * 0.22;
+  const scale = (size - pad * 2) / 28;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+  <rect width="${size}" height="${size}" fill="${teal}"/>
+  <g transform="translate(${pad} ${pad}) scale(${scale})" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 6L4.5 22.5h19L14 6Z"/>
+    <path d="M12 3.5L14 6l2-2.5M10.5 22.5L14 14.5l3.5 8"/>
+  </g>
+</svg>`;
+}
+
 async function squarePng(size) {
-  return sharp(source).resize(size, size, { fit: "fill" }).png().toBuffer();
+  return sharp(Buffer.from(tentSvg(size))).png().toBuffer();
 }
 
 function faviconIco(images) {

@@ -79,7 +79,7 @@
   width: 36px; /* Admin density (docs DESIGN.md) */
   height: 36px;
   flex: 0 0 auto;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-ink-primary);
   border-radius: var(--radius-circle);
   background: var(--bg-card);
   color: var(--text-dark);
@@ -88,7 +88,6 @@
 
 .step:hover {
   background: var(--bg-main);
-  border-color: var(--border-hover);
 }
 
 .grid {
