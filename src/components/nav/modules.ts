@@ -7,7 +7,7 @@ export type AdminModule = {
 
 /**
  * Right-hand rail on /dashboard. Customers, Roles, and Products are live.
- * Orders and Analytics are routes only until those desks exist.
+ * Bookings and Analytics are routes only until those desks exist.
  * The day board lives on /dashboard, so Today is not a module.
  * Riders see deliveries and returns, not this rail.
  */
@@ -20,9 +20,9 @@ export const MODULES: readonly AdminModule[] = [
   },
   {
     id: "orders",
-    name: "All Orders",
-    description: "Orders on every desk",
-    path: "/orders/",
+    name: "All Bookings",
+    description: "Bookings on every desk",
+    path: "/bookings/",
   },
   {
     id: "products",

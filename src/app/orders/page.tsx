@@ -1,14 +1,13 @@
 "use client";
 
-import { StaffShell, UntilReady } from "@/components/StaffShell";
-import styles from "@/components/StaffShell.module.css";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-export default function OrdersPage() {
-  return (
-    <StaffShell title="Orders" back staffOnly>
-      <UntilReady>
-        <p className={styles.note}>Orders are not in this demo yet.</p>
-      </UntilReady>
-    </StaffShell>
-  );
+/** Old staff path. The desk lives at /bookings/. */
+export default function OrdersRedirectPage() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/bookings/");
+  }, [router]);
+  return null;
 }
