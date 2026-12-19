@@ -351,6 +351,36 @@ function readError(error: unknown): "denied" | "index" | "error" {
   return "error";
 }
 
+type CartLine = {
+  docId: string;
+  id: string;
+  customerId: string;
+  productId: string;
+  comboId: string;
+  quantity: number | null;
+  size: string;
+  collectionId: string;
+  updatedAt: string;
+};
+
+function cartText(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function cartLineFromData(docId: string, data: Record<string, unknown>): CartLine {
+  return {
+    docId,
+    id: cartText(data.id) || docId,
+    customerId: cartText(data.customerId),
+    productId: cartText(data.productId),
+    comboId: cartText(data.comboId),
+    quantity: typeof data.quantity === "number" && Number.isFinite(data.quantity) ? data.quantity : null,
+    size: cartText(data.size),
+    collectionId: cartText(data.collectionId),
+    updatedAt: cartText(data.updatedAt),
+  };
+}
+
 const pageSize = 25;
 const shimmerRows = 6;
 
@@ -373,14 +403,45 @@ export function CustomerList({
   const [hasNext, setHasNext] = useState(false);
   const [pending, setPending] = useState(false);
   const [cartCustomerId, setCartCustomerId] = useState<string | null>(null);
+  const [cartStatus, setCartStatus] = useState<"idle" | "loading" | "ready" | "denied" | "error">("idle");
+  const [cartLines, setCartLines] = useState<CartLine[]>([]);
+  const [cartMessage, setCartMessage] = useState("");
   const cursors = useRef<(QueryDocumentSnapshot | null)[]>([null]);
   const request = useRef(0);
+  const cartRequest = useRef(0);
+
+  function clearCart() {
+    cartRequest.current += 1;
+    setCartCustomerId(null);
+    setCartStatus("idle");
+    setCartLines([]);
+    setCartMessage("");
+  }
+
+  async function viewCart(customerId: string) {
+    const ticket = ++cartRequest.current;
+    setCartCustomerId(customerId);
+    setCartStatus("loading");
+    setCartLines([]);
+    setCartMessage("");
+    try {
+      const snap = await getDocs(collection(getFirebaseFirestore(), "customers", customerId, "cart"));
+      if (ticket !== cartRequest.current) return;
+      setCartLines(snap.docs.map((item) => cartLineFromData(item.id, item.data() as Record<string, unknown>)));
+      setCartStatus("ready");
+    } catch (error) {
+      if (ticket !== cartRequest.current) return;
+      const kind = readError(error);
+      setCartStatus(kind === "denied" ? "denied" : "error");
+      setCartMessage(kind === "denied" ? "This phone cannot read that cart." : "Could not load that cart.");
+    }
+  }
 
   async function loadPage(index: number, prefix?: string) {
     const ticket = ++request.current;
     setPending(true);
     setStatus("loading");
-    setCartCustomerId(null);
+    clearCart();
     try {
       const start = rolesOnly ? null : cursors.current[index];
       const listQuery = query(
@@ -454,7 +515,7 @@ export function CustomerList({
     const ticket = ++request.current;
     setPending(true);
     setStatus("loading");
-    setCartCustomerId(null);
+    clearCart();
     try {
       const snap = await getDocs(
         query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
@@ -588,7 +649,7 @@ export function CustomerList({
               <button
                 type="button"
                 className={styles.cartButton}
-                onClick={() => setCartCustomerId(customer.docId)}
+                onClick={() => void viewCart(customer.docId)}
               >
                 View cart
               </button>
@@ -599,9 +660,40 @@ export function CustomerList({
     </div>
       ) : null}
       {!rolesOnly && status === "ready" && cartCustomerId ? (
-        <p className={styles.note} role="status">
-          {customers.find((customer) => customer.docId === cartCustomerId)?.billingName || "This customer"}: the cart was not loaded. The cart path is customers/{"{customerId}"}/cart. The document id is not decided.
-        </p>
+        <div className={styles.cartPanel} aria-live="polite" aria-busy={cartStatus === "loading" ? "true" : undefined}>
+          <p className={styles.note}>
+            {customers.find((customer) => customer.docId === cartCustomerId)?.billingName || "This customer"}
+          </p>
+          {cartStatus === "loading" ? (
+            <div className={styles.cartLines}>
+              <Shimmer width="40%" />
+              <Shimmer width="64%" />
+              <Shimmer width="48%" />
+            </div>
+          ) : null}
+          {cartStatus === "denied" || cartStatus === "error" ? (
+            <p className={cartStatus === "error" ? styles.error : styles.note} role={cartStatus === "error" ? "alert" : "status"}>
+              {cartMessage}
+            </p>
+          ) : null}
+          {cartStatus === "ready" && cartLines.length === 0 ? <p className={styles.note}>This cart is empty.</p> : null}
+          {cartStatus === "ready" && cartLines.length > 0 ? (
+            <ul className={styles.cartLines}>
+              {cartLines.map((line) => (
+                <li key={line.docId} className={styles.cartLine}>
+                  <span>Line {line.id}</span>
+                  {line.customerId ? <span>Customer {line.customerId}</span> : null}
+                  {line.productId ? <span>Product {line.productId}</span> : null}
+                  {line.comboId ? <span>Combo {line.comboId}</span> : null}
+                  <span>Quantity {line.quantity == null ? "—" : line.quantity}</span>
+                  {line.size ? <span>Size {line.size}</span> : null}
+                  {line.collectionId ? <span>Collection {line.collectionId}</span> : null}
+                  {line.updatedAt ? <span>Updated {line.updatedAt}</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
       ) : null}
       {!rolesOnly && status !== "denied" && status !== "error" && status !== "index" ? (
         <div className={styles.pager}>
