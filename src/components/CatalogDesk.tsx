@@ -60,7 +60,7 @@ const tabs: { id: DeskTab; label: string; icon: IconName }[] = [
   { id: "products", label: "Products", icon: "shop" },
   { id: "categories", label: "Categories", icon: "grid" },
   { id: "tags", label: "Tags", icon: "tag" },
-  { id: "slugs", label: "Promo slugs", icon: "document" },
+  { id: "slugs", label: "Collections", icon: "document" },
 ];
 
 const statusOptions = ["draft", "published"] as const;
@@ -116,7 +116,7 @@ export function CatalogDesk() {
             aria-selected={tab === item.id}
             onClick={() => setTab(item.id)}
           >
-            <Icon name={item.icon} size={16} />
+            <Icon name={item.icon} size={18} />
             {item.label}
           </button>
         ))}
@@ -615,7 +615,7 @@ function ProductForm({
         onToggle={(id, on) => setTagIds(toggleId(tagIds, id, on))}
       />
       <MembershipChecks
-        title="Promo slugs"
+        title="Collections"
         items={slugs.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
         selected={slugIds}
         onToggle={(id, on) => setSlugIds(toggleId(slugIds, id, on))}
@@ -1295,11 +1295,11 @@ function SlugsPanel() {
     try {
       const snap = await getDocs(query(collection(getFirebaseFirestore(), "slugs"), orderBy("name", "asc")));
       setRows(snap.docs.map((row) => slugFromData(row.id, row.data() as Record<string, unknown>)));
-      setMessage(snap.empty ? "No promo slugs yet." : "");
+      setMessage(snap.empty ? "No collections yet." : "");
       setStatus("ready");
     } catch (error) {
       setStatus(readError(error) === "denied" ? "denied" : "error");
-      setMessage(readError(error) === "denied" ? "This phone cannot read promo slugs." : "Could not load promo slugs.");
+      setMessage(readError(error) === "denied" ? "This phone cannot read collections." : "Could not load collections.");
     }
   }
 
@@ -1333,7 +1333,7 @@ function SlugsPanel() {
       setEditing(null);
       await reload();
     } catch (error) {
-      setMessage(readError(error) === "denied" ? "Staff write to slugs is denied by Firestore rules." : "Could not save this promo slug.");
+      setMessage(readError(error) === "denied" ? "Staff write to slugs is denied by Firestore rules." : "Could not save this collection.");
     } finally {
       setBusy(false);
     }
@@ -1348,7 +1348,7 @@ function SlugsPanel() {
       await deleteSlugWithCascade(getFirebaseFirestore(), target.id);
       await reload();
     } catch (error) {
-      setMessage(readError(error) === "denied" ? "Staff cannot delete promo slugs yet." : "Could not delete promo slug.");
+      setMessage(readError(error) === "denied" ? "Staff cannot delete collections yet." : "Could not delete collection.");
     } finally {
       setBusy(false);
     }
@@ -1371,9 +1371,9 @@ function SlugsPanel() {
   return (
     <div className={styles.desk}>
       <div className={styles.toolbar}>
-        <p className={styles.note}>Editorial / promo collections under /products/slugs/…</p>
+        <p className={styles.note}>Themed product groupings under /products/slugs/…</p>
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
-          Add promo slug
+          Add collection
         </button>
       </div>
       {status === "loading" ? <Shimmer width="100%" /> : null}
@@ -1478,7 +1478,7 @@ function SlugForm({
 
   return (
     <form className={styles.form} onSubmit={submit}>
-      <h2 className={styles.formTitle}>{initial ? "Edit promo slug" : "Add promo slug"}</h2>
+      <h2 className={styles.formTitle}>{initial ? "Edit collection" : "Add collection"}</h2>
       <div className={styles.fields}>
         <label className={styles.label}>
           Name
@@ -1533,7 +1533,7 @@ function SlugForm({
           Cancel
         </button>
         <button type="submit" className={styles.primary} disabled={busy}>
-          {busy ? "Saving…" : "Save promo slug"}
+          {busy ? "Saving…" : "Save collection"}
         </button>
       </div>
     </form>

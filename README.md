@@ -15,7 +15,7 @@ Private ops app for project `xdogtrekking-799a1`. Live: https://admin.xdogtrekki
 | `/dashboard` | Day board + module rail (ops / editor / admin). Riders see deliveries and returns only. |
 | `/customers` | Walk-in list and detail (search, IDs, enabled, role) |
 | `/roles` | Staff roles only (`ops`, `editor`, `admin`, `rider`) — no search or pager |
-| `/products` | Catalogue desk: products, categories, tags, promo slugs; draft / published |
+| `/products` | Catalogue desk: products, categories, tags, collections; draft / published |
 | `/orders`, `/analytics` | Routes only — not built yet |
 
 Phone OTP alone stays `user` and has no portal access. `syncRoleClaim` copies `customers.role` onto the token at sign-in. Staff writes for the catalogue need docs Firestore rules that allow `isStaff()` on `products`, `categories`, `tags`, and `slugs`.
