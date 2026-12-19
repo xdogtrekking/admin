@@ -49,7 +49,6 @@ export type CategoryDoc = {
   name: string;
   pageSlug: string;
   parentId: string | null;
-  path: string[];
   sortOrder: number;
   status: PublishStatus;
   icon?: string;

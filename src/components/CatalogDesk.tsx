@@ -712,7 +712,6 @@ function CategoriesPanel() {
         name: draft.name,
         pageSlug: draft.pageSlug,
         parentId: null,
-        path: [id],
         sortOrder: draft.sortOrder,
         status: draft.status,
         searchExportPath: `search/categories/${id}.json`,
@@ -721,6 +720,7 @@ function CategoriesPanel() {
       };
       if (draft.icon) body.icon = draft.icon;
       else if (draft.id) body.icon = deleteField();
+      if (draft.id) body.path = deleteField();
       await setDoc(doc(getFirebaseFirestore(), "categories", id), body, { merge: Boolean(draft.id) });
       setCreating(false);
       setEditing(null);
