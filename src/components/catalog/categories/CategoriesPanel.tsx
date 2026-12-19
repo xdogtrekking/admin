@@ -5,12 +5,10 @@ import {
   arrayRemove,
   arrayUnion,
   collection,
-  deleteField,
   doc,
   getDocs,
   orderBy,
   query,
-  setDoc,
   updateDoc,
 } from "firebase/firestore";
 import {
@@ -19,13 +17,13 @@ import {
   categoryFromData,
   categoryIcon,
   isCategoryIconId,
-  newCatalogId,
   productFromData,
   storefrontCategoryUrl,
   type CategoryDoc,
   type ProductDoc,
   type ProductStatus,
 } from "@/lib/catalog";
+import { openCatalogCreate, openCatalogEdit } from "@/lib/catalog/routes";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Icon } from "@/components/Icon";
 import { CatalogIntro } from "../shared/CatalogIntro";
@@ -34,7 +32,6 @@ import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
-import { CategoryForm } from "./CategoryForm";
 import styles from "../shared/catalog.module.css";
 
 export function CategoriesPanel() {
@@ -42,8 +39,6 @@ export function CategoriesPanel() {
   const [message, setMessage] = useState("");
   const [rows, setRows] = useState<CategoryDoc[]>([]);
   const [products, setProducts] = useState<ProductDoc[]>([]);
-  const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<CategoryDoc | null>(null);
   const [linking, setLinking] = useState<CategoryDoc | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<CategoryDoc | null>(null);
   const [busy, setBusy] = useState(false);
@@ -70,63 +65,6 @@ export function CategoriesPanel() {
   useEffect(() => {
     void reload();
   }, []);
-
-  async function saveCategory(draft: {
-    id?: string;
-    name: string;
-    pageSlug: string;
-    status: ProductStatus;
-    icon: string | null;
-  }) {
-    setBusy(true);
-    setMessage("");
-    try {
-      const id = draft.id ?? newCatalogId();
-      const updatedAt = nowIso();
-      const body: Record<string, unknown> = {
-        id,
-        name: draft.name,
-        pageSlug: draft.pageSlug,
-        status: draft.status,
-        searchExportUpdatedAt: null,
-        updatedAt,
-      };
-      if (draft.icon) body.icon = draft.icon;
-      else if (draft.id) body.icon = deleteField();
-      // Clear legacy hierarchy / sortOrder / searchExportPath (XDO-39–41).
-      if (draft.id) {
-        body.path = deleteField();
-        body.parentId = deleteField();
-        body.sortOrder = deleteField();
-        body.searchExportPath = deleteField();
-      }
-      const db = getFirebaseFirestore();
-      if (draft.status === "deleted") {
-        try {
-          await cascadeRemoveMembership(db, "categoryIds", id);
-        } catch (error) {
-          setMessage(
-            readError(error) === "denied"
-              ? "Staff write to categories is denied by Firestore rules."
-              : "Could not unlink products. The category was not deleted. Try again.",
-          );
-          return;
-        }
-      }
-      await setDoc(doc(db, "categories", id), body, { merge: Boolean(draft.id) });
-      setCreating(false);
-      setEditing(null);
-      await reload();
-    } catch (error) {
-      setMessage(
-        readError(error) === "denied"
-          ? "Staff write to categories is denied by Firestore rules."
-          : "Could not save this category.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function setCategoryStatus(category: CategoryDoc, next: ProductStatus) {
     setBusy(true);
@@ -177,20 +115,6 @@ export function CategoriesPanel() {
     }
   }
 
-  if (creating || editing) {
-    return (
-      <CategoryForm
-        initial={editing}
-        busy={busy}
-        onCancel={() => {
-          setCreating(false);
-          setEditing(null);
-        }}
-        onSave={(draft) => void saveCategory(draft)}
-      />
-    );
-  }
-
   if (linking) {
     return (
       <div className={styles.form}>
@@ -238,7 +162,7 @@ export function CategoriesPanel() {
           Default icon in code: <code>{DEFAULT_CATEGORY_ICON}</code>
         </p>
         <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
-        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
+        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => openCatalogCreate("categories")}>
           Add category
         </button>
       </div>
@@ -283,7 +207,7 @@ export function CategoriesPanel() {
                         </>
                       ) : (
                         <>
-                          <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
+                          <button type="button" className={styles.ghost} disabled={busy} onClick={() => openCatalogEdit("categories", row.id)}>
                             Edit
                           </button>
                           {row.status === "draft" ? (

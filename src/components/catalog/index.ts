@@ -1,1 +1,1 @@
-export { CatalogDesk } from "./CatalogDesk";
+export { CatalogueHost } from "./CatalogueHost";

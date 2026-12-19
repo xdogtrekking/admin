@@ -1,0 +1,107 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { CatalogNav, CatalogNavMain, CatalogNavShell } from "@/components/catalog/CatalogNav";
+import { CatalogFormHold } from "@/components/catalog/shared/CatalogFormHold";
+import { CatalogListHold } from "@/components/catalog/shared/CatalogListHold";
+import { StaffShell, useStaffGate } from "@/components/StaffShell";
+import { ShimmerBlock } from "@/components/Shimmer";
+import { useAppPath } from "@/lib/appPath";
+import { openCustomerList, recordIdInPath } from "@/lib/customerRoute";
+import { catalogFormTitle, catalogTitles, openCatalogList, readCatalogRoute } from "@/lib/catalog/routes";
+
+function portalPath(path: string): boolean {
+  if (path === "/dashboard" || path === "/analytics" || path === "/bookings" || path === "/today") return true;
+  if (path === "/customers" || path.startsWith("/customers/")) return true;
+  if (path === "/roles" || path.startsWith("/roles/")) return true;
+  return readCatalogRoute(path) !== null;
+}
+
+function ChromeBody({ path, children }: { path: string; children: ReactNode }) {
+  const gate = useStaffGate();
+  const catalog = readCatalogRoute(path);
+  const pending = gate === "pending";
+
+  if (!catalog) {
+    if (pending) return <ShimmerBlock />;
+    return children;
+  }
+
+  return (
+    <CatalogNavShell pending={pending}>
+      <CatalogNav tab={catalog.kind} />
+      <CatalogNavMain>
+        {pending ? (
+          catalog.mode === "list" ? (
+            <CatalogListHold kind={catalog.kind} />
+          ) : (
+            <CatalogFormHold title={catalogFormTitle(catalog)} />
+          )
+        ) : (
+          children
+        )}
+      </CatalogNavMain>
+    </CatalogNavShell>
+  );
+}
+
+/** Shared header and catalogue nav. Page changes replace only the content slot. */
+export function PortalChrome({ children }: { children: ReactNode }) {
+  const path = useAppPath();
+  if (!portalPath(path)) return children;
+
+  const catalog = readCatalogRoute(path);
+  if (catalog) {
+    const form = catalog.mode !== "list";
+    return (
+      <StaffShell
+        title={catalogTitles[catalog.kind]}
+        back={!form}
+        onBack={form ? () => openCatalogList(catalog.kind) : undefined}
+        backLabel={catalogTitles[catalog.kind]}
+        staffOnly
+      >
+        <ChromeBody path={path}>{children}</ChromeBody>
+      </StaffShell>
+    );
+  }
+
+  if (path === "/customers" || path.startsWith("/customers/")) {
+    const id = recordIdInPath(`${path}/`, "customers") ?? (path.startsWith("/customers/") ? path.slice("/customers/".length) : null);
+    const detail = Boolean(id);
+    return (
+      <StaffShell
+        title={detail ? "Customer" : "Customers"}
+        back={!detail}
+        onBack={detail ? () => openCustomerList("customers") : undefined}
+        backLabel="Customers"
+        staffOnly
+      >
+        <ChromeBody path={path}>{children}</ChromeBody>
+      </StaffShell>
+    );
+  }
+
+  if (path === "/roles" || path.startsWith("/roles/")) {
+    const detail = path.startsWith("/roles/");
+    return (
+      <StaffShell
+        title={detail ? "Role" : "Roles"}
+        back={!detail}
+        onBack={detail ? () => openCustomerList("roles") : undefined}
+        backLabel="Roles"
+        staffOnly
+      >
+        <ChromeBody path={path}>{children}</ChromeBody>
+      </StaffShell>
+    );
+  }
+
+  const title =
+    path === "/analytics" ? "Analytics" : path === "/bookings" ? "Bookings" : path === "/today" ? "Today" : "Dashboard";
+  return (
+    <StaffShell title={title} back={path !== "/dashboard"} staffOnly={path !== "/dashboard"}>
+      <ChromeBody path={path}>{children}</ChromeBody>
+    </StaffShell>
+  );
+}

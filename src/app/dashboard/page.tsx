@@ -7,17 +7,13 @@ import type { IconName } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
 import { ModuleRail } from "@/components/nav";
 import { Shimmer } from "@/components/Shimmer";
-import { StaffShell, useStaffGate } from "@/components/StaffShell";
+import { useStaffGate } from "@/components/StaffShell";
 import { isRiderRole } from "@/lib/staffAccess";
 import { dayHeading, shiftIso, todayIso } from "@/lib/deskDate";
 import styles from "./page.module.css";
 
 export default function DashboardPage() {
-  return (
-    <StaffShell title="Dashboard">
-      <DashboardDesk />
-    </StaffShell>
-  );
+  return <DashboardDesk />;
 }
 
 function DashboardDesk() {

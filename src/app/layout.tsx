@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/components/AuthProvider";
+import { PortalChrome } from "@/components/PortalChrome";
 import { StaffSessionProvider } from "@/components/StaffSession";
 import "./globals.css";
 
@@ -32,7 +33,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body>
         <AuthProvider>
-          <StaffSessionProvider>{children}</StaffSessionProvider>
+          <StaffSessionProvider>
+            <PortalChrome>{children}</PortalChrome>
+          </StaffSessionProvider>
         </AuthProvider>
       </body>
     </html>

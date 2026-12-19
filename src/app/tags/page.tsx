@@ -1,12 +1,7 @@
 "use client";
 
-import { CatalogDesk } from "@/components/catalog";
-import { StaffShell } from "@/components/StaffShell";
+import { CatalogueHost } from "@/components/catalog/CatalogueHost";
 
 export default function TagsPage() {
-  return (
-    <StaffShell title="Tags" back staffOnly>
-      <CatalogDesk tab="tags" />
-    </StaffShell>
-  );
+  return <CatalogueHost />;
 }

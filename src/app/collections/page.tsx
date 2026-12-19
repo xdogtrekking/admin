@@ -1,12 +1,7 @@
 "use client";
 
-import { CatalogDesk } from "@/components/catalog";
-import { StaffShell } from "@/components/StaffShell";
+import { CatalogueHost } from "@/components/catalog/CatalogueHost";
 
 export default function CollectionsPage() {
-  return (
-    <StaffShell title="Collections" back staffOnly>
-      <CatalogDesk tab="collections" />
-    </StaffShell>
-  );
+  return <CatalogueHost />;
 }

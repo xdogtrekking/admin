@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
+import { openCatalogList } from "@/lib/catalog/routes";
 import styles from "./CatalogNav.module.css";
 
 export type DeskTab = "products" | "categories" | "tags" | "combos" | "collections";
@@ -39,6 +40,11 @@ export function CatalogNav({ tab }: { tab: DeskTab }) {
             className={styles.tab}
             aria-current={tab === item.id ? "page" : undefined}
             aria-selected={tab === item.id}
+            onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+              event.preventDefault();
+              openCatalogList(item.id);
+            }}
           >
             <Icon name={item.icon} size={18} />
             {item.label}

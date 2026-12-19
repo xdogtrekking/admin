@@ -1,12 +1,7 @@
 "use client";
 
-import { CatalogDesk } from "@/components/catalog";
-import { StaffShell } from "@/components/StaffShell";
+import { CatalogueHost } from "@/components/catalog/CatalogueHost";
 
 export default function CombosPage() {
-  return (
-    <StaffShell title="Combos" back staffOnly>
-      <CatalogDesk tab="combos" />
-    </StaffShell>
-  );
+  return <CatalogueHost />;
 }
