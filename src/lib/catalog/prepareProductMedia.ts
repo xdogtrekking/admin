@@ -20,6 +20,7 @@ export type ProductAssetDraft = {
   shareUrl?: string;
   photoFile: File | null;
   listingBlob: Blob | null;
+  shareBlob?: Blob | null;
 };
 
 export async function prepareProductMedia(input: {
@@ -36,7 +37,7 @@ export async function prepareProductMedia(input: {
       if (asset.photoFile) {
         try {
           const listingBlob = asset.listingBlob ?? (await listingPhotoFromFile(asset.photoFile));
-          const shareBlob = await sharePhotoFromBlob(asset.photoFile);
+          const shareBlob = asset.shareBlob ?? (await sharePhotoFromBlob(asset.photoFile));
           const ext = catalogImageExtension(asset.photoFile);
           const contentType = asset.photoFile.type || "image/jpeg";
           listingUrl = await uploadCatalogFile(
@@ -53,7 +54,7 @@ export async function prepareProductMedia(input: {
         try {
           const response = await fetch(url);
           if (!response.ok) throw new Error("Could not read the product photo.");
-          const shareBlob = await sharePhotoFromBlob(await response.blob());
+          const shareBlob = asset.shareBlob ?? (await sharePhotoFromBlob(await response.blob()));
           shareUrl = await uploadCatalogFile(productSharePath(input.productId, asset.key), shareBlob, LISTING_PHOTO_MIME);
         } catch (error) {
           throw new Error(catalogUploadError(error));

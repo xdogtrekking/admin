@@ -36,6 +36,8 @@ export type ProductDoc = {
   assets: CatalogAsset[];
   /** Staff-chosen share image. Empty when none is selected. */
   ogImageUrl: string;
+  /** Units offered for this product. Null when the record has no quantity yet. */
+  quantity: number | null;
   daysOverride: number[] | null;
   dayPrices: DayPrice[];
   sortPrice: number;

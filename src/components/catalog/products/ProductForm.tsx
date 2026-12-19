@@ -10,6 +10,8 @@ import {
   keptAssetDrafts,
   newCatalogId,
   prepareProductMedia,
+  sharePhotoFromBlob,
+  SHARE_PHOTO_MAX_BYTES,
   slugifyPageSlug,
   storefrontProductUrl,
   validateProductPageSlug,
@@ -45,9 +47,31 @@ type AssetDraft = {
   shareUrl: string;
   photoFile: File | null;
   listingBlob: Blob | null;
+  shareBlob: Blob | null;
   listingPreview: string;
   pdpPreview: string;
+  sharePreview: string;
+  shareBytes: number | null;
 };
+
+function shareSizeLabel(bytes: number | null): string {
+  if (bytes == null) return "";
+  const kb = bytes / 1024;
+  const shown = kb >= 10 ? String(Math.round(kb)) : kb.toFixed(1);
+  return `${shown} KB`;
+}
+
+function parseOfferedDays(value: string): number[] | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const days: number[] = [];
+  for (const part of trimmed.split(/[,\s]+/).filter(Boolean)) {
+    const next = Number(part);
+    if (!Number.isInteger(next) || next <= 0) return [];
+    days.push(next);
+  }
+  return days;
+}
 
 function emptyAsset(type: AssetType = "photo"): AssetDraft {
   return {
@@ -58,13 +82,22 @@ function emptyAsset(type: AssetType = "photo"): AssetDraft {
     shareUrl: "",
     photoFile: null,
     listingBlob: null,
+    shareBlob: null,
     listingPreview: "",
     pdpPreview: "",
+    sharePreview: "",
+    shareBytes: null,
   };
 }
 
 function revokePreview(url: string) {
   if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+}
+
+function revokeAssetPreviews(asset: AssetDraft) {
+  revokePreview(asset.listingPreview);
+  revokePreview(asset.pdpPreview);
+  revokePreview(asset.sharePreview);
 }
 
 function assetFromStored(asset: ProductDoc["assets"][number]): AssetDraft {
@@ -75,6 +108,7 @@ function assetFromStored(asset: ProductDoc["assets"][number]): AssetDraft {
     shareUrl: asset.shareUrl ?? "",
     listingPreview: asset.listingUrl ?? "",
     pdpPreview: asset.url,
+    sharePreview: asset.shareUrl ?? "",
   };
 }
 
@@ -103,6 +137,8 @@ export function ProductForm({
   const [buy, setBuy] = useState(initial?.buy ?? false);
   const [rent, setRent] = useState(initial?.rent ?? true);
   const [brand, setBrand] = useState(initial?.brand ?? "");
+  const [quantity, setQuantity] = useState(initial?.quantity != null ? String(initial.quantity) : "");
+  const [offeredDays, setOfferedDays] = useState(initial?.daysOverride?.join(", ") ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
   const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
@@ -131,11 +167,76 @@ export function ProductForm({
   useEffect(() => {
     return () => {
       for (const asset of assetsRef.current) {
-        revokePreview(asset.listingPreview);
-        revokePreview(asset.pdpPreview);
+        revokeAssetPreviews(asset);
       }
     };
   }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function prepareStoredShares() {
+      const rows = assetsRef.current;
+      for (let index = 0; index < rows.length; index += 1) {
+        const row = rows[index];
+        if (!row || row.type !== "photo" || row.shareBlob || row.photoFile || !isHttpsUrl(row.url)) continue;
+        try {
+          const response = await fetch(row.url);
+          if (!response.ok) continue;
+          const shareBlob = await sharePhotoFromBlob(await response.blob());
+          if (cancelled) return;
+          const sharePreview = URL.createObjectURL(shareBlob);
+          setAssets((current) => {
+            const next = [...current];
+            const currentRow = next[index];
+            if (!currentRow || currentRow.key !== row.key || currentRow.shareBlob || currentRow.photoFile) {
+              URL.revokeObjectURL(sharePreview);
+              return current;
+            }
+            if (currentRow.sharePreview.startsWith("blob:")) revokePreview(currentRow.sharePreview);
+            next[index] = { ...currentRow, shareBlob, sharePreview, shareBytes: shareBlob.size };
+            return next;
+          });
+        } catch {
+          // Save still generates the share copy if this preview cannot be prepared.
+        }
+      }
+    }
+    void prepareStoredShares();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function updateSharePreview() {
+    setError("");
+    const selected = assets.find((asset) => asset.key === shareKey);
+    const target = selected?.type === "photo" ? selected : assets.find((asset) => asset.type === "photo" && (asset.photoFile || isHttpsUrl(asset.url)));
+    if (!target) {
+      setError("Add a photo, then update the share preview.");
+      return;
+    }
+    try {
+      let source: Blob;
+      if (target.photoFile) source = target.photoFile;
+      else {
+        const response = await fetch(target.url);
+        if (!response.ok) throw new Error("Could not read the product photo.");
+        source = await response.blob();
+      }
+      const shareBlob = await sharePhotoFromBlob(source);
+      const sharePreview = URL.createObjectURL(shareBlob);
+      setAssets((current) =>
+        current.map((asset) => {
+          if (asset.key !== target.key) return asset;
+          if (asset.sharePreview.startsWith("blob:")) revokePreview(asset.sharePreview);
+          return { ...asset, shareBlob, sharePreview, shareBytes: shareBlob.size, shareUrl: "" };
+        }),
+      );
+      setShareKey(target.key);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not update the share preview.");
+    }
+  }
 
   function onNameChange(value: string) {
     setName(value);
@@ -156,15 +257,27 @@ export function ProductForm({
     setError("");
     try {
       const listingBlob = await listingPhotoFromFile(file);
+      const shareBlob = await sharePhotoFromBlob(file);
       const listingPreview = URL.createObjectURL(listingBlob);
       const pdpPreview = URL.createObjectURL(file);
+      const sharePreview = URL.createObjectURL(shareBlob);
       setAssets((current) => {
         const next = [...current];
         const row = next[index];
         if (!row) return current;
-        revokePreview(row.listingPreview);
-        revokePreview(row.pdpPreview);
-        next[index] = { ...row, type: "photo", photoFile: file, listingBlob, listingPreview, pdpPreview, shareUrl: "" };
+        revokeAssetPreviews(row);
+        next[index] = {
+          ...row,
+          type: "photo",
+          photoFile: file,
+          listingBlob,
+          shareBlob,
+          listingPreview,
+          pdpPreview,
+          sharePreview,
+          shareBytes: shareBlob.size,
+          shareUrl: "",
+        };
         return next;
       });
     } catch (caught) {
@@ -213,6 +326,28 @@ export function ProductForm({
     }
     if (dayPrices.length === 0) {
       setError("Add at least one day-to-price row.");
+      return;
+    }
+    const quantityValue = quantity.trim() ? Number(quantity) : null;
+    if (quantity.trim() && (!Number.isInteger(quantityValue) || (quantityValue ?? 0) < 1)) {
+      setError("Quantity must be a whole number of at least 1.");
+      return;
+    }
+    const daysOverride = parseOfferedDays(offeredDays);
+    if (daysOverride && daysOverride.length === 0) {
+      setError("Days must be positive whole numbers.");
+      return;
+    }
+    if (daysOverride) {
+      const priced = new Set(dayPrices.map((row) => row.days));
+      if (daysOverride.some((day) => !priced.has(day))) {
+        setError("Each offered day needs a matching day-to-price row.");
+        return;
+      }
+    }
+    const oversized = assets.find((asset) => asset.type === "photo" && asset.shareBytes != null && asset.shareBytes > SHARE_PHOTO_MAX_BYTES);
+    if (oversized) {
+      setError("The share JPEG must stay at most 500 KB.");
       return;
     }
     const id = productId;
@@ -268,7 +403,8 @@ export function ProductForm({
       attributes: initial?.attributes ?? [],
       assets: cleanedAssets,
       ogImageUrl: nextOgImageUrl,
-      daysOverride: null,
+      quantity: quantityValue,
+      daysOverride,
       dayPrices,
       sortPrice: computeSortPrice(dayPrices),
       seo: {
@@ -417,8 +553,7 @@ export function ProductForm({
                       const nextType = event.target.value as AssetType;
                       const next = [...assets];
                       const row = next[index];
-                      revokePreview(row.listingPreview);
-                      revokePreview(row.pdpPreview);
+                      revokeAssetPreviews(row);
                       next[index] = {
                         ...emptyAsset(nextType),
                         key: row.key,
@@ -469,8 +604,7 @@ export function ProductForm({
                   aria-label="Remove asset"
                   onClick={() => {
                     const row = assets[index];
-                    revokePreview(row.listingPreview);
-                    revokePreview(row.pdpPreview);
+                    revokeAssetPreviews(row);
                     setAssets(assets.filter((_, i) => i !== index));
                   }}
                   disabled={assets.length <= 1}
@@ -488,8 +622,7 @@ export function ProductForm({
                       onChange={(event) => {
                         const next = [...assets];
                         const value = event.target.value;
-                        if (asset.listingBlob) revokePreview(asset.listingPreview);
-                        if (asset.photoFile) revokePreview(asset.pdpPreview);
+                        revokeAssetPreviews(asset);
                         next[index] = {
                           ...asset,
                           listingUrl: value,
@@ -497,6 +630,9 @@ export function ProductForm({
                           pdpPreview: asset.url,
                           photoFile: null,
                           listingBlob: null,
+                          shareBlob: null,
+                          sharePreview: "",
+                          shareBytes: null,
                           shareUrl: "",
                         };
                         setAssets(next);
@@ -512,8 +648,7 @@ export function ProductForm({
                       onChange={(event) => {
                         const next = [...assets];
                         const value = event.target.value;
-                        if (asset.listingBlob) revokePreview(asset.listingPreview);
-                        if (asset.photoFile) revokePreview(asset.pdpPreview);
+                        revokeAssetPreviews(asset);
                         next[index] = {
                           ...asset,
                           url: value,
@@ -521,6 +656,9 @@ export function ProductForm({
                           pdpPreview: value,
                           photoFile: null,
                           listingBlob: null,
+                          shareBlob: null,
+                          sharePreview: "",
+                          shareBytes: null,
                           shareUrl: "",
                         };
                         setAssets(next);
@@ -541,6 +679,12 @@ export function ProductForm({
                         <figcaption>PDP</figcaption>
                       </figure>
                     ) : null}
+                    {asset.sharePreview && (asset.shareBlob || isHttpsUrl(asset.sharePreview)) ? (
+                      <figure className={styles.assetPreview}>
+                        <img src={asset.sharePreview} alt="" />
+                        <figcaption>{asset.shareBytes != null ? `Share ${shareSizeLabel(asset.shareBytes)}` : "Share"}</figcaption>
+                      </figure>
+                    ) : null}
                   </div>
                 </div>
               ) : null}
@@ -559,15 +703,49 @@ export function ProductForm({
             : []),
           ...assets.flatMap((asset, index) => {
             if (asset.type !== "photo") return [];
-            const preview = asset.listingPreview || asset.pdpPreview;
-            if (!preview || !(asset.photoFile || isHttpsUrl(preview))) return [];
-            return [{ key: asset.key, preview, label: `Photo ${index + 1}` }];
+            const preview = asset.sharePreview || asset.listingPreview || asset.pdpPreview;
+            if (!preview || !(asset.shareBlob || asset.photoFile || isHttpsUrl(preview))) return [];
+            return [{
+              key: asset.key,
+              preview,
+              label: `Photo ${index + 1}`,
+              sizeLabel: shareSizeLabel(asset.shareBytes) || undefined,
+            }];
           }),
         ]}
         value={shareKey}
         onChange={setShareKey}
         emptyHint="Add a photo, then choose it as the share preview."
+        sizeLabel={(() => {
+          const chosen = assets.find((asset) => asset.key === shareKey);
+          const size = shareSizeLabel(chosen?.shareBytes ?? null);
+          return size ? `Share JPEG ${size}. The limit is 500 KB.` : "";
+        })()}
+        onUpdate={() => void updateSharePreview()}
+        updateDisabled={formBusy}
       />
+
+      <div className={styles.fields}>
+        <label className={styles.label}>
+          Quantity
+          <input
+            className={styles.input}
+            inputMode="numeric"
+            value={quantity}
+            onChange={(event) => setQuantity(event.target.value)}
+          />
+        </label>
+        <label className={styles.label}>
+          Days
+          <input
+            className={styles.input}
+            value={offeredDays}
+            onChange={(event) => setOfferedDays(event.target.value)}
+            placeholder="2, 3, 4, 10"
+          />
+          <span className={styles.hint}>Leave blank to use the default rental days.</span>
+        </label>
+      </div>
 
       <MembershipChecks
         title="Categories"

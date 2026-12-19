@@ -8,6 +8,7 @@ export type ShareImageOption = {
   key: string;
   preview: string;
   label: string;
+  sizeLabel?: string;
 };
 
 /** Staff pick which existing image is the share preview. The stored value stays ogImageUrl. */
@@ -16,17 +17,23 @@ export function ShareImageChoice({
   value,
   onChange,
   emptyHint,
+  sizeLabel,
+  onUpdate,
+  updateDisabled = false,
 }: {
   options: ShareImageOption[];
   value: string;
   onChange: (key: string) => void;
   emptyHint: string;
+  sizeLabel?: string;
+  onUpdate?: () => void;
+  updateDisabled?: boolean;
 }) {
   const labelId = useId();
   return (
     <div className={styles.label}>
       <span id={labelId}>Share preview</span>
-      <span className={styles.hint}>Choose the image used when this page is shared.</span>
+      <span className={styles.hint}>Choose the image used when this page is shared. The share JPEG stays at most 500 KB.</span>
       {options.length === 0 ? <span className={styles.hint}>{emptyHint}</span> : null}
       <div className={styles.shareChoices} role="radiogroup" aria-labelledby={labelId}>
         {options.map((option) => {
@@ -42,10 +49,17 @@ export function ShareImageChoice({
             >
               <img src={option.preview} alt="" />
               <span>{option.label}</span>
+              {option.sizeLabel ? <span className={styles.hint}>{option.sizeLabel}</span> : null}
             </button>
           );
         })}
       </div>
+      {sizeLabel ? <span className={styles.hint}>{sizeLabel}</span> : null}
+      {onUpdate ? (
+        <button type="button" className={styles.ghost} onClick={onUpdate} disabled={updateDisabled}>
+          Update share preview
+        </button>
+      ) : null}
     </div>
   );
 }

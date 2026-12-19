@@ -131,6 +131,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     attributes: [],
     assets: assetsFrom(data.assets),
     ogImageUrl: text(data.ogImageUrl),
+    quantity: typeof data.quantity === "number" && Number.isFinite(data.quantity) ? data.quantity : null,
     daysOverride: Array.isArray(data.daysOverride) ? data.daysOverride.filter((d): d is number => typeof d === "number") : null,
     dayPrices: dayPricesFrom(data.dayPrices),
     sortPrice: numberOr(data.sortPrice, 0),
