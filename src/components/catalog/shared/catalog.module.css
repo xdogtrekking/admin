@@ -414,9 +414,13 @@
 
 .assetRow {
   display: grid;
-  grid-template-columns: 7.5rem 1fr auto;
+  grid-template-columns: 1fr;
   gap: var(--space-8);
   align-items: end;
+}
+
+.assetRow > .ghost {
+  justify-self: start;
 }
 
 .assetPhotoFields {
@@ -426,6 +430,10 @@
 }
 
 @media (min-width: 744px) {
+  .assetRow {
+    grid-template-columns: 7.5rem 1fr auto;
+  }
+
   .assetPhotoFields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
