@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import {
   DEFAULT_CATEGORY_ICON,
+  cascadeRemoveMembership,
   categoryFromData,
   categoryIcon,
   isCategoryIconId,
@@ -98,7 +99,20 @@ export function CategoriesPanel() {
         body.sortOrder = deleteField();
         body.searchExportPath = deleteField();
       }
-      await setDoc(doc(getFirebaseFirestore(), "categories", id), body, { merge: Boolean(draft.id) });
+      const db = getFirebaseFirestore();
+      if (draft.status === "deleted") {
+        try {
+          await cascadeRemoveMembership(db, "categoryIds", id);
+        } catch (error) {
+          setMessage(
+            readError(error) === "denied"
+              ? "Staff write to categories is denied by Firestore rules."
+              : "Could not unlink products. The category was not deleted. Try again.",
+          );
+          return;
+        }
+      }
+      await setDoc(doc(db, "categories", id), body, { merge: Boolean(draft.id) });
       setCreating(false);
       setEditing(null);
       await reload();
@@ -116,7 +130,20 @@ export function CategoriesPanel() {
   async function setCategoryStatus(category: CategoryDoc, next: ProductStatus) {
     setBusy(true);
     try {
-      await updateDoc(doc(getFirebaseFirestore(), "categories", category.id), { status: next, updatedAt: nowIso() });
+      const db = getFirebaseFirestore();
+      if (next === "deleted") {
+        try {
+          await cascadeRemoveMembership(db, "categoryIds", category.id);
+        } catch (error) {
+          setMessage(
+            readError(error) === "denied"
+              ? "Staff cannot update category status yet."
+              : "Could not unlink products. The category was not deleted. Try again.",
+          );
+          return;
+        }
+      }
+      await updateDoc(doc(db, "categories", category.id), { status: next, updatedAt: nowIso() });
       await reload();
     } catch (error) {
       setMessage(readError(error) === "denied" ? "Staff cannot update category status yet." : "Could not update status.");
@@ -284,7 +311,7 @@ export function CategoriesPanel() {
       {confirmDelete ? (
         <ConfirmDialog
           title={`Mark ${confirmDelete.name} deleted?`}
-          body="This keeps the category and sets status to deleted. Products stay linked. Staff can convert it to draft or publish it."
+          body="This keeps the category and sets status to deleted. Products will be unlinked. Staff can convert it to draft or publish it."
           confirmLabel="Mark deleted"
           onCancel={() => setConfirmDelete(null)}
           onConfirm={() => void confirmRemove()}

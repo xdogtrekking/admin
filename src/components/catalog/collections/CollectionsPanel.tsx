@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { collection, deleteField, doc, getDocs, orderBy, query, setDoc, updateDoc } from "firebase/firestore";
 import {
+  cascadeRemoveMembership,
   collectionFromData,
   newCatalogId,
   productFromData,
@@ -76,7 +77,20 @@ export function CollectionsPanel() {
         updatedAt: nowIso(),
       };
       if (draft.id) body.description = deleteField();
-      await setDoc(doc(getFirebaseFirestore(), "collections", id), body, { merge: Boolean(draft.id) });
+      const db = getFirebaseFirestore();
+      if (draft.status === "deleted") {
+        try {
+          await cascadeRemoveMembership(db, "collectionIds", id);
+        } catch (error) {
+          setMessage(
+            readError(error) === "denied"
+              ? "Staff write to Collections is denied by Firestore rules."
+              : "Could not unlink products. The collection was not deleted. Try again.",
+          );
+          return;
+        }
+      }
+      await setDoc(doc(db, "collections", id), body, { merge: Boolean(draft.id) });
       setCreating(false);
       setEditing(null);
       await reload();
@@ -90,7 +104,20 @@ export function CollectionsPanel() {
   async function setCollectionStatus(row: CollectionDoc, next: ProductStatus) {
     setBusy(true);
     try {
-      await updateDoc(doc(getFirebaseFirestore(), "collections", row.id), { status: next, updatedAt: nowIso() });
+      const db = getFirebaseFirestore();
+      if (next === "deleted") {
+        try {
+          await cascadeRemoveMembership(db, "collectionIds", row.id);
+        } catch (error) {
+          setMessage(
+            readError(error) === "denied"
+              ? "Staff cannot update collection status yet."
+              : "Could not unlink products. The collection was not deleted. Try again.",
+          );
+          return;
+        }
+      }
+      await updateDoc(doc(db, "collections", row.id), { status: next, updatedAt: nowIso() });
       await reload();
     } catch (error) {
       setMessage(readError(error) === "denied" ? "Staff cannot update collection status yet." : "Could not update status.");
@@ -198,7 +225,7 @@ export function CollectionsPanel() {
       {confirmDelete ? (
         <ConfirmDialog
           title={`Mark ${confirmDelete.name} deleted?`}
-          body="This keeps the collection and sets status to deleted. Products stay linked. Staff can convert it to draft or publish it."
+          body="This keeps the collection and sets status to deleted. Products will be unlinked. Staff can convert it to draft or publish it."
           confirmLabel="Mark deleted"
           onCancel={() => setConfirmDelete(null)}
           onConfirm={() => void removeCollection()}

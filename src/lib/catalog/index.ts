@@ -9,6 +9,7 @@ export {
   tagTextColor,
   type CategoryIconId,
 } from "./defaults";
+export { cascadeRemoveMembership } from "./cascade";
 export { normalizeCategoryIcon, normalizeHexColor } from "./hex";
 export { isCatalogId, newCatalogId } from "./ids";
 export {
