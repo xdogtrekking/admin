@@ -122,8 +122,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: flex-start;
   min-height: 36px; /* Admin density (docs DESIGN.md) */
-  margin: 0 var(--space-12) var(--space-12);
+  margin: 0;
   padding: 0 var(--space-12);
   border: 1px solid var(--text-dark);
   border-radius: var(--radius-pill);
