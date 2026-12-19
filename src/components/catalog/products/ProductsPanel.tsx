@@ -17,6 +17,7 @@ import {
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { CatalogIntro } from "../shared/CatalogIntro";
 import { CatalogListHold } from "../shared/CatalogListHold";
+import { ProductThumb } from "../shared/ProductThumb";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
@@ -161,8 +162,9 @@ export function ProductsPanel() {
         <p className={styles.note}>No current products. Turn on Show deleted to see deleted records.</p>
       ) : null}
       {status === "ready" && visible.length > 0 ? (
-        <div className={`${styles.table} ${styles.compactTable}`}>
+        <div className={`${styles.table} ${styles.compactTable} ${styles.productTable}`}>
           <div className={styles.head}>
+            <span>Image</span>
             <span>Name</span>
             <span>Page slug</span>
             <span>Status</span>
@@ -172,6 +174,7 @@ export function ProductsPanel() {
             {visible.map((product) => (
               <li key={product.id}>
                 <div className={product.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
+                  <ProductThumb product={product} />
                   <span className={styles.rowName}>{product.name || "Untitled"}</span>
                   <span className={styles.meta}>{storefrontProductUrl(product.pageSlug)}</span>
                   <span className={styles.meta}>{product.status}</span>

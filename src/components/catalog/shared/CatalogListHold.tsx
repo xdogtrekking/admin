@@ -7,7 +7,7 @@ const shimmerRows = 6;
 export type CatalogListKind = "products" | "categories" | "tags" | "combos" | "collections";
 
 const heads: Record<CatalogListKind, readonly string[]> = {
-  products: ["Name", "Page slug", "Status", "Actions"],
+  products: ["Image", "Name", "Page slug", "Status", "Actions"],
   categories: ["Icon", "Name", "Path", "Status", "Actions"],
   tags: ["Name", "Path", "Colours", "Status", "Actions"],
   combos: ["Name", "Path", "Status", "Actions"],
@@ -16,6 +16,7 @@ const heads: Record<CatalogListKind, readonly string[]> = {
 
 function tableClass(kind: CatalogListKind): string {
   if (kind === "categories") return `${styles.table} ${styles.compactTable} ${styles.categoryTable}`;
+  if (kind === "products") return `${styles.table} ${styles.compactTable} ${styles.productTable}`;
   if (kind === "tags" || kind === "collections") return `${styles.table} ${styles.compactTable} ${styles.taxonomyTable}`;
   return `${styles.table} ${styles.compactTable}`;
 }
@@ -24,6 +25,7 @@ function HoldCells({ kind }: { kind: CatalogListKind }) {
   return (
     <>
       {kind === "categories" ? <Shimmer className={shimmerClass.photo} /> : null}
+      {kind === "products" ? <Shimmer className={styles.productThumbHold} /> : null}
       <Shimmer width="72%" />
       <Shimmer width="64%" />
       {kind === "tags" ? <Shimmer className={styles.holdChip} /> : null}

@@ -1,5 +1,5 @@
 import { doc, getDoc } from "firebase/firestore";
-import { comboFromData, productFromData, storefrontComboUrl, storefrontProductUrl, type CatalogAsset } from "@/lib/catalog";
+import { catalogPhotoUrl, comboFromData, productFromData, storefrontComboUrl, storefrontProductUrl } from "@/lib/catalog";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 
 /** Live storefront. Custom domain still serves the previous site, so product pages are on Pages. */
@@ -27,12 +27,6 @@ function text(value: unknown): string {
 
 function uniqueIds(values: string[]): string[] {
   return [...new Set(values.filter(Boolean))];
-}
-
-/** Listing photo first, then the PDP photo, then the stored share image. */
-export function catalogPhotoUrl(assets: CatalogAsset[], ogImageUrl: string): string {
-  const photo = assets.find((asset) => asset.type === "photo");
-  return photo?.listingUrl || photo?.url || ogImageUrl || "";
 }
 
 async function readRecord(collectionName: string, id: string): Promise<Record<string, unknown> | null> {

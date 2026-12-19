@@ -43,6 +43,7 @@ export {
   type ReservedProductPageSlug,
 } from "./pageSlug";
 export { comboFromData, categoryFromData, collectionFromData, productFromData, tagFromData } from "./parse";
+export { catalogPhotoUrl } from "./photo";
 export { prepareComboMedia } from "./prepareComboMedia";
 export { keptAssetDrafts, prepareProductMedia, type ProductAssetDraft } from "./prepareProductMedia";
 export { computeSortPrice, payableForDay, type DayPriceInput } from "./pricing";

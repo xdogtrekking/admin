@@ -252,6 +252,34 @@
   flex: 0 0 auto;
 }
 
+.productThumb,
+.productThumbHold {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--space-48);
+  height: var(--space-48);
+  aspect-ratio: 1 / 1; /* Product thumbnail — docs DESIGN.md Admin density */
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-card); /* Product thumbnail — docs DESIGN.md */
+  background: var(--bg-main);
+}
+
+.productThumbImg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.productThumb .productThumbShimmer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-card);
+}
+
 /* Loading holds match the loaded chip and the 36px row buttons. */
 .holdChip {
   width: 3.5rem;
@@ -329,6 +357,12 @@
     grid-template-columns: 5.5rem minmax(0, 1.2fr) minmax(0, 1.1fr) 5.5rem minmax(0, 1fr);
   }
 
+  /* Products: thumbnail first. Name, Page slug, Status, and Actions keep their existing tracks. */
+  .productTable .head,
+  .productTable .row {
+    grid-template-columns: var(--space-48) minmax(0, 1.4fr) minmax(0, 1.2fr) 5.5rem minmax(0, 1fr);
+  }
+
   .head {
     padding: var(--space-8) var(--space-12);
     border-bottom: 1px solid var(--border-color);
@@ -365,6 +399,11 @@
   .categoryTable .head,
   .categoryTable .row {
     grid-template-columns: 5.5rem minmax(0, 0.8fr) minmax(0, 1fr) 5.5rem max-content;
+  }
+
+  .productTable .head,
+  .productTable .row {
+    grid-template-columns: var(--space-48) minmax(0, 0.9fr) minmax(0, 1.2fr) 5.5rem max-content;
   }
 
   .compactTable .rowName,
