@@ -1,4 +1,4 @@
-import { DEFAULT_CATEGORY_ICON, isCategoryIconId } from "./defaults";
+import { isCategoryIconId } from "./defaults";
 
 const hexPattern = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/;
 
@@ -18,10 +18,9 @@ export function normalizeHexColor(raw: string): { ok: true; value: string | null
   return { ok: true, value: trimmed.toLowerCase() };
 }
 
-/** Category icon identifier from the picker. Empty or the code default is omitted in Firestore. */
-export function normalizeCategoryIcon(raw: string): { ok: true; value: string | null } | { ok: false; error: string } {
+/** Category icon identifier from the picker. The selected docs icon id is saved, including the default. */
+export function normalizeCategoryIcon(raw: string): { ok: true; value: string } | { ok: false; error: string } {
   const trimmed = raw.trim();
-  if (!trimmed || trimmed === DEFAULT_CATEGORY_ICON) return { ok: true, value: null };
   if (isCategoryIconId(trimmed)) return { ok: true, value: trimmed };
-  return { ok: false, error: "Choose package, shop, truck, or calendar." };
+  return { ok: false, error: "Choose an icon from the set." };
 }

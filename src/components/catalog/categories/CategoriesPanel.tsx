@@ -25,13 +25,13 @@ import {
 } from "@/lib/catalog";
 import { openCatalogCreate, openCatalogEdit } from "@/lib/catalog/routes";
 import { getFirebaseFirestore } from "@/lib/firebase";
-import { Icon } from "@/components/Icon";
 import { CatalogIntro } from "../shared/CatalogIntro";
 import { CatalogListHold } from "../shared/CatalogListHold";
 import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
+import { CategoryIcon } from "./CategoryIcon";
 import styles from "../shared/catalog.module.css";
 
 export function CategoriesPanel() {
@@ -190,7 +190,7 @@ export function CategoriesPanel() {
                       className={styles.iconSwatch}
                       title={row.icon && isCategoryIconId(row.icon) ? `Icon: ${row.icon}` : `Default: ${DEFAULT_CATEGORY_ICON}`}
                     >
-                      <Icon name={iconValue} size={16} />
+                      <CategoryIcon name={iconValue} size={16} />
                     </span>
                     <span className={styles.rowName}>{row.name}</span>
                     <span className={styles.meta}>{storefrontCategoryUrl(row.pageSlug)}</span>

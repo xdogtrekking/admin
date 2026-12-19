@@ -197,7 +197,6 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
         updatedAt: nowIso(),
       };
       if (draft.icon) body.icon = draft.icon;
-      else if (draft.id) body.icon = deleteField();
       if (draft.id) {
         body.path = deleteField();
         body.parentId = deleteField();

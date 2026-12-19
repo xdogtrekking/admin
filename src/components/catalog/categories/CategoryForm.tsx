@@ -13,13 +13,16 @@ import {
   type CategoryIconId,
   type ProductStatus,
 } from "@/lib/catalog";
-import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import { statusOptions } from "../shared/status";
+import { CategoryIcon } from "./CategoryIcon";
 import styles from "../shared/catalog.module.css";
 
 function categoryIconLabel(id: CategoryIconId): string {
-  return id.charAt(0).toUpperCase() + id.slice(1);
+  return id
+    .split("-")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
 }
 
 export function CategoryForm({
@@ -44,8 +47,12 @@ export function CategoryForm({
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "published");
   const [icon, setIcon] = useState<CategoryIconId>(categoryIcon(initial?.icon));
+  const [iconQuery, setIconQuery] = useState("");
   const [error, setError] = useState("");
   const statusLabelId = useId();
+  const iconSearchId = useId();
+  const iconNeedle = iconQuery.trim().toLowerCase();
+  const visibleIcons = CATEGORY_ICON_IDS.filter((id) => `${id}.svg`.includes(iconNeedle));
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -103,8 +110,22 @@ export function CategoryForm({
         </label>
         <div className={styles.label}>
           Icon
+          <label className={styles.label} htmlFor={iconSearchId}>
+            Search icons
+            <input
+              id={iconSearchId}
+              className={styles.input}
+              type="search"
+              value={iconQuery}
+              onChange={(event) => setIconQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.preventDefault();
+              }}
+              autoComplete="off"
+            />
+          </label>
           <div className={styles.iconPicker} role="radiogroup" aria-label="Category icon">
-            {CATEGORY_ICON_IDS.map((id) => (
+            {visibleIcons.map((id) => (
               <button
                 key={id}
                 type="button"
@@ -114,7 +135,7 @@ export function CategoryForm({
                 aria-label={categoryIconLabel(id)}
                 onClick={() => setIcon(id)}
               >
-                <Icon name={id} size={16} />
+                <CategoryIcon name={id} size={16} />
               </button>
             ))}
           </div>
