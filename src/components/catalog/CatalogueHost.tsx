@@ -10,7 +10,7 @@ import { CollectionsPanel } from "./collections/CollectionsPanel";
 import { CombosPanel } from "./combos/CombosPanel";
 import { ProductsPanel } from "./products/ProductsPanel";
 import { CatalogFormHold } from "./shared/CatalogFormHold";
-import { CatalogListHold } from "./shared/CatalogListHold";
+import { CatalogListPending } from "./shared/CatalogListPending";
 import { TagsPanel } from "./tags/TagsPanel";
 
 /** One catalogue surface. The URL chooses the list or the create/edit form. */
@@ -21,7 +21,7 @@ export function CatalogueHost() {
 
   if (!route) return null;
   if (gate !== "ready") {
-    return route.mode === "list" ? <CatalogListHold kind={route.kind} /> : <CatalogFormHold title={catalogFormTitle(route)} />;
+    return route.mode === "list" ? <CatalogListPending kind={route.kind} /> : <CatalogFormHold title={catalogFormTitle(route)} />;
   }
   if (route.mode !== "list") return <CatalogFormDesk route={route} />;
   if (route.kind === "products") return <ProductsPanel />;

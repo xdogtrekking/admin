@@ -25,11 +25,10 @@ import {
 } from "@/lib/catalog";
 import { openCatalogCreate, openCatalogEdit } from "@/lib/catalog/routes";
 import { getFirebaseFirestore } from "@/lib/firebase";
-import { CatalogIntro } from "../shared/CatalogIntro";
+import { CatalogListFrame } from "../shared/CatalogListFrame";
 import { CatalogListHold } from "../shared/CatalogListHold";
 import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
 import { CategoryIcon } from "./CategoryIcon";
 import styles from "../shared/catalog.module.css";
@@ -149,23 +148,13 @@ export function CategoriesPanel() {
   }
 
   return (
-    <div className={styles.desk}>
-      <CatalogIntro
-        lines={[
-          "Categories group gear on the shop, like Camping.",
-          "Add a category, then use Link products to put gear in it.",
-          "For example, camping gear.",
-        ]}
-      />
-      <div className={styles.toolbar}>
-        <p className={styles.note}>
-          Default icon in code: <code>{DEFAULT_CATEGORY_ICON}</code>
-        </p>
-        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
-        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => openCatalogCreate("categories")}>
-          Add category
-        </button>
-      </div>
+    <CatalogListFrame
+      kind="categories"
+      showDeleted={showDeleted}
+      onShowDeleted={setShowDeleted}
+      onAdd={() => openCatalogCreate("categories")}
+      addDisabled={busy || status === "denied"}
+    >
       {status === "loading" ? <CatalogListHold kind="categories" /> : null}
       {status !== "loading" && message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
       {status === "ready" && rows.length > 0 && visible.length === 0 ? (
@@ -243,6 +232,6 @@ export function CategoriesPanel() {
           onConfirm={() => void confirmRemove()}
         />
       ) : null}
-    </div>
+    </CatalogListFrame>
   );
 }

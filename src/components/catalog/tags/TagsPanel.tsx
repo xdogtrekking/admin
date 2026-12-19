@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import { collection, doc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
 import {
-  DEFAULT_TAG_BACKGROUND_COLOR,
-  DEFAULT_TAG_TEXT_COLOR,
   storefrontTagUrl,
   tagBackgroundColor,
   tagFromData,
@@ -14,11 +12,10 @@ import {
 } from "@/lib/catalog";
 import { openCatalogCreate, openCatalogEdit } from "@/lib/catalog/routes";
 import { getFirebaseFirestore } from "@/lib/firebase";
-import { CatalogIntro } from "../shared/CatalogIntro";
+import { CatalogListFrame } from "../shared/CatalogListFrame";
 import { CatalogListHold } from "../shared/CatalogListHold";
 import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
 import styles from "../shared/catalog.module.css";
 
@@ -69,23 +66,13 @@ export function TagsPanel() {
   const visible = rows.filter((row) => visibleInList(row.status, showDeleted));
 
   return (
-    <div className={styles.desk}>
-      <CatalogIntro
-        lines={[
-          "Tags are short labels, like New.",
-          "Add a tag here, then tick it on a product.",
-          "For example, New.",
-        ]}
-      />
-      <div className={styles.toolbar}>
-        <p className={styles.note}>
-          Defaults in code: bg {DEFAULT_TAG_BACKGROUND_COLOR}, text {DEFAULT_TAG_TEXT_COLOR}
-        </p>
-        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
-        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => openCatalogCreate("tags")}>
-          Add tag
-        </button>
-      </div>
+    <CatalogListFrame
+      kind="tags"
+      showDeleted={showDeleted}
+      onShowDeleted={setShowDeleted}
+      onAdd={() => openCatalogCreate("tags")}
+      addDisabled={busy || status === "denied"}
+    >
       {status === "loading" ? <CatalogListHold kind="tags" /> : null}
       {status !== "loading" && message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
       {status === "ready" && rows.length > 0 && visible.length === 0 ? (
@@ -158,6 +145,6 @@ export function TagsPanel() {
           onConfirm={() => void removeTag()}
         />
       ) : null}
-    </div>
+    </CatalogListFrame>
   );
 }

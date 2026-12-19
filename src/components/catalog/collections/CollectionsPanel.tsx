@@ -11,11 +11,10 @@ import {
 } from "@/lib/catalog";
 import { openCatalogCreate, openCatalogEdit } from "@/lib/catalog/routes";
 import { getFirebaseFirestore } from "@/lib/firebase";
-import { CatalogIntro } from "../shared/CatalogIntro";
+import { CatalogListFrame } from "../shared/CatalogListFrame";
 import { CatalogListHold } from "../shared/CatalogListHold";
 import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
 import styles from "../shared/catalog.module.css";
 
@@ -79,21 +78,13 @@ export function CollectionsPanel() {
   const visible = rows.filter((row) => visibleInList(row.status, showDeleted));
 
   return (
-    <div className={styles.desk}>
-      <CatalogIntro
-        lines={[
-          "A collection is a shop page for a theme or sale.",
-          "Add a collection and set the discount.",
-          "Tick that collection on each product that belongs on the page.",
-        ]}
-      />
-      <div className={styles.toolbar}>
-        <p className={styles.note}>Theme and sale pages.</p>
-        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
-        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => openCatalogCreate("collections")}>
-          Add Collections
-        </button>
-      </div>
+    <CatalogListFrame
+      kind="collections"
+      showDeleted={showDeleted}
+      onShowDeleted={setShowDeleted}
+      onAdd={() => openCatalogCreate("collections")}
+      addDisabled={busy || status === "denied"}
+    >
       {status === "loading" ? <CatalogListHold kind="collections" /> : null}
       {status !== "loading" && message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
       {status === "ready" && rows.length > 0 && visible.length === 0 ? (
@@ -160,6 +151,6 @@ export function CollectionsPanel() {
           onConfirm={() => void removeCollection()}
         />
       ) : null}
-    </div>
+    </CatalogListFrame>
   );
 }

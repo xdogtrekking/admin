@@ -5,11 +5,10 @@ import { collection, doc, getDocs, orderBy, query, updateDoc } from "firebase/fi
 import { comboFromData, storefrontComboUrl, type ComboDoc, type ProductStatus } from "@/lib/catalog";
 import { openCatalogCreate, openCatalogEdit } from "@/lib/catalog/routes";
 import { getFirebaseFirestore } from "@/lib/firebase";
-import { CatalogIntro } from "../shared/CatalogIntro";
+import { CatalogListFrame } from "../shared/CatalogListFrame";
 import { CatalogListHold } from "../shared/CatalogListHold";
 import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
 import styles from "../shared/catalog.module.css";
 
@@ -63,21 +62,13 @@ export function CombosPanel() {
   const visible = rows.filter((row) => visibleInList(row.status, showDeleted));
 
   return (
-    <div className={styles.desk}>
-      <CatalogIntro
-        lines={[
-          "A combo is a pack of 2 or 3 products with one pack price.",
-          "Add a combo, pick the products, and set the day prices.",
-          "Checkout charges the pack price, not the sum of the items.",
-        ]}
-      />
-      <div className={styles.toolbar}>
-        <p className={styles.note}>Packs of 2 or 3 products. Show deleted is off until you turn it on.</p>
-        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
-        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => openCatalogCreate("combos")}>
-          Add combo
-        </button>
-      </div>
+    <CatalogListFrame
+      kind="combos"
+      showDeleted={showDeleted}
+      onShowDeleted={setShowDeleted}
+      onAdd={() => openCatalogCreate("combos")}
+      addDisabled={busy || status === "denied"}
+    >
       {status === "loading" ? <CatalogListHold kind="combos" /> : null}
       {status !== "loading" && message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
       {status === "ready" && rows.length > 0 && visible.length === 0 ? (
@@ -140,6 +131,6 @@ export function CombosPanel() {
           onConfirm={() => void confirmRemove()}
         />
       ) : null}
-    </div>
+    </CatalogListFrame>
   );
 }

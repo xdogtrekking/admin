@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { CatalogNav, CatalogNavMain, CatalogNavShell } from "@/components/catalog/CatalogNav";
 import { CatalogFormHold } from "@/components/catalog/shared/CatalogFormHold";
-import { CatalogListHold } from "@/components/catalog/shared/CatalogListHold";
+import { CatalogListPending } from "@/components/catalog/shared/CatalogListPending";
 import { StaffShell, useStaffGate } from "@/components/StaffShell";
 import { ShimmerBlock } from "@/components/Shimmer";
 import { useAppPath } from "@/lib/appPath";
@@ -33,7 +33,7 @@ function ChromeBody({ path, children }: { path: string; children: ReactNode }) {
       <CatalogNavMain>
         {pending ? (
           catalog.mode === "list" ? (
-            <CatalogListHold kind={catalog.kind} />
+            <CatalogListPending kind={catalog.kind} />
           ) : (
             <CatalogFormHold title={catalogFormTitle(catalog)} />
           )

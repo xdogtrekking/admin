@@ -5,12 +5,11 @@ import { collection, doc, getDocs, orderBy, query, updateDoc } from "firebase/fi
 import { productFromData, storefrontProductUrl, type ProductDoc, type ProductStatus } from "@/lib/catalog";
 import { openCatalogCreate, openCatalogEdit } from "@/lib/catalog/routes";
 import { getFirebaseFirestore } from "@/lib/firebase";
-import { CatalogIntro } from "../shared/CatalogIntro";
+import { CatalogListFrame } from "../shared/CatalogListFrame";
 import { CatalogListHold } from "../shared/CatalogListHold";
 import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ProductThumb } from "../shared/ProductThumb";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
-import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
 import styles from "../shared/catalog.module.css";
 
@@ -69,21 +68,13 @@ export function ProductsPanel() {
   const visible = products.filter((product) => visibleInList(product.status, showDeleted));
 
   return (
-    <div className={styles.desk}>
-      <CatalogIntro
-        lines={[
-          "This page is the gear list for the shop.",
-          "Add a product, then fill in the name, photos, and day prices.",
-          "For example, a GoPro.",
-        ]}
-      />
-      <div className={styles.toolbar}>
-        <p className={styles.note}>Draft and published products. Show deleted is off until you turn it on.</p>
-        <ShowDeletedToggle value={showDeleted} onChange={setShowDeleted} />
-        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => openCatalogCreate("products")}>
-          Add product
-        </button>
-      </div>
+    <CatalogListFrame
+      kind="products"
+      showDeleted={showDeleted}
+      onShowDeleted={setShowDeleted}
+      onAdd={() => openCatalogCreate("products")}
+      addDisabled={busy || status === "denied"}
+    >
       {status === "loading" ? <CatalogListHold kind="products" /> : null}
       {status !== "loading" && message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
       {status === "ready" && products.length > 0 && visible.length === 0 ? (
@@ -148,6 +139,6 @@ export function ProductsPanel() {
           onConfirm={() => void confirmRemove()}
         />
       ) : null}
-    </div>
+    </CatalogListFrame>
   );
 }
