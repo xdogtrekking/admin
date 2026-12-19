@@ -29,7 +29,9 @@ import {
   type TagDoc,
 } from "@/lib/catalog";
 import { Icon } from "@/components/Icon";
+import { descriptionHtmlFromStored } from "@/lib/catalog/descriptionHtml";
 import { OptionMenu } from "@/components/OptionMenu";
+import { DescriptionEditor } from "./DescriptionEditor";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { MembershipChecks } from "../shared/MembershipChecks";
 import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
@@ -144,6 +146,8 @@ export function ProductForm({
     { kind: "asset"; index: number } | { kind: "share"; key: string } | null
   >(null);
   const statusLabelId = useId();
+  const descriptionLabelId = useId();
+  const descriptionFieldId = useId();
   const formBusy = busy || savingMedia;
   const assetsRef = useRef(assets);
   assetsRef.current = assets;
@@ -448,7 +452,7 @@ export function ProductForm({
       dayPrices,
       sortPrice: computeSortPrice(dayPrices),
       seo: {
-        description: description.trim(),
+        description: descriptionHtmlFromStored(description),
         features: initial?.seo.features ?? [],
         whyRent: initial?.seo.whyRent ?? "",
         howToRent: initial?.seo.howToRent ?? "",
@@ -481,10 +485,10 @@ export function ProductForm({
           />
           <span className={styles.pathPreview}>{storefrontProductUrl(slugifyPageSlug(pageSlug) || "…")}</span>
         </label>
-        <label className={`${styles.label} ${styles.fieldsWide}`}>
-          Description
-          <textarea className={styles.textarea} value={description} onChange={(event) => setDescription(event.target.value)} />
-        </label>
+        <div className={`${styles.label} ${styles.fieldsWide}`}>
+          <span id={descriptionLabelId}>Description</span>
+          <DescriptionEditor id={descriptionFieldId} labelledBy={descriptionLabelId} value={description} onChange={setDescription} />
+        </div>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>
           <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as ProductStatus)} />

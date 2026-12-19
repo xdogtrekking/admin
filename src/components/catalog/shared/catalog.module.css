@@ -527,6 +527,75 @@
   resize: vertical;
 }
 
+/* Rich text uses the same field chrome as the textarea. Toolbar buttons use the existing ghost control. Docs do not yet define a rich text editor. */
+.descriptionEditor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.descriptionToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.descriptionSurface {
+  width: 100%;
+  min-height: 5rem;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-regular);
+}
+
+.descriptionSurface:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.descriptionSurface h1,
+.descriptionSurface h2,
+.descriptionSurface h3,
+.descriptionSurface p,
+.descriptionSurface ul,
+.descriptionSurface ol {
+  margin: 0 0 var(--space-8);
+}
+
+.descriptionSurface h1 {
+  font-size: var(--font-size-20);
+  font-weight: var(--font-weight-semibold);
+}
+
+.descriptionSurface h2 {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.descriptionSurface h3 {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.descriptionSurface ul,
+.descriptionSurface ol {
+  padding-left: var(--space-24);
+}
+
+.descriptionSurface strong {
+  font-weight: var(--font-weight-bold);
+}
+
+.descriptionSurface em {
+  font-style: italic;
+}
+
 .input:focus-visible,
 .textarea:focus-visible {
   outline: none;
