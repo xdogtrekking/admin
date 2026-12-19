@@ -70,12 +70,13 @@ export function ProductsPanel() {
       const body: Record<string, unknown> = { ...rest };
       if (publishedAt) body.publishedAt = publishedAt;
       else if (!isNew) body.publishedAt = null;
-      // Drop legacy mode/sku/aliases/cardImageUrl from older product docs.
+      // Drop legacy mode/sku/aliases/cardImageUrl/sell from older product docs.
       if (!isNew) {
         body.mode = deleteField();
         body.sku = deleteField();
         body.aliases = deleteField();
         body.cardImageUrl = deleteField();
+        body.sell = deleteField();
       }
       await setDoc(doc(getFirebaseFirestore(), "products", payload.id), body, { merge: !isNew });
       setCreating(false);

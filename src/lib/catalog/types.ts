@@ -25,7 +25,7 @@ export type ProductDoc = {
   pageSlug: string;
   status: ProductStatus;
   buy: boolean;
-  sell: boolean;
+  rent: boolean;
   brand: string;
   categoryIds: string[];
   collectionIds: string[];

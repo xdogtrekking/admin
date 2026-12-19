@@ -98,7 +98,7 @@ export function ProductForm({
   const [description, setDescription] = useState(initial?.seo.description ?? "");
   const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "draft");
   const [buy, setBuy] = useState(initial?.buy ?? false);
-  const [sell, setSell] = useState(initial?.sell ?? true);
+  const [rent, setRent] = useState(initial?.rent ?? true);
   const [brand, setBrand] = useState(initial?.brand ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
@@ -196,8 +196,8 @@ export function ProductForm({
       setError("Name is required.");
       return;
     }
-    if (!buy && !sell) {
-      setError("Turn on buy, sell, or both.");
+    if (!buy && !rent) {
+      setError("Turn on buy, rent, or both.");
       return;
     }
     const dayPrices: DayPrice[] = [];
@@ -258,7 +258,7 @@ export function ProductForm({
       pageSlug: slugCheck.pageSlug,
       status,
       buy,
-      sell,
+      rent,
       brand: brand.trim(),
       categoryIds,
       collectionIds,
@@ -317,15 +317,15 @@ export function ProductForm({
         </label>
         <div className={`${styles.label} ${styles.fieldsWide}`}>
           Offer
-          <span className={styles.hint}>Buy, sell, or both.</span>
+          <span className={styles.hint}>Buy, rent, or both.</span>
           <div className={styles.checkGrid}>
             <label className={styles.check}>
               <input type="checkbox" checked={buy} onChange={(event) => setBuy(event.target.checked)} />
               Buy
             </label>
             <label className={styles.check}>
-              <input type="checkbox" checked={sell} onChange={(event) => setSell(event.target.checked)} />
-              Sell
+              <input type="checkbox" checked={rent} onChange={(event) => setRent(event.target.checked)} />
+              Rent
             </label>
           </div>
         </div>

@@ -116,7 +116,12 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     pageSlug: text(data.pageSlug),
     status: productStatusOf(data.status),
     buy: typeof data.buy === "boolean" ? data.buy : data.mode === "buy",
-    sell: typeof data.sell === "boolean" ? data.sell : data.mode !== "buy",
+    rent:
+      typeof data.rent === "boolean"
+        ? data.rent
+        : typeof data.sell === "boolean"
+          ? data.sell
+          : data.mode !== "buy",
     brand: text(data.brand),
     categoryIds: stringList(data.categoryIds),
     collectionIds: stringList(data.collectionIds),
