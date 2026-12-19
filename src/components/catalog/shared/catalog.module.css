@@ -239,6 +239,26 @@
   }
 }
 
+@media (min-width: 950px) {
+  /* --bp-lg. Categories have three actions. Name takes less of the row so they stay on one line. */
+  .categoryTable .head,
+  .categoryTable .row {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) 5.5rem max-content;
+  }
+
+  .categoryTable .rowName,
+  .categoryTable .meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .categoryTable .rowActions {
+    flex-wrap: nowrap;
+  }
+}
+
 .form {
   display: flex;
   flex-direction: column;
