@@ -136,7 +136,6 @@ export function ProductForm({
   const [buy, setBuy] = useState(initial?.buy ?? false);
   const [rent, setRent] = useState(initial?.rent ?? true);
   const [brand, setBrand] = useState(initial?.brand ?? "");
-  const [quantity, setQuantity] = useState(initial?.quantity != null ? String(initial.quantity) : "");
   const [offeredDays, setOfferedDays] = useState(initial?.daysOverride?.join(", ") ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
@@ -401,11 +400,6 @@ export function ProductForm({
       setError("Add at least one day-to-price row.");
       return;
     }
-    const quantityValue = quantity.trim() ? Number(quantity) : null;
-    if (quantity.trim() && (!Number.isInteger(quantityValue) || (quantityValue ?? 0) < 1)) {
-      setError("Quantity must be a whole number of at least 1.");
-      return;
-    }
     const daysOverride = parseOfferedDays(offeredDays);
     if (daysOverride && daysOverride.length === 0) {
       setError("Days must be positive whole numbers.");
@@ -476,7 +470,6 @@ export function ProductForm({
       attributes: initial?.attributes ?? [],
       assets: cleanedAssets,
       ogImageUrl: nextOgImageUrl,
-      quantity: quantityValue,
       daysOverride,
       dayPrices,
       sortPrice: computeSortPrice(dayPrices),
@@ -809,15 +802,6 @@ export function ProductForm({
       />
 
       <div className={styles.fields}>
-        <label className={styles.label}>
-          Quantity
-          <input
-            className={styles.input}
-            inputMode="numeric"
-            value={quantity}
-            onChange={(event) => setQuantity(event.target.value)}
-          />
-        </label>
         <label className={styles.label}>
           Days
           <input

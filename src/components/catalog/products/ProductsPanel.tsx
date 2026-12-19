@@ -75,6 +75,8 @@ export function ProductsPanel() {
     try {
       const { publishedAt, ...rest } = payload;
       const body: Record<string, unknown> = { ...rest };
+      // Stored product quantity stays on the record. This save does not write or clear it.
+      delete body.quantity;
       if (publishedAt) body.publishedAt = publishedAt;
       else if (!isNew) body.publishedAt = null;
       // Drop legacy mode/sku/aliases/cardImageUrl/sell from older product docs.
