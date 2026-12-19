@@ -4,7 +4,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   catalogAssetMatchesRow,
   computeSortPrice,
+  dayPriceDrafts,
   isCatalogId,
+  missingOneDayPrice,
   isCatalogImageFile,
   isHttpsUrl,
   listingPhotoFromFile,
@@ -34,13 +36,6 @@ import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAs
 import { nowIso, statusOptions } from "../shared/status";
 import styles from "../shared/catalog.module.css";
 const assetTypes: AssetType[] = ["photo", "videoShort", "videoLong", "youtube"];
-
-const defaultDayRows: DayPrice[] = [
-  { days: 2, price: 0 },
-  { days: 3, price: 0 },
-  { days: 4, price: 0 },
-  { days: 10, price: 0 },
-];
 
 type DayDraft = { days: string; price: string; discountedPrice: string };
 type AssetDraft = {
@@ -146,13 +141,7 @@ export function ProductForm({
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
   const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
-  const [days, setDays] = useState<DayDraft[]>(
-    (initial?.dayPrices.length ? initial.dayPrices : defaultDayRows).map((row) => ({
-      days: String(row.days),
-      price: String(row.price || ""),
-      discountedPrice: row.discountedPrice != null ? String(row.discountedPrice) : "",
-    })),
-  );
+  const [days, setDays] = useState<DayDraft[]>(() => dayPriceDrafts(initial?.dayPrices));
   const [productId] = useState(() => initial?.id ?? newCatalogId());
   const [assetState] = useState(() => {
     const rows = initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()];
@@ -381,6 +370,10 @@ export function ProductForm({
       setError("Turn on buy, rent, or both.");
       return;
     }
+    if (missingOneDayPrice(days)) {
+      setError("A 1-day price is required.");
+      return;
+    }
     const dayPrices: DayPrice[] = [];
     for (const row of days) {
       const dayCount = Number(row.days);
@@ -551,7 +544,7 @@ export function ProductForm({
 
       <div className={styles.label}>
         Day to price (INR)
-        <span className={styles.hint}>Optional discountedPrice is what the customer pays when set.</span>
+        <span className={styles.hint}>The 1-day price is required. Optional discountedPrice is what the customer pays when set.</span>
         <div className={styles.dayRows}>
           {days.map((row, index) => (
             <div key={index} className={styles.dayRow}>
