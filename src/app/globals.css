@@ -5,7 +5,7 @@
  * Do not redefine common :root tokens here.
  *
  * Admin density (docs DESIGN.md): same shared tokens; denser layout only
- * in admin component CSS (panels --radius-md, tighter gaps/controls).
+ * in admin component CSS (tighter gaps/controls).
  */
 @import "../styles/xdog-common.css";
 @import "../styles/hide-scrollbars.css";

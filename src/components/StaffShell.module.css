@@ -16,12 +16,7 @@
   gap: var(--space-12); /* Admin density gaps 8–12px */
 }
 
-/* Admin density (docs): panels use --radius-md, not --radius-card */
 .panel {
-  padding: var(--space-12);
-  background: var(--bg-card);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
