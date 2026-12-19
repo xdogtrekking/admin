@@ -91,16 +91,20 @@ export function CatalogDesk() {
 
   if (gate === "pending") {
     return (
-      <div className={styles.desk} aria-busy="true">
-        <Shimmer width="40%" />
-        <Shimmer width="100%" />
-        <Shimmer width="100%" />
+      <div className={styles.shell} aria-busy="true">
+        <div className={styles.tabs}>
+          <Shimmer width="100%" />
+        </div>
+        <div className={styles.main}>
+          <Shimmer width="100%" />
+          <Shimmer width="100%" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={styles.desk}>
+    <div className={styles.shell}>
       <div className={styles.tabs} role="tablist" aria-label="Catalogue">
         {tabs.map((item) => (
           <button
@@ -115,10 +119,12 @@ export function CatalogDesk() {
           </button>
         ))}
       </div>
-      {tab === "products" ? <ProductsPanel /> : null}
-      {tab === "categories" ? <CategoriesPanel /> : null}
-      {tab === "tags" ? <TagsPanel /> : null}
-      {tab === "slugs" ? <SlugsPanel /> : null}
+      <div className={styles.main}>
+        {tab === "products" ? <ProductsPanel /> : null}
+        {tab === "categories" ? <CategoriesPanel /> : null}
+        {tab === "tags" ? <TagsPanel /> : null}
+        {tab === "slugs" ? <SlugsPanel /> : null}
+      </div>
     </div>
   );
 }

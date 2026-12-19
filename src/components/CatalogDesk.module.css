@@ -4,13 +4,30 @@
   gap: var(--space-12);
 }
 
+.shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+/* Phone: catalogue options are one horizontal bar. */
 .tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--space-8);
+  overflow-x: auto;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .tab {
+  flex: 0 0 auto;
   height: 36px;
   padding: 0 var(--space-12);
   border: 1px solid var(--border-color);
@@ -19,7 +36,28 @@
   color: var(--text-dark);
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
+  white-space: nowrap;
   cursor: pointer;
+}
+
+@media (min-width: 744px) {
+  /* --bp-md: same split as the storefront profile page. Options sit in a left rail. */
+  .shell {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-16);
+  }
+
+  .tabs {
+    flex-direction: column;
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .tab {
+    width: 100%;
+    text-align: left;
+  }
 }
 
 .tab:hover {
