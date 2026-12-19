@@ -26,7 +26,13 @@ function HoldCells({ kind }: { kind: CatalogListKind }) {
     <>
       {kind === "categories" ? <Shimmer className={shimmerClass.photo} /> : null}
       {kind === "products" ? <Shimmer className={styles.productThumbHold} /> : null}
-      <Shimmer width="72%" />
+      {kind === "products" ? (
+        <span>
+          <Shimmer width="72%" />
+        </span>
+      ) : (
+        <Shimmer width="72%" />
+      )}
       <Shimmer width="64%" />
       {kind === "tags" ? <Shimmer className={styles.holdChip} /> : null}
       {kind === "collections" ? <Shimmer width="48%" /> : null}
