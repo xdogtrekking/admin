@@ -4,11 +4,17 @@
   gap: var(--space-12);
 }
 
-/* Phone: catalogue options wrap so every tab stays fully visible. */
+/* Phone: one nowrap pill row. Scroll sideways when the five modules do not fit. */
 .tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
+  flex-wrap: nowrap;
   gap: var(--space-8);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .main {
@@ -49,6 +55,7 @@
     flex-direction: column;
     flex: 0 0 auto;
     overflow: visible;
+    width: auto;
   }
 
   .tab {
