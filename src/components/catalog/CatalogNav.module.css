@@ -4,12 +4,11 @@
   gap: var(--space-12);
 }
 
-/* Phone: catalogue options are one horizontal bar. */
+/* Phone: catalogue options wrap so every tab stays fully visible. */
 .tabs {
   display: flex;
-  flex-wrap: nowrap;
-  gap: var(--space-4);
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: var(--space-8);
 }
 
 .main {
