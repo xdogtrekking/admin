@@ -4,6 +4,7 @@ import type {
   DayPrice,
   EditorialSlugDoc,
   ProductDoc,
+  ProductStatus,
   PublishStatus,
   TagDoc,
 } from "./types";
@@ -14,6 +15,11 @@ function text(value: unknown): string {
 
 function statusOf(value: unknown): PublishStatus {
   return value === "published" ? "published" : "draft";
+}
+
+function productStatusOf(value: unknown): ProductStatus {
+  if (value === "published" || value === "deleted") return value;
+  return "draft";
 }
 
 function stringList(value: unknown): string[] {
@@ -108,7 +114,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     id: text(data.id) || id,
     name: text(data.name),
     pageSlug: text(data.pageSlug),
-    status: statusOf(data.status),
+    status: productStatusOf(data.status),
     buy: typeof data.buy === "boolean" ? data.buy : data.mode === "buy",
     sell: typeof data.sell === "boolean" ? data.sell : data.mode !== "buy",
     brand: text(data.brand),

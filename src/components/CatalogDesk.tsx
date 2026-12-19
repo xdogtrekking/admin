@@ -37,6 +37,7 @@ import type {
   DayPrice,
   EditorialSlugDoc,
   ProductDoc,
+  ProductStatus,
   PublishStatus,
   TagDoc,
 } from "@/lib/catalog/types";
@@ -64,6 +65,7 @@ const tabs: { id: DeskTab; label: string; icon: IconName }[] = [
 ];
 
 const statusOptions = ["draft", "published"] as const;
+const productStatusOptions = ["draft", "published", "deleted"] as const;
 const assetTypes: AssetType[] = ["photo", "videoShort", "videoLong", "youtube"];
 
 const defaultDayRows: DayPrice[] = [
@@ -203,7 +205,7 @@ function ProductsPanel() {
     }
   }
 
-  async function setProductStatus(product: ProductDoc, next: PublishStatus) {
+  async function setProductStatus(product: ProductDoc, next: ProductStatus) {
     setBusy(true);
     try {
       const updatedAt = nowIso();
@@ -238,7 +240,7 @@ function ProductsPanel() {
   return (
     <div className={styles.desk}>
       <div className={styles.toolbar}>
-        <p className={styles.note}>All products — draft and published.</p>
+        <p className={styles.note}>All products — draft, published, and deleted.</p>
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
           Add product
         </button>
@@ -269,14 +271,16 @@ function ProductsPanel() {
                     <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(product)}>
                       Edit
                     </button>
-                    <button
-                      type="button"
-                      className={styles.ghost}
-                      disabled={busy}
-                      onClick={() => void setProductStatus(product, product.status === "published" ? "draft" : "published")}
-                    >
-                      {product.status === "published" ? "Unpublish" : "Publish"}
-                    </button>
+                    {product.status === "deleted" ? null : (
+                      <button
+                        type="button"
+                        className={styles.ghost}
+                        disabled={busy}
+                        onClick={() => void setProductStatus(product, product.status === "published" ? "draft" : "published")}
+                      >
+                        {product.status === "published" ? "Unpublish" : "Publish"}
+                      </button>
+                    )}
                   </div>
                 </div>
               </li>
@@ -312,7 +316,7 @@ function ProductForm({
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [description, setDescription] = useState(initial?.seo.description ?? "");
-  const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "draft");
+  const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "draft");
   const [buy, setBuy] = useState(initial?.buy ?? false);
   const [sell, setSell] = useState(initial?.sell ?? true);
   const [brand, setBrand] = useState(initial?.brand ?? "");
@@ -456,7 +460,7 @@ function ProductForm({
         </label>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>
-          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
+          <OptionMenu labelledBy={statusLabelId} value={status} options={productStatusOptions} onChange={(value) => setStatus(value as ProductStatus)} />
         </div>
         <label className={styles.label}>
           Brand

@@ -1,5 +1,8 @@
 export type PublishStatus = "draft" | "published";
 
+/** Product documents also use `deleted`. Taxonomy stays `draft` | `published`. */
+export type ProductStatus = PublishStatus | "deleted";
+
 export type AssetType = "photo" | "videoShort" | "videoLong" | "youtube";
 
 export type CatalogAsset = {
@@ -17,7 +20,7 @@ export type ProductDoc = {
   id: string;
   name: string;
   pageSlug: string;
-  status: PublishStatus;
+  status: ProductStatus;
   buy: boolean;
   sell: boolean;
   brand: string;
