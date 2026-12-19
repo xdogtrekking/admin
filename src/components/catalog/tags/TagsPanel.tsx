@@ -14,8 +14,8 @@ import {
   type TagDoc,
 } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
-import { Shimmer } from "@/components/Shimmer";
 import { CatalogIntro } from "../shared/CatalogIntro";
+import { CatalogListHold } from "../shared/CatalogListHold";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
@@ -136,8 +136,8 @@ export function TagsPanel() {
           Add tag
         </button>
       </div>
-      {status === "loading" ? <Shimmer width="100%" /> : null}
-      {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
+      {status === "loading" ? <CatalogListHold kind="tags" /> : null}
+      {status !== "loading" && message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
       {status === "ready" && rows.length > 0 && visible.length === 0 ? (
         <p className={styles.note}>No current tags. Turn on Show deleted to see deleted records.</p>
       ) : null}

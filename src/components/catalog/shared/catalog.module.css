@@ -252,6 +252,27 @@
   flex: 0 0 auto;
 }
 
+/* Loading holds match the loaded chip and the 36px row buttons. */
+.holdChip {
+  width: 3.5rem;
+  height: 20px;
+  border-radius: var(--radius-none);
+}
+
+.holdAction,
+.holdActionWide {
+  height: 36px;
+  border-radius: var(--radius-pill);
+}
+
+.holdAction {
+  width: 4.25rem;
+}
+
+.holdActionWide {
+  width: 6.75rem;
+}
+
 .iconPicker {
   display: flex;
   flex-wrap: wrap;
