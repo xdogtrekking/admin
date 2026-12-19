@@ -71,7 +71,9 @@ export {
 } from "./deleteCatalogMedia";
 export { catalogDeleteError, catalogUploadError, deleteCatalogFile, uploadCatalogFile } from "./upload";
 export {
+  STOREFRONT_ORIGIN,
   STOREFRONT_PRODUCTS_BASE,
+  storefrontPageHref,
   storefrontComboUrl,
   storefrontCategoryUrl,
   storefrontCollectionUrl,

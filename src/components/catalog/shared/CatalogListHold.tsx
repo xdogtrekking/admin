@@ -34,6 +34,7 @@ function HoldCells({ kind }: { kind: CatalogListKind }) {
       <div className={styles.rowActions}>
         <Shimmer className={styles.holdAction} />
         <Shimmer className={styles.holdActionWide} />
+        <Shimmer className={styles.holdOpen} />
       </div>
     </>
   );

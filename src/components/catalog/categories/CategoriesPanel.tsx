@@ -30,6 +30,7 @@ import { getFirebaseFirestore } from "@/lib/firebase";
 import { Icon } from "@/components/Icon";
 import { CatalogIntro } from "../shared/CatalogIntro";
 import { CatalogListHold } from "../shared/CatalogListHold";
+import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
@@ -300,6 +301,7 @@ export function CategoriesPanel() {
                           </button>
                         </>
                       )}
+                      <CatalogOpenLink path={storefrontCategoryUrl(row.pageSlug)} pageSlug={row.pageSlug} name={row.name || "this category"} />
                     </div>
                   </div>
                 </li>

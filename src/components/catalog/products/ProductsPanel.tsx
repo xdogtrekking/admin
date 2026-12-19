@@ -17,6 +17,7 @@ import {
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { CatalogIntro } from "../shared/CatalogIntro";
 import { CatalogListHold } from "../shared/CatalogListHold";
+import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ProductThumb } from "../shared/ProductThumb";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
@@ -203,6 +204,7 @@ export function ProductsPanel() {
                         </button>
                       </>
                     )}
+                    <CatalogOpenLink path={storefrontProductUrl(product.pageSlug)} pageSlug={product.pageSlug} name={product.name || "this product"} />
                   </div>
                 </div>
               </li>

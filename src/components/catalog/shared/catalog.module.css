@@ -221,8 +221,31 @@
 .rowActions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-8);
   margin-top: var(--space-4);
+}
+
+.rowOpen {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-ink-primary);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  color: var(--text-dark);
+}
+
+.rowOpen:hover {
+  background: var(--color-focus-muted);
+}
+
+.rowOpen:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
 }
 
 .chip {
@@ -299,6 +322,13 @@
 
 .holdActionWide {
   width: 6.75rem;
+}
+
+.holdOpen {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-circle);
+  flex: 0 0 auto;
 }
 
 .iconPicker {

@@ -16,6 +16,7 @@ import {
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { CatalogIntro } from "../shared/CatalogIntro";
 import { CatalogListHold } from "../shared/CatalogListHold";
+import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
@@ -191,6 +192,7 @@ export function TagsPanel() {
                         </button>
                       </>
                     )}
+                    <CatalogOpenLink path={storefrontTagUrl(row.pageSlug)} pageSlug={row.pageSlug} name={row.name || "this tag"} />
                   </div>
                 </div>
               </li>

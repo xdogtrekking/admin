@@ -15,6 +15,7 @@ import {
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { CatalogIntro } from "../shared/CatalogIntro";
 import { CatalogListHold } from "../shared/CatalogListHold";
+import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { ShowDeletedToggle } from "../shared/ShowDeletedToggle";
 import { nowIso, readError, visibleInList } from "../shared/status";
@@ -181,6 +182,7 @@ export function CombosPanel() {
                         </button>
                       </>
                     )}
+                    <CatalogOpenLink path={storefrontComboUrl(row.pageSlug)} pageSlug={row.pageSlug} name={row.name || "this combo"} />
                   </div>
                 </div>
               </li>

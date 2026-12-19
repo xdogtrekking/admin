@@ -1,8 +1,16 @@
 /**
  * Plural storefront URL patterns from docs features/products.md.
  * Admin uses these for preview labels — website owns routing.
+ * Live Next storefront is on Pages; the custom domain still serves the previous site.
  */
 export const STOREFRONT_PRODUCTS_BASE = "/products";
+export const STOREFRONT_ORIGIN = "https://xdogtrekking.github.io/website";
+
+/** Absolute storefront page for a relative catalogue path. Empty when the path has no slug. */
+export function storefrontPageHref(path: string, pageSlug: string): string {
+  if (!pageSlug.trim() || !path) return "";
+  return `${STOREFRONT_ORIGIN}${path.endsWith("/") ? path : `${path}/`}`;
+}
 
 export function storefrontProductsUrl(): string {
   return STOREFRONT_PRODUCTS_BASE;
