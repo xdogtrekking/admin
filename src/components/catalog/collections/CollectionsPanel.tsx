@@ -211,7 +211,7 @@ export function CollectionsPanel() {
                           </button>
                         ) : null}
                         <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
-                          Mark deleted
+                          Delete
                         </button>
                       </>
                     )}

@@ -187,7 +187,7 @@ export function TagsPanel() {
                           </button>
                         ) : null}
                         <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
-                          Mark deleted
+                          Delete
                         </button>
                       </>
                     )}

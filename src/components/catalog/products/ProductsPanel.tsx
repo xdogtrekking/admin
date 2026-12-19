@@ -199,7 +199,7 @@ export function ProductsPanel() {
                           </button>
                         ) : null}
                         <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(product)}>
-                          Mark deleted
+                          Delete
                         </button>
                       </>
                     )}

@@ -338,29 +338,40 @@
 }
 
 @media (min-width: 744px) {
-  .head,
-  .row {
+  /* One grid for the header and every row, so a header sits over its column. */
+  .table {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 5.5rem minmax(0, 1fr);
-    align-items: center;
     column-gap: var(--space-12);
   }
 
-  .taxonomyTable .head,
-  .taxonomyTable .row {
+  .taxonomyTable {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) 5.5rem 5.5rem minmax(0, 1fr);
   }
 
   /* Categories: Icon first. Name, Path, Status, and Actions keep the widths they had as a taxonomy table. */
-  .categoryTable .head,
-  .categoryTable .row {
+  .categoryTable {
     grid-template-columns: 5.5rem minmax(0, 1.2fr) minmax(0, 1.1fr) 5.5rem minmax(0, 1fr);
   }
 
   /* Products: thumbnail first. Name, Page slug, Status, and Actions keep their existing tracks. */
-  .productTable .head,
-  .productTable .row {
+  .productTable {
     grid-template-columns: var(--space-48) minmax(0, 1.4fr) minmax(0, 1.2fr) 5.5rem minmax(0, 1fr);
+  }
+
+  .head,
+  .rows,
+  .rows > li,
+  .row {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    column-gap: inherit;
+  }
+
+  .head,
+  .row {
+    align-items: center;
   }
 
   .head {
@@ -385,24 +396,20 @@
 
 @media (min-width: 950px) {
   /* --bp-lg. Name takes less of the row so actions stay on one line. Same treatment as categories (d0b182f). */
-  .compactTable .head,
-  .compactTable .row {
+  .compactTable {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) 5.5rem max-content;
   }
 
-  .taxonomyTable .head,
-  .taxonomyTable .row {
+  .taxonomyTable {
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) 5.5rem 5.5rem max-content;
   }
 
   /* Same tracks as the taxonomy table above, with the 5.5rem icon track first. */
-  .categoryTable .head,
-  .categoryTable .row {
+  .categoryTable {
     grid-template-columns: 5.5rem minmax(0, 0.8fr) minmax(0, 1fr) 5.5rem max-content;
   }
 
-  .productTable .head,
-  .productTable .row {
+  .productTable {
     grid-template-columns: var(--space-48) minmax(0, 0.9fr) minmax(0, 1.2fr) 5.5rem max-content;
   }
 
