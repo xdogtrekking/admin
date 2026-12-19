@@ -33,7 +33,6 @@ export function categoryFromData(id: string, data: Record<string, unknown>): Cat
     pageSlug: text(data.pageSlug),
     status: statusOf(data.status),
     ...(icon ? { icon } : {}),
-    searchExportPath: text(data.searchExportPath),
     searchExportUpdatedAt: typeof data.searchExportUpdatedAt === "string" ? data.searchExportUpdatedAt : null,
     updatedAt: text(data.updatedAt),
   };

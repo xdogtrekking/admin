@@ -711,17 +711,17 @@ function CategoriesPanel() {
         name: draft.name,
         pageSlug: draft.pageSlug,
         status: draft.status,
-        searchExportPath: `search/categories/${id}.json`,
         searchExportUpdatedAt: null,
         updatedAt,
       };
       if (draft.icon) body.icon = draft.icon;
       else if (draft.id) body.icon = deleteField();
-      // Flat categories — clear legacy hierarchy and sortOrder (XDO-39 / XDO-40).
+      // Clear legacy hierarchy / sortOrder / searchExportPath (XDO-39–41).
       if (draft.id) {
         body.path = deleteField();
         body.parentId = deleteField();
         body.sortOrder = deleteField();
+        body.searchExportPath = deleteField();
       }
       await setDoc(doc(getFirebaseFirestore(), "categories", id), body, { merge: Boolean(draft.id) });
       setCreating(false);

@@ -50,7 +50,6 @@ export type CategoryDoc = {
   pageSlug: string;
   status: PublishStatus;
   icon?: string;
-  searchExportPath: string;
   searchExportUpdatedAt: string | null;
   updatedAt: string;
 };
