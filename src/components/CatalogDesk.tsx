@@ -140,7 +140,7 @@ function ProductsPanel() {
       const db = getFirebaseFirestore();
       const [productSnap, categorySnap, tagSnap, slugSnap] = await Promise.all([
         getDocs(query(collection(db, "products"), orderBy("updatedAt", "desc"))),
-        getDocs(query(collection(db, "categories"), orderBy("sortOrder", "asc"))),
+        getDocs(query(collection(db, "categories"), orderBy("name", "asc"))),
         getDocs(query(collection(db, "tags"), orderBy("name", "asc"))),
         getDocs(query(collection(db, "slugs"), orderBy("name", "asc"))),
       ]);
@@ -677,7 +677,7 @@ function CategoriesPanel() {
     try {
       const db = getFirebaseFirestore();
       const [categorySnap, productSnap] = await Promise.all([
-        getDocs(query(collection(db, "categories"), orderBy("sortOrder", "asc"))),
+        getDocs(query(collection(db, "categories"), orderBy("name", "asc"))),
         getDocs(query(collection(db, "products"), orderBy("name", "asc"))),
       ]);
       setRows(categorySnap.docs.map((row) => categoryFromData(row.id, row.data() as Record<string, unknown>)));
@@ -700,7 +700,6 @@ function CategoriesPanel() {
     pageSlug: string;
     status: PublishStatus;
     icon: string | null;
-    sortOrder: number;
   }) {
     setBusy(true);
     setMessage("");
@@ -711,7 +710,6 @@ function CategoriesPanel() {
         id,
         name: draft.name,
         pageSlug: draft.pageSlug,
-        sortOrder: draft.sortOrder,
         status: draft.status,
         searchExportPath: `search/categories/${id}.json`,
         searchExportUpdatedAt: null,
@@ -719,10 +717,11 @@ function CategoriesPanel() {
       };
       if (draft.icon) body.icon = draft.icon;
       else if (draft.id) body.icon = deleteField();
-      // Flat categories for now — clear legacy hierarchy fields (XDO-39).
+      // Flat categories — clear legacy hierarchy and sortOrder (XDO-39 / XDO-40).
       if (draft.id) {
         body.path = deleteField();
         body.parentId = deleteField();
+        body.sortOrder = deleteField();
       }
       await setDoc(doc(getFirebaseFirestore(), "categories", id), body, { merge: Boolean(draft.id) });
       setCreating(false);
@@ -892,7 +891,6 @@ function CategoryForm({
     pageSlug: string;
     status: PublishStatus;
     icon: string | null;
-    sortOrder: number;
   }) => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
@@ -900,7 +898,6 @@ function CategoryForm({
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "published");
   const [icon, setIcon] = useState<CategoryIconId>(categoryIcon(initial?.icon));
-  const [sortOrder, setSortOrder] = useState(String(initial?.sortOrder ?? 10));
   const [error, setError] = useState("");
   const statusLabelId = useId();
 
@@ -920,14 +917,12 @@ function CategoryForm({
       setError(iconCheck.error);
       return;
     }
-    const order = Number(sortOrder);
     onSave({
       id: initial?.id,
       name: name.trim(),
       pageSlug: slugCheck.pageSlug,
       status,
       icon: iconCheck.value,
-      sortOrder: Number.isFinite(order) ? order : 10,
     });
   }
 
@@ -979,10 +974,6 @@ function CategoryForm({
           </div>
           <span className={styles.hint}>Default is {DEFAULT_CATEGORY_ICON} when none is stored.</span>
         </div>
-        <label className={styles.label}>
-          Sort order
-          <input className={styles.input} inputMode="numeric" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />
-        </label>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>
           <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
