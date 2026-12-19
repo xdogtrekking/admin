@@ -17,6 +17,9 @@ export const glyphs = {
   "truck": "<path d=\"M3.5 8.5A1.5 1.5 0 0 1 5 7h11a1.5 1.5 0 0 1 1.5 1.5V19h-14V8.5Z\" /><path d=\"M17.5 11h4l3 3.5V19h-7v-8Z\" /><circle cx=\"8\" cy=\"20.5\" r=\"2.2\" /><circle cx=\"20.5\" cy=\"20.5\" r=\"2.2\" />",
   "package": "<path d=\"M14 4L4.5 9v10L14 24l9.5-5V9L14 4Z\" /><path d=\"M4.5 9L14 14l9.5-5M14 14v10M9.2 6.5l9.5 5\" />",
   "shop": "<path d=\"M4.5 10.5l1.5-5.5h16l1.5 5.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0Z\" /><path d=\"M6 13.5V23h16v-9.5M11.5 23v-6h5v6\" />",
+  /* Not in the copied pack. Same 28 grid and 1.6 stroke as the other glyphs. */
+  "grid": "<rect x=\"4.5\" y=\"4.5\" width=\"8\" height=\"8\" rx=\"1.5\" /><rect x=\"15.5\" y=\"4.5\" width=\"8\" height=\"8\" rx=\"1.5\" /><rect x=\"4.5\" y=\"15.5\" width=\"8\" height=\"8\" rx=\"1.5\" /><rect x=\"15.5\" y=\"15.5\" width=\"8\" height=\"8\" rx=\"1.5\" />",
+  "tag": "<path d=\"M4.5 12.5V5.5A1 1 0 0 1 5.5 4.5h7l11 11-8 8-11-11Z\" /><circle cx=\"9\" cy=\"9\" r=\"1.4\" />",
   "log-out": "<path d=\"M11 5.5H6.5A2 2 0 0 0 4.5 7.5v13a2 2 0 0 0 2 2H11\" /><path d=\"M17.5 18.5L22.5 14l-5-4.5M22.5 14H10.5\" />",
   "open": "<path d=\"M12.5 7.5H8a2 2 0 0 0-2 2v10.5a2 2 0 0 0 2 2h10.5a2 2 0 0 0 2-2V15.5\" /><path d=\"M15.5 6.5H21.5V12.5\" /><path d=\"M13 15 21.5 6.5\" />",
   "tent": "<path d=\"M14 6L4.5 22.5h19L14 6Z\" /><path d=\"M12 3.5L14 6l2-2.5M10.5 22.5L14 14.5l3.5 8\" />",

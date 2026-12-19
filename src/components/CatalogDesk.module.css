@@ -27,6 +27,10 @@
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
   flex: 0 0 auto;
   height: 36px;
   padding: 0 var(--space-12);
@@ -56,6 +60,7 @@
 
   .tab {
     width: 100%;
+    justify-content: flex-start;
     text-align: left;
   }
 }

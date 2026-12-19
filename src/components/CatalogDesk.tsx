@@ -48,6 +48,7 @@ import {
 } from "@/lib/catalog/urls";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Icon } from "./Icon";
+import type { IconName } from "./icons";
 import { OptionMenu } from "./OptionMenu";
 import { Shimmer } from "./Shimmer";
 import { useStaffGate } from "./StaffShell";
@@ -55,11 +56,11 @@ import styles from "./CatalogDesk.module.css";
 
 type DeskTab = "products" | "categories" | "tags" | "slugs";
 
-const tabs: { id: DeskTab; label: string }[] = [
-  { id: "products", label: "Products" },
-  { id: "categories", label: "Categories" },
-  { id: "tags", label: "Tags" },
-  { id: "slugs", label: "Promo slugs" },
+const tabs: { id: DeskTab; label: string; icon: IconName }[] = [
+  { id: "products", label: "Products", icon: "shop" },
+  { id: "categories", label: "Categories", icon: "grid" },
+  { id: "tags", label: "Tags", icon: "tag" },
+  { id: "slugs", label: "Promo slugs", icon: "document" },
 ];
 
 const statusOptions = ["draft", "published"] as const;
@@ -115,6 +116,7 @@ export function CatalogDesk() {
             aria-selected={tab === item.id}
             onClick={() => setTab(item.id)}
           >
+            <Icon name={item.icon} size={16} />
             {item.label}
           </button>
         ))}
