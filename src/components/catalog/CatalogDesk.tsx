@@ -1,39 +1,28 @@
 "use client";
 
 import { useStaffGate } from "@/components/StaffShell";
-import { Shimmer } from "@/components/Shimmer";
 import { CategoriesPanel } from "./categories/CategoriesPanel";
 import { CollectionsPanel } from "./collections/CollectionsPanel";
 import { CombosPanel } from "./combos/CombosPanel";
 import { ProductsPanel } from "./products/ProductsPanel";
 import { TagsPanel } from "./tags/TagsPanel";
 import { CatalogNav, CatalogNavMain, CatalogNavShell, type DeskTab } from "./CatalogNav";
+import { CatalogListHold } from "./shared/CatalogListHold";
 
 export function CatalogDesk({ tab }: { tab: DeskTab }) {
   const gate = useStaffGate();
-  const pending = gate === "pending";
-
-  if (pending) {
-    return (
-      <CatalogNavShell pending>
-        <CatalogNav tab={tab} pending />
-        <CatalogNavMain>
-          <Shimmer width="100%" />
-          <Shimmer width="100%" />
-        </CatalogNavMain>
-      </CatalogNavShell>
-    );
-  }
+  const waiting = gate !== "ready";
 
   return (
-    <CatalogNavShell>
-      <CatalogNav tab={tab} pending={false} />
+    <CatalogNavShell pending={waiting}>
+      <CatalogNav tab={tab} />
       <CatalogNavMain>
-        {tab === "products" ? <ProductsPanel /> : null}
-        {tab === "categories" ? <CategoriesPanel /> : null}
-        {tab === "tags" ? <TagsPanel /> : null}
-        {tab === "combos" ? <CombosPanel /> : null}
-        {tab === "collections" ? <CollectionsPanel /> : null}
+        {waiting ? <CatalogListHold kind={tab} /> : null}
+        {!waiting && tab === "products" ? <ProductsPanel /> : null}
+        {!waiting && tab === "categories" ? <CategoriesPanel /> : null}
+        {!waiting && tab === "tags" ? <TagsPanel /> : null}
+        {!waiting && tab === "combos" ? <CombosPanel /> : null}
+        {!waiting && tab === "collections" ? <CollectionsPanel /> : null}
       </CatalogNavMain>
     </CatalogNavShell>
   );

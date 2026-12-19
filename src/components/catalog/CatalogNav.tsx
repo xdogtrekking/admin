@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
-import { Shimmer } from "@/components/Shimmer";
 import styles from "./CatalogNav.module.css";
 
 export type DeskTab = "products" | "categories" | "tags" | "combos" | "collections";
@@ -26,15 +25,7 @@ const tabs: { id: DeskTab; label: string; icon: IconName }[] = [
   { id: "collections", label: "Collections", icon: "document" },
 ];
 
-export function CatalogNav({ tab, pending }: { tab: DeskTab; pending: boolean }) {
-  if (pending) {
-    return (
-      <div className={styles.tabs}>
-        <Shimmer width="100%" />
-      </div>
-    );
-  }
-
+export function CatalogNav({ tab }: { tab: DeskTab }) {
   return (
     <nav className={styles.tabs} aria-label="Catalogue">
       {tabs.map((item) => (
