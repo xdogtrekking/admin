@@ -389,6 +389,12 @@
     grid-template-columns: var(--space-48) minmax(0, 1.4fr) minmax(0, 1.2fr) 5.5rem minmax(0, 1fr);
   }
 
+  /* The thumbnail fills its track, so the Name column keeps a gap after Image. */
+  .productTable .head > :nth-child(2),
+  .productTable .row > :nth-child(2) {
+    padding-left: var(--space-12);
+  }
+
   .head,
   .rows,
   .rows > li,
