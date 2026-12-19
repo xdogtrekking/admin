@@ -15,13 +15,13 @@ export const MODULES: readonly AdminModule[] = [
   {
     id: "customers",
     name: "All Customers",
-    description: "Online and Walk-in Customers List",
+    description: "Browse Online and Walk-in Customer Lists",
     path: "/customers/",
   },
   {
     id: "orders",
     name: "All Bookings",
-    description: "Online and Offline Bookings",
+    description: "Browse Online and Offline Booking Records",
     path: "/bookings/",
   },
   {
@@ -33,13 +33,13 @@ export const MODULES: readonly AdminModule[] = [
   {
     id: "analytics",
     name: "View Analytics",
-    description: "Total Products, Total Bookings, and Revenue",
+    description: "Totals for Products, Bookings, and Revenue",
     path: "/analytics/",
   },
   {
     id: "roles",
     name: "Manage Roles",
-    description: "View and Update Staff Roles",
+    description: "View and Update Current Staff Role Access",
     path: "/roles/",
   },
 ];
