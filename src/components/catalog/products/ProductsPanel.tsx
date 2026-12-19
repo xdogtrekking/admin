@@ -132,7 +132,7 @@ export function ProductsPanel() {
         lines={[
           "This page is the gear list for the shop.",
           "Add a product, then fill in the name, photos, and day prices.",
-          "Publish it when customers should see it.",
+          "For example, a GoPro.",
         ]}
       />
       <div className={styles.toolbar}>

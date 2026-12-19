@@ -116,7 +116,7 @@ export function TagsPanel() {
         lines={[
           "Tags are short labels, like New.",
           "Add a tag here, then tick it on a product.",
-          "Customers can use tags to find that gear.",
+          "For example, New.",
         ]}
       />
       <div className={styles.toolbar}>

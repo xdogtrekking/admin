@@ -191,7 +191,7 @@ export function CategoriesPanel() {
         lines={[
           "Categories group gear on the shop, like Camping.",
           "Add a category, then use Link products to put gear in it.",
-          "A product can sit in more than one category.",
+          "For example, camping gear.",
         ]}
       />
       <div className={styles.toolbar}>
