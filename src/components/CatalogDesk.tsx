@@ -27,7 +27,7 @@ import {
   type CategoryIconId,
 } from "@/lib/catalog/defaults";
 import { normalizeCategoryIcon, normalizeHexColor } from "@/lib/catalog/hex";
-import { newCatalogId } from "@/lib/catalog/ids";
+import { isCatalogId, newCatalogId } from "@/lib/catalog/ids";
 import { categoryFromData, productFromData, slugFromData, tagFromData } from "@/lib/catalog/parse";
 import { slugifyPageSlug, validateProductPageSlug, validateTaxonomyPageSlug } from "@/lib/catalog/pageSlug";
 import { computeSortPrice } from "@/lib/catalog/pricing";
@@ -387,6 +387,10 @@ function ProductForm({
       }))
       .filter((asset) => asset.url.length > 0);
     const id = initial?.id ?? newCatalogId();
+    if (!isCatalogId(id)) {
+      setError("Product id must be letters and digits only.");
+      return;
+    }
     const updatedAt = nowIso();
     const createdAt = initial?.createdAt ?? updatedAt;
     const firstPhoto = cleanedAssets.find((asset) => asset.type === "photo");
