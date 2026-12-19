@@ -50,7 +50,12 @@ Client Firebase config: `src/lib/firebase.ts` (admin web app values inlined; not
 
 Canonical Firebase as code for **`xdogtrekking-799a1`** lives in private **`xdogtrekking/docs` → `firebase/`**. This admin repo does **not** store rules. CI checks out docs with `DOCS_READ_TOKEN` and deploys with admin secret `FIREBASE_SERVICE_ACCOUNT` on every push to `main`. See [`FIREBASE_SETUP.md`](./FIREBASE_SETUP.md). Console is never the source of truth.
 
+## Standing practice: feature modules
+
+**Mandatory. No user approval needed.** New components, utilities, and shared code in this admin app are organized automatically into proper modules and folder structure by feature or domain. Shared utils stay separate from those feature modules. Exports stay clean. The same practice applies on the customer website.
+
 ## Conventions
 
 - Do not hardcode prices, contact details, or catalog data in pages; read them from config or Firestore.
 - Do not invent design tokens or responsiveness rules in this repo; propose them for `docs` → `design/` instead.
+- Organize new components, utilities, and shared code into feature or domain modules automatically. Keep shared utils separate. Keep exports clean. Do not wait for approval.
