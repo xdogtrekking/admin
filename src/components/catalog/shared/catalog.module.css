@@ -164,6 +164,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  align-self: flex-start;
+  width: max-content;
+  max-width: 100%;
   min-height: 20px;
   padding: var(--space-4) var(--space-8);
   border-radius: var(--radius-none);

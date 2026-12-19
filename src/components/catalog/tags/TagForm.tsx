@@ -116,16 +116,19 @@ export function TagForm({
           <span id={statusLabelId}>Status</span>
           <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
         </div>
+        <div className={styles.label}>
+          Preview
+          <span
+            className={styles.chip}
+            style={{
+              background: tagBackgroundColor(backgroundColor || null),
+              color: tagTextColor(textColor || null),
+            }}
+          >
+            {name.trim() || "tag"}
+          </span>
+        </div>
       </div>
-      <span
-        className={styles.chip}
-        style={{
-          background: tagBackgroundColor(backgroundColor || null),
-          color: tagTextColor(textColor || null),
-        }}
-      >
-        Preview
-      </span>
       {error ? (
         <p className={styles.error} role="alert">
           {error}
