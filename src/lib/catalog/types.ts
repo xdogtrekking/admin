@@ -7,7 +7,10 @@ export type AssetType = "photo" | "videoShort" | "videoLong" | "youtube";
 
 export type CatalogAsset = {
   type: AssetType;
+  /** Full-size PDP photo, or the single URL for video and YouTube rows. */
   url: string;
+  /** 400×400 listing photo. Required on `photo` rows; omitted on video and YouTube. */
+  listingUrl?: string;
 };
 
 export type DayPrice = {
@@ -29,6 +32,8 @@ export type ProductDoc = {
   tagIds: string[];
   attributes: { name: string; values: string[] }[];
   assets: CatalogAsset[];
+  /** Open Graph / social preview. Required on every product, including draft and deleted. */
+  ogImageUrl: string;
   daysOverride: number[] | null;
   dayPrices: DayPrice[];
   sortPrice: number;
@@ -75,4 +80,19 @@ export type CollectionDoc = {
   status: PublishStatus;
   discount: CollectionDiscount;
   updatedAt: string;
+};
+
+export type BundleDoc = {
+  id: string;
+  name: string;
+  pageSlug: string;
+  status: ProductStatus;
+  productIds: string[];
+  tagIds: string[];
+  assets: CatalogAsset[];
+  dayPrices: DayPrice[];
+  sortPrice: number;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string | null;
 };

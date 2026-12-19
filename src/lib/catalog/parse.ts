@@ -1,4 +1,5 @@
 import type {
+  BundleDoc,
   CatalogAsset,
   CategoryDoc,
   DayPrice,
@@ -76,19 +77,18 @@ export function collectionFromData(id: string, data: Record<string, unknown>): C
 
 function assetsFrom(value: unknown): CatalogAsset[] {
   if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
+  return value.flatMap((item): CatalogAsset[] => {
     if (!item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
     const type = row.type;
     if (type !== "photo" && type !== "videoShort" && type !== "videoLong" && type !== "youtube") return [];
     const url = text(row.url);
     if (!url) return [];
-    return [
-      {
-        type,
-        url,
-      },
-    ];
+    if (type === "photo") {
+      const listingUrl = text(row.listingUrl);
+      return [{ type, url, ...(listingUrl ? { listingUrl } : {}) }];
+    }
+    return [{ type, url }];
   });
 }
 
@@ -123,6 +123,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     tagIds: stringList(data.tagIds),
     attributes: [],
     assets: assetsFrom(data.assets),
+    ogImageUrl: text(data.ogImageUrl),
     daysOverride: Array.isArray(data.daysOverride) ? data.daysOverride.filter((d): d is number => typeof d === "number") : null,
     dayPrices: dayPricesFrom(data.dayPrices),
     sortPrice: numberOr(data.sortPrice, 0),
@@ -132,6 +133,23 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
       whyRent: text(seoRaw.whyRent),
       howToRent: text(seoRaw.howToRent),
     },
+    createdAt: text(data.createdAt),
+    updatedAt: text(data.updatedAt),
+    publishedAt: typeof data.publishedAt === "string" ? data.publishedAt : null,
+  };
+}
+
+export function bundleFromData(id: string, data: Record<string, unknown>): BundleDoc {
+  return {
+    id: text(data.id) || id,
+    name: text(data.name),
+    pageSlug: text(data.pageSlug),
+    status: productStatusOf(data.status),
+    productIds: stringList(data.productIds),
+    tagIds: stringList(data.tagIds),
+    assets: assetsFrom(data.assets),
+    dayPrices: dayPricesFrom(data.dayPrices),
+    sortPrice: numberOr(data.sortPrice, 0),
     createdAt: text(data.createdAt),
     updatedAt: text(data.updatedAt),
     publishedAt: typeof data.publishedAt === "string" ? data.publishedAt : null,

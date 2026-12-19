@@ -440,11 +440,74 @@
   gap: var(--space-8);
 }
 
+.assetBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-12);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
 .assetRow {
   display: grid;
   grid-template-columns: 7.5rem 1fr auto;
   gap: var(--space-8);
   align-items: end;
+}
+
+.assetPhotoFields {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+}
+
+@media (min-width: 744px) {
+  .assetPhotoFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .assetPreviews {
+    grid-column: 1 / -1;
+  }
+}
+
+.assetPreviews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.assetPreview {
+  margin: 0;
+  width: 7.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.assetPreview img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: var(--bg-main);
+}
+
+.assetPreview figcaption {
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-regular);
+  color: var(--text-gray);
+}
+
+.fileInput {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-4) 0;
+  color: var(--text-dark);
+  font: inherit;
+  font-size: var(--font-size-14);
 }
 
 .formActions {

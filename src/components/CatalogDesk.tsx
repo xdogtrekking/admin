@@ -28,6 +28,8 @@ import {
 } from "@/lib/catalog/defaults";
 import { normalizeCategoryIcon, normalizeHexColor } from "@/lib/catalog/hex";
 import { isCatalogId, newCatalogId } from "@/lib/catalog/ids";
+import { isCatalogImageFile, isHttpsUrl, listingPhotoFromFile } from "@/lib/catalog/images";
+import { prepareProductMedia } from "@/lib/catalog/prepareProductMedia";
 import { categoryFromData, collectionFromData, productFromData, tagFromData } from "@/lib/catalog/parse";
 import { slugifyPageSlug, validateProductPageSlug, validateTaxonomyPageSlug } from "@/lib/catalog/pageSlug";
 import { computeSortPrice } from "@/lib/catalog/pricing";
@@ -293,7 +295,43 @@ function ProductsPanel() {
 }
 
 type DayDraft = { days: string; price: string; discountedPrice: string };
-type AssetDraft = { type: AssetType; url: string };
+type AssetDraft = {
+  key: string;
+  type: AssetType;
+  url: string;
+  listingUrl: string;
+  photoFile: File | null;
+  listingBlob: Blob | null;
+  listingPreview: string;
+  pdpPreview: string;
+};
+
+function emptyAsset(type: AssetType = "photo"): AssetDraft {
+  return {
+    key: newCatalogId(),
+    type,
+    url: "",
+    listingUrl: "",
+    photoFile: null,
+    listingBlob: null,
+    listingPreview: "",
+    pdpPreview: "",
+  };
+}
+
+function revokePreview(url: string) {
+  if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+}
+
+function assetFromStored(asset: ProductDoc["assets"][number]): AssetDraft {
+  return {
+    ...emptyAsset(asset.type),
+    url: asset.url,
+    listingUrl: asset.listingUrl ?? "",
+    listingPreview: asset.listingUrl ?? "",
+    pdpPreview: asset.url,
+  };
+}
 
 function ProductForm({
   initial,
@@ -330,13 +368,31 @@ function ProductForm({
       discountedPrice: row.discountedPrice != null ? String(row.discountedPrice) : "",
     })),
   );
+  const [productId] = useState(() => initial?.id ?? newCatalogId());
   const [assets, setAssets] = useState<AssetDraft[]>(
-    initial?.assets.length
-      ? initial.assets.map((asset) => ({ type: asset.type, url: asset.url }))
-      : [{ type: "photo", url: "" }],
+    initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()],
   );
+  const [ogImageUrl, setOgImageUrl] = useState(initial?.ogImageUrl ?? "");
+  const [ogFile, setOgFile] = useState<File | null>(null);
+  const [ogPreview, setOgPreview] = useState(initial?.ogImageUrl ?? "");
+  const [savingMedia, setSavingMedia] = useState(false);
   const [error, setError] = useState("");
   const statusLabelId = useId();
+  const formBusy = busy || savingMedia;
+  const assetsRef = useRef(assets);
+  const ogPreviewRef = useRef(ogPreview);
+  assetsRef.current = assets;
+  ogPreviewRef.current = ogPreview;
+
+  useEffect(() => {
+    return () => {
+      for (const asset of assetsRef.current) {
+        revokePreview(asset.listingPreview);
+        revokePreview(asset.pdpPreview);
+      }
+      revokePreview(ogPreviewRef.current);
+    };
+  }, []);
 
   function onNameChange(value: string) {
     setName(value);
@@ -348,7 +404,45 @@ function ProductForm({
     return list.filter((item) => item !== id);
   }
 
-  function submit(event: FormEvent) {
+  async function onPhotoFile(index: number, file: File | undefined) {
+    if (!file) return;
+    if (!isCatalogImageFile(file)) {
+      setError("Choose a JPEG, PNG, WebP, or GIF photo.");
+      return;
+    }
+    setError("");
+    try {
+      const listingBlob = await listingPhotoFromFile(file);
+      const listingPreview = URL.createObjectURL(listingBlob);
+      const pdpPreview = URL.createObjectURL(file);
+      setAssets((current) => {
+        const next = [...current];
+        const row = next[index];
+        if (!row) return current;
+        revokePreview(row.listingPreview);
+        revokePreview(row.pdpPreview);
+        next[index] = { ...row, type: "photo", photoFile: file, listingBlob, listingPreview, pdpPreview };
+        return next;
+      });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not prepare that photo.");
+    }
+  }
+
+  function onOgFile(file: File | undefined) {
+    if (!file) return;
+    if (!isCatalogImageFile(file)) {
+      setError("Choose a JPEG, PNG, WebP, or GIF Open Graph image.");
+      return;
+    }
+    setError("");
+    const preview = URL.createObjectURL(file);
+    revokePreview(ogPreview);
+    setOgFile(file);
+    setOgPreview(preview);
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
     const slugCheck = validateProductPageSlug(pageSlug || name);
@@ -391,17 +485,29 @@ function ProductForm({
       setError("Add at least one day-to-price row.");
       return;
     }
-    const cleanedAssets = assets
-      .map((asset) => ({
-        type: asset.type,
-        url: asset.url.trim(),
-      }))
-      .filter((asset) => asset.url.length > 0);
-    const id = initial?.id ?? newCatalogId();
+    const id = productId;
     if (!isCatalogId(id)) {
       setError("Product id must be letters and digits only.");
       return;
     }
+    setSavingMedia(true);
+    let cleanedAssets: ProductDoc["assets"];
+    let nextOgImageUrl: string;
+    try {
+      const prepared = await prepareProductMedia({
+        productId: id,
+        assets,
+        ogImageUrl,
+        ogFile,
+      });
+      cleanedAssets = prepared.assets;
+      nextOgImageUrl = prepared.ogImageUrl;
+    } catch (caught) {
+      setSavingMedia(false);
+      setError(caught instanceof Error ? caught.message : "Could not prepare product images.");
+      return;
+    }
+    setSavingMedia(false);
     const updatedAt = nowIso();
     const createdAt = initial?.createdAt ?? updatedAt;
     const product: ProductDoc = {
@@ -417,6 +523,7 @@ function ProductForm({
       tagIds,
       attributes: initial?.attributes ?? [],
       assets: cleanedAssets,
+      ogImageUrl: nextOgImageUrl,
       daysOverride: null,
       dayPrices,
       sortPrice: computeSortPrice(dayPrices),
@@ -550,59 +657,192 @@ function ProductForm({
 
       <div className={styles.label}>
         Assets
-        <span className={styles.hint}>Photos, short/long videos, YouTube URLs.</span>
+        <span className={styles.hint}>
+          Photos store a 400×400 listing file and a full-size PDP file. Video and YouTube keep one HTTPS URL.
+        </span>
         <div className={styles.assetRows}>
           {assets.map((asset, index) => (
-            <div key={index} className={styles.assetRow}>
-              <label className={styles.label}>
-                Type
-                <select
-                  className={styles.input}
-                  value={asset.type}
-                  onChange={(event) => {
-                    const next = [...assets];
-                    next[index] = { ...asset, type: event.target.value as AssetType };
-                    setAssets(next);
+            <div key={asset.key} className={styles.assetBlock}>
+              <div className={styles.assetRow}>
+                <label className={styles.label}>
+                  Type
+                  <select
+                    className={styles.input}
+                    value={asset.type}
+                    onChange={(event) => {
+                      const nextType = event.target.value as AssetType;
+                      const next = [...assets];
+                      const row = next[index];
+                      revokePreview(row.listingPreview);
+                      revokePreview(row.pdpPreview);
+                      next[index] = {
+                        ...emptyAsset(nextType),
+                        key: row.key,
+                        url: row.url,
+                        listingUrl: nextType === "photo" ? row.listingUrl : "",
+                        listingPreview: nextType === "photo" ? row.listingUrl : "",
+                        pdpPreview: nextType === "photo" ? row.url : "",
+                      };
+                      setAssets(next);
+                    }}
+                  >
+                    {assetTypes.map((type) => (
+                      <option key={type} value={type}>
+                        {type}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {asset.type === "photo" ? (
+                  <label className={styles.label}>
+                    Photo file
+                    <input
+                      className={styles.fileInput}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      disabled={formBusy}
+                      onChange={(event) => void onPhotoFile(index, event.target.files?.[0])}
+                    />
+                  </label>
+                ) : (
+                  <label className={styles.label}>
+                    URL
+                    <input
+                      className={styles.input}
+                      value={asset.url}
+                      onChange={(event) => {
+                        const next = [...assets];
+                        next[index] = { ...asset, url: event.target.value };
+                        setAssets(next);
+                      }}
+                      placeholder="https://…"
+                    />
+                  </label>
+                )}
+                <button
+                  type="button"
+                  className={styles.ghost}
+                  aria-label="Remove asset"
+                  onClick={() => {
+                    const row = assets[index];
+                    revokePreview(row.listingPreview);
+                    revokePreview(row.pdpPreview);
+                    setAssets(assets.filter((_, i) => i !== index));
                   }}
+                  disabled={assets.length <= 1}
                 >
-                  {assetTypes.map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={styles.label}>
-                URL
-                <input
-                  className={styles.input}
-                  value={asset.url}
-                  onChange={(event) => {
-                    const next = [...assets];
-                    next[index] = { ...asset, url: event.target.value };
-                    setAssets(next);
-                  }}
-                  placeholder="https://…"
-                />
-              </label>
-              <button
-                type="button"
-                className={styles.ghost}
-                aria-label="Remove asset"
-                onClick={() => setAssets(assets.filter((_, i) => i !== index))}
-                disabled={assets.length <= 1}
-              >
-                <Icon name="close" size={14} />
-              </button>
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+              {asset.type === "photo" ? (
+                <div className={styles.assetPhotoFields}>
+                  <label className={styles.label}>
+                    Listing URL (400×400)
+                    <input
+                      className={styles.input}
+                      value={asset.listingUrl}
+                      onChange={(event) => {
+                        const next = [...assets];
+                        const value = event.target.value;
+                        if (asset.listingBlob) revokePreview(asset.listingPreview);
+                        if (asset.photoFile) revokePreview(asset.pdpPreview);
+                        next[index] = {
+                          ...asset,
+                          listingUrl: value,
+                          listingPreview: value,
+                          pdpPreview: asset.url,
+                          photoFile: null,
+                          listingBlob: null,
+                        };
+                        setAssets(next);
+                      }}
+                      placeholder="https://…"
+                    />
+                  </label>
+                  <label className={styles.label}>
+                    Full-size PDP URL
+                    <input
+                      className={styles.input}
+                      value={asset.url}
+                      onChange={(event) => {
+                        const next = [...assets];
+                        const value = event.target.value;
+                        if (asset.listingBlob) revokePreview(asset.listingPreview);
+                        if (asset.photoFile) revokePreview(asset.pdpPreview);
+                        next[index] = {
+                          ...asset,
+                          url: value,
+                          listingPreview: asset.listingUrl,
+                          pdpPreview: value,
+                          photoFile: null,
+                          listingBlob: null,
+                        };
+                        setAssets(next);
+                      }}
+                      placeholder="https://…"
+                    />
+                  </label>
+                  <div className={styles.assetPreviews}>
+                    {asset.listingPreview && (asset.listingBlob || isHttpsUrl(asset.listingPreview)) ? (
+                      <figure className={styles.assetPreview}>
+                        <img src={asset.listingPreview} alt="" />
+                        <figcaption>Listing</figcaption>
+                      </figure>
+                    ) : null}
+                    {asset.pdpPreview && (asset.photoFile || isHttpsUrl(asset.pdpPreview)) ? (
+                      <figure className={styles.assetPreview}>
+                        <img src={asset.pdpPreview} alt="" />
+                        <figcaption>PDP</figcaption>
+                      </figure>
+                    ) : null}
+                  </div>
+                </div>
+              ) : null}
             </div>
           ))}
-          <button
-            type="button"
-            className={styles.ghost}
-            onClick={() => setAssets([...assets, { type: "photo", url: "" }])}
-          >
+          <button type="button" className={styles.ghost} onClick={() => setAssets([...assets, emptyAsset()])}>
             Add asset
           </button>
+        </div>
+      </div>
+
+      <div className={styles.label}>
+        Open Graph preview
+        <span className={styles.hint}>Required on every product, including draft and deleted. Stored as ogImageUrl. No pixel size is set.</span>
+        <div className={styles.assetBlock}>
+          <label className={styles.label}>
+            Open Graph file
+            <input
+              className={styles.fileInput}
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              disabled={formBusy}
+              onChange={(event) => onOgFile(event.target.files?.[0])}
+            />
+          </label>
+          <label className={styles.label}>
+            ogImageUrl
+            <input
+              className={styles.input}
+              value={ogImageUrl}
+              onChange={(event) => {
+                const value = event.target.value;
+                setOgImageUrl(value);
+                if (ogFile) revokePreview(ogPreview);
+                setOgFile(null);
+                setOgPreview(value);
+              }}
+              placeholder="https://…"
+            />
+          </label>
+          {ogPreview && (ogFile || isHttpsUrl(ogPreview)) ? (
+            <div className={styles.assetPreviews}>
+              <figure className={styles.assetPreview}>
+                <img src={ogPreview} alt="" />
+                <figcaption>Open Graph</figcaption>
+              </figure>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -631,11 +871,11 @@ function ProductForm({
         </p>
       ) : null}
       <div className={styles.formActions}>
-        <button type="button" className={styles.ghost} onClick={onCancel} disabled={busy}>
+        <button type="button" className={styles.ghost} onClick={onCancel} disabled={formBusy}>
           Cancel
         </button>
-        <button type="submit" className={styles.primary} disabled={busy}>
-          {busy ? "Saving…" : "Save product"}
+        <button type="submit" className={styles.primary} disabled={formBusy}>
+          {formBusy ? "Saving…" : "Save product"}
         </button>
       </div>
     </form>
