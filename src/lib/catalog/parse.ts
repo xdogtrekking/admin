@@ -70,7 +70,7 @@ export function slugFromData(id: string, data: Record<string, unknown>): Editori
 
 function assetsFrom(value: unknown): CatalogAsset[] {
   if (!Array.isArray(value)) return [];
-  return value.flatMap((item, index) => {
+  return value.flatMap((item) => {
     if (!item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
     const type = row.type;
@@ -83,7 +83,6 @@ function assetsFrom(value: unknown): CatalogAsset[] {
         type,
         url,
         ...(alt ? { alt } : {}),
-        sortOrder: numberOr(row.sortOrder, index),
       },
     ];
   });
@@ -128,9 +127,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
       features: stringList(seoRaw.features),
       whyRent: text(seoRaw.whyRent),
       howToRent: text(seoRaw.howToRent),
-      extra: seoRaw.extra && typeof seoRaw.extra === "object" ? (seoRaw.extra as Record<string, unknown>) : {},
     },
-    cardImageUrl: text(data.cardImageUrl),
     createdAt: text(data.createdAt),
     updatedAt: text(data.updatedAt),
     publishedAt: typeof data.publishedAt === "string" ? data.publishedAt : null,

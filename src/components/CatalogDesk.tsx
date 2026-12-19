@@ -173,11 +173,12 @@ function ProductsPanel() {
       const body: Record<string, unknown> = { ...rest };
       if (publishedAt) body.publishedAt = publishedAt;
       else if (!isNew) body.publishedAt = null;
-      // Drop legacy mode/sku/aliases from older product docs.
+      // Drop legacy mode/sku/aliases/cardImageUrl from older product docs.
       if (!isNew) {
         body.mode = deleteField();
         body.sku = deleteField();
         body.aliases = deleteField();
+        body.cardImageUrl = deleteField();
       }
       await setDoc(doc(getFirebaseFirestore(), "products", payload.id), body, { merge: !isNew });
       setCreating(false);
@@ -379,11 +380,10 @@ function ProductForm({
       return;
     }
     const cleanedAssets = assets
-      .map((asset, index) => ({
+      .map((asset) => ({
         type: asset.type,
         url: asset.url.trim(),
         ...(asset.alt.trim() ? { alt: asset.alt.trim() } : {}),
-        sortOrder: index,
       }))
       .filter((asset) => asset.url.length > 0);
     const id = initial?.id ?? newCatalogId();
@@ -393,7 +393,6 @@ function ProductForm({
     }
     const updatedAt = nowIso();
     const createdAt = initial?.createdAt ?? updatedAt;
-    const firstPhoto = cleanedAssets.find((asset) => asset.type === "photo");
     const product: ProductDoc = {
       id,
       name: name.trim(),
@@ -415,9 +414,7 @@ function ProductForm({
         features: initial?.seo.features ?? [],
         whyRent: initial?.seo.whyRent ?? "",
         howToRent: initial?.seo.howToRent ?? "",
-        extra: initial?.seo.extra ?? {},
       },
-      cardImageUrl: firstPhoto?.url ?? initial?.cardImageUrl ?? "",
       createdAt,
       updatedAt,
       publishedAt: status === "published" ? initial?.publishedAt ?? updatedAt : null,

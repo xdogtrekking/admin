@@ -6,7 +6,6 @@ export type CatalogAsset = {
   type: AssetType;
   url: string;
   alt?: string;
-  sortOrder: number;
 };
 
 export type DayPrice = {
@@ -36,9 +35,7 @@ export type ProductDoc = {
     features: string[];
     whyRent: string;
     howToRent: string;
-    extra: Record<string, unknown>;
   };
-  cardImageUrl: string;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
