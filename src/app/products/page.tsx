@@ -1,6 +1,6 @@
 "use client";
 
-import { CatalogDesk } from "@/components/CatalogDesk";
+import { CatalogDesk } from "@/components/catalog";
 import { StaffShell, UntilReady } from "@/components/StaffShell";
 
 export default function ProductsPage() {

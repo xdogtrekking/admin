@@ -1,25 +1,16 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import Link from "next/link";
 import { DayPicker } from "@/components/DayPicker";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
+import { ModuleRail } from "@/components/nav";
 import { Shimmer } from "@/components/Shimmer";
 import { StaffShell, useStaffGate } from "@/components/StaffShell";
-import { MODULES } from "@/config/modules";
 import { isRiderRole } from "@/lib/staffAccess";
 import { dayHeading, shiftIso, todayIso } from "@/lib/deskDate";
 import styles from "./page.module.css";
-
-const moduleIcons: Record<string, IconName> = {
-  customers: "user",
-  orders: "receipt",
-  products: "shop",
-  analytics: "bar-chart",
-  roles: "shield",
-};
 
 export default function DashboardPage() {
   return (
@@ -98,45 +89,7 @@ function DashboardDesk() {
             </div>
           )}
         </div>
-        {role === null ? (
-          <aside className={styles.rail} aria-label="Modules" aria-busy="true">
-            <h2 className={styles.railTitle}>Modules</h2>
-            <ul className={styles.modules}>
-              {MODULES.map((module) => (
-                <li key={module.id}>
-                  <div className={styles.moduleHold}>
-                    <Shimmer className={styles.holdIcon} />
-                    <span className={styles.moduleText}>
-                      <Shimmer className={styles.holdName} />
-                      <Shimmer className={styles.holdHint} />
-                    </span>
-                    <Shimmer className={styles.holdChevron} />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </aside>
-        ) : !rider ? <aside className={styles.rail} aria-label="Modules">
-          <h2 className={styles.railTitle}>Modules</h2>
-          <ul className={styles.modules}>
-            {MODULES.map((module) => (
-              <li key={module.id}>
-                <Link href={module.path}>
-                  <span className={styles.moduleIcon} aria-hidden>
-                    <Icon name={moduleIcons[module.id] ?? "document"} size={18} />
-                  </span>
-                  <span className={styles.moduleText}>
-                    <span className={styles.moduleName}>{module.name}</span>
-                    <span className={styles.moduleDescription}>{module.description}</span>
-                  </span>
-                  <span className={styles.chevron} aria-hidden>
-                    <Icon name="chevron-right" size={16} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </aside> : null}
+        {role === null ? <ModuleRail pending /> : !rider ? <ModuleRail /> : null}
       </div>
   );
 }

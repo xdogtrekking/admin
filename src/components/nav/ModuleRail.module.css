@@ -1,0 +1,122 @@
+.railTitle {
+  margin: 0;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-dark);
+}
+
+.moduleIcon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-circle);
+  border: 1px solid var(--border-color);
+  background: var(--bg-main);
+  color: var(--text-dark);
+}
+
+.moduleHold .holdIcon {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-circle);
+}
+
+.moduleHold .holdChevron {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.moduleHold {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.moduleText .holdName {
+  width: min(100%, 9rem);
+  height: calc(var(--font-size-14) * var(--line-height-body));
+}
+
+.moduleText .holdHint {
+  width: min(100%, 12rem);
+  height: calc(var(--font-size-12) * var(--line-height-body));
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.modules {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-card);
+}
+
+.modules a {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-12);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--text-dark);
+  transition: background-color var(--duration-base) var(--ease-standard);
+}
+
+.modules li:last-child a,
+.modules li:last-child .moduleHold {
+  border-bottom: 0;
+}
+
+.modules a:hover {
+  background: var(--bg-main);
+}
+
+.moduleText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.moduleName {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+}
+
+.moduleDescription {
+  font-size: var(--font-size-12);
+  color: var(--text-gray);
+}
+
+.chevron {
+  flex: 0 0 auto;
+  color: var(--text-gray);
+}
+
+.modules a:hover .chevron {
+  color: var(--text-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modules a {
+    transition: none;
+  }
+}

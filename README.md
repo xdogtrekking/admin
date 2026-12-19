@@ -56,7 +56,8 @@ Push to `main`.
 
 ## Config
 
-- `src/config/modules.ts` — dashboard module rail
+- `src/components/nav/` — dashboard module rail
+- `src/components/catalog/` — catalogue desk (products, categories, tags, collections)
 - `src/lib/firebase.ts` — admin Firebase web client (inlined)
 - `src/lib/catalog/` — catalogue types, pricing, pageSlug, storefront URL helpers
 - `scripts/docs-design-pin.mjs` — docs commit pin for `design/common.css`

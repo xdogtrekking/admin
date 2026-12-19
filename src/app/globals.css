@@ -8,6 +8,7 @@
  * in admin component CSS (panels --radius-md, tighter gaps/controls).
  */
 @import "../styles/xdog-common.css";
+@import "../styles/hide-scrollbars.css";
 
 /* Admin app chrome only — not design tokens.
    Zero user-agent margins so headings and lists use the spacing scale. */
@@ -20,20 +21,6 @@
 
 html {
   scroll-behavior: smooth;
-}
-
-/* Hide scrollbars on every scroller. The content still scrolls. */
-html,
-body,
-* {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-
-*::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-  display: none;
 }
 
 body {
