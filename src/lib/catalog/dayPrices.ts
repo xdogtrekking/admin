@@ -2,7 +2,7 @@ import type { DayPrice } from "./types";
 
 export type DayPriceDraft = { days: string; price: string; discountedPrice: string };
 
-/** Default rental windows for a new product or combo. The 1-day price is required on save. */
+/** Default rental windows for a new combo. The 1-day price is required on save. */
 export const DEFAULT_DAY_WINDOWS: DayPrice[] = [
   { days: 1, price: 0 },
   { days: 2, price: 0 },
@@ -23,6 +23,15 @@ function draftFrom(row: DayPrice): DayPriceDraft {
 export function dayPriceDrafts(rows: DayPrice[] | undefined): DayPriceDraft[] {
   const source = rows && rows.length > 0 ? rows : DEFAULT_DAY_WINDOWS;
   const drafts = source.map(draftFrom);
+  if (!drafts.some((row) => Number(row.days) === 1)) {
+    drafts.unshift({ days: "1", price: "", discountedPrice: "" });
+  }
+  return drafts;
+}
+
+/** Product offered lengths are the stored price rows. A new product starts with the required 1-day row only. */
+export function productDayPriceDrafts(rows: DayPrice[] | undefined): DayPriceDraft[] {
+  const drafts = (rows ?? []).map(draftFrom);
   if (!drafts.some((row) => Number(row.days) === 1)) {
     drafts.unshift({ days: "1", price: "", discountedPrice: "" });
   }

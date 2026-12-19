@@ -49,6 +49,7 @@ export { keptAssetDrafts, prepareProductMedia, type ProductAssetDraft } from "./
 export {
   DEFAULT_DAY_WINDOWS,
   dayPriceDrafts,
+  productDayPriceDrafts,
   missingOneDayPrice,
   type DayPriceDraft,
 } from "./dayPrices";

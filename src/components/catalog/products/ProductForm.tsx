@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   catalogAssetMatchesRow,
   computeSortPrice,
-  dayPriceDrafts,
+  productDayPriceDrafts,
   isCatalogId,
   missingOneDayPrice,
   isCatalogImageFile,
@@ -58,18 +58,6 @@ function shareSizeLabel(bytes: number | null): string {
   const kb = bytes / 1024;
   const shown = kb >= 10 ? String(Math.round(kb)) : kb.toFixed(1);
   return `${shown} KB`;
-}
-
-function parseOfferedDays(value: string): number[] | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  const days: number[] = [];
-  for (const part of trimmed.split(/[,\s]+/).filter(Boolean)) {
-    const next = Number(part);
-    if (!Number.isInteger(next) || next <= 0) return [];
-    days.push(next);
-  }
-  return days;
 }
 
 function emptyAsset(type: AssetType = "photo"): AssetDraft {
@@ -136,11 +124,10 @@ export function ProductForm({
   const [buy, setBuy] = useState(initial?.buy ?? false);
   const [rent, setRent] = useState(initial?.rent ?? true);
   const [brand, setBrand] = useState(initial?.brand ?? "");
-  const [offeredDays, setOfferedDays] = useState(initial?.daysOverride?.join(", ") ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
   const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
-  const [days, setDays] = useState<DayDraft[]>(() => dayPriceDrafts(initial?.dayPrices));
+  const [days, setDays] = useState<DayDraft[]>(() => productDayPriceDrafts(initial?.dayPrices));
   const [productId] = useState(() => initial?.id ?? newCatalogId());
   const [assetState] = useState(() => {
     const rows = initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()];
@@ -400,18 +387,6 @@ export function ProductForm({
       setError("Add at least one day-to-price row.");
       return;
     }
-    const daysOverride = parseOfferedDays(offeredDays);
-    if (daysOverride && daysOverride.length === 0) {
-      setError("Days must be positive whole numbers.");
-      return;
-    }
-    if (daysOverride) {
-      const priced = new Set(dayPrices.map((row) => row.days));
-      if (daysOverride.some((day) => !priced.has(day))) {
-        setError("Each offered day needs a matching day-to-price row.");
-        return;
-      }
-    }
     const oversized = assets.find((asset) => asset.type === "photo" && asset.shareBytes != null && asset.shareBytes > SHARE_PHOTO_MAX_BYTES);
     if (oversized) {
       setError("The share JPEG must stay at most 500 KB.");
@@ -470,7 +445,6 @@ export function ProductForm({
       attributes: initial?.attributes ?? [],
       assets: cleanedAssets,
       ogImageUrl: nextOgImageUrl,
-      daysOverride,
       dayPrices,
       sortPrice: computeSortPrice(dayPrices),
       seo: {
@@ -800,19 +774,6 @@ export function ProductForm({
         onDelete={(key) => setConfirmDelete({ kind: "share", key })}
         deleteDisabled={formBusy}
       />
-
-      <div className={styles.fields}>
-        <label className={styles.label}>
-          Days
-          <input
-            className={styles.input}
-            value={offeredDays}
-            onChange={(event) => setOfferedDays(event.target.value)}
-            placeholder="2, 3, 4, 10"
-          />
-          <span className={styles.hint}>Leave blank to use the default rental days.</span>
-        </label>
-      </div>
 
       <MembershipChecks
         title="Categories"

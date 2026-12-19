@@ -79,6 +79,9 @@ export function ProductsPanel() {
       body.pageSlug = payload.pageSlug;
       // Stored product quantity stays on the record. This save does not write or clear it.
       delete body.quantity;
+      // Offered rental lengths are the day-to-price rows. Do not keep a separate Days list.
+      delete body.daysOverride;
+      if (!isNew) body.daysOverride = deleteField();
       if (publishedAt) body.publishedAt = publishedAt;
       else if (!isNew) body.publishedAt = null;
       // Drop legacy mode/sku/aliases/cardImageUrl/sell from older product docs.
