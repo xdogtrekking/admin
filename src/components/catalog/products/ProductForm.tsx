@@ -130,7 +130,7 @@ export function ProductForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
-  const [slugTouched, setSlugTouched] = useState(Boolean(initial));
+  const [slugTouched, setSlugTouched] = useState(false);
   const [description, setDescription] = useState(initial?.seo.description ?? "");
   const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "draft");
   const [buy, setBuy] = useState(initial?.buy ?? false);

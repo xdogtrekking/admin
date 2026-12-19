@@ -75,6 +75,8 @@ export function ProductsPanel() {
     try {
       const { publishedAt, ...rest } = payload;
       const body: Record<string, unknown> = { ...rest };
+      // Create and edit both write the form pageSlug. A changed slug replaces the stored one.
+      body.pageSlug = payload.pageSlug;
       // Stored product quantity stays on the record. This save does not write or clear it.
       delete body.quantity;
       if (publishedAt) body.publishedAt = publishedAt;
