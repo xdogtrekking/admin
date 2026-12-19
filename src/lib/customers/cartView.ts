@@ -1,6 +1,9 @@
 import { doc, getDoc } from "firebase/firestore";
-import { comboFromData, productFromData, type CatalogAsset } from "@/lib/catalog";
+import { comboFromData, productFromData, storefrontComboUrl, storefrontProductUrl, type CatalogAsset } from "@/lib/catalog";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
+
+/** Live storefront. Custom domain still serves the previous site, so product pages are on Pages. */
+const STOREFRONT_ORIGIN = "https://xdogtrekking.github.io/website";
 
 export type CartLineView = {
   docId: string;
@@ -15,6 +18,7 @@ export type CartLineView = {
   name: string;
   image: string;
   collectionName: string;
+  pageUrl: string;
 };
 
 function text(value: unknown): string {
@@ -40,6 +44,12 @@ async function readRecord(collectionName: string, id: string): Promise<Record<st
   }
 }
 
+function storefrontPageUrl(productSlug: string, comboSlug: string): string {
+  const path = productSlug ? storefrontProductUrl(productSlug) : comboSlug ? storefrontComboUrl(comboSlug) : "";
+  if (!path) return "";
+  return `${STOREFRONT_ORIGIN}${path.endsWith("/") ? path : `${path}/`}`;
+}
+
 async function displayImage(stored: string): Promise<string> {
   if (!stored) return "";
   try {
@@ -51,7 +61,7 @@ async function displayImage(stored: string): Promise<string> {
 
 /** Catalogue names and photos for lines already read from the cart. Does not write. */
 export async function presentCartLines(
-  lines: Omit<CartLineView, "name" | "image" | "collectionName">[],
+  lines: Omit<CartLineView, "name" | "image" | "collectionName" | "pageUrl">[],
 ): Promise<CartLineView[]> {
   const productIds = uniqueIds(lines.map((line) => line.productId));
   const comboIds = uniqueIds(lines.map((line) => line.comboId));
@@ -86,6 +96,7 @@ export async function presentCartLines(
         name,
         image: await displayImage(stored),
         collectionName,
+        pageUrl: storefrontPageUrl(product?.pageSlug ?? "", combo?.pageSlug ?? ""),
       };
     }),
   );

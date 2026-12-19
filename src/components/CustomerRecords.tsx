@@ -356,7 +356,7 @@ function cartText(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function cartLineFromData(docId: string, data: Record<string, unknown>): Omit<CartLineView, "name" | "image" | "collectionName"> {
+function cartLineFromData(docId: string, data: Record<string, unknown>): Omit<CartLineView, "name" | "image" | "collectionName" | "pageUrl"> {
   return {
     docId,
     id: cartText(data.id) || docId,
@@ -990,8 +990,18 @@ export function CustomerDetail({ id }: { id: string }) {
                     <span>Quantity {line.quantity == null ? "—" : line.quantity}</span>
                     {line.size ? <span>Size {line.size}</span> : null}
                     {line.collectionId ? <span>Collection {line.collectionName || line.collectionId}</span> : null}
-                    {line.updatedAt ? <span>Updated {line.updatedAt}</span> : null}
                   </div>
+                  {line.pageUrl ? (
+                    <a
+                      className={styles.cartOpen}
+                      href={line.pageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open ${line.name} in a new tab`}
+                    >
+                      <Icon name="open" size={16} />
+                    </a>
+                  ) : null}
                 </li>
               ))}
             </ul>
