@@ -281,7 +281,7 @@ function ProductsPanel() {
 }
 
 type DayDraft = { days: string; price: string; discountedPrice: string };
-type AssetDraft = { type: AssetType; url: string; alt: string };
+type AssetDraft = { type: AssetType; url: string };
 
 function ProductForm({
   initial,
@@ -320,8 +320,8 @@ function ProductForm({
   );
   const [assets, setAssets] = useState<AssetDraft[]>(
     initial?.assets.length
-      ? initial.assets.map((asset) => ({ type: asset.type, url: asset.url, alt: asset.alt ?? "" }))
-      : [{ type: "photo", url: "", alt: "" }],
+      ? initial.assets.map((asset) => ({ type: asset.type, url: asset.url }))
+      : [{ type: "photo", url: "" }],
   );
   const [error, setError] = useState("");
   const statusLabelId = useId();
@@ -383,7 +383,6 @@ function ProductForm({
       .map((asset) => ({
         type: asset.type,
         url: asset.url.trim(),
-        ...(asset.alt.trim() ? { alt: asset.alt.trim() } : {}),
       }))
       .filter((asset) => asset.url.length > 0);
     const id = initial?.id ?? newCatalogId();
@@ -588,7 +587,7 @@ function ProductForm({
           <button
             type="button"
             className={styles.ghost}
-            onClick={() => setAssets([...assets, { type: "photo", url: "", alt: "" }])}
+            onClick={() => setAssets([...assets, { type: "photo", url: "" }])}
           >
             Add asset
           </button>

@@ -77,12 +77,10 @@ function assetsFrom(value: unknown): CatalogAsset[] {
     if (type !== "photo" && type !== "videoShort" && type !== "videoLong" && type !== "youtube") return [];
     const url = text(row.url);
     if (!url) return [];
-    const alt = text(row.alt);
     return [
       {
         type,
         url,
-        ...(alt ? { alt } : {}),
       },
     ];
   });

@@ -5,7 +5,6 @@ export type AssetType = "photo" | "videoShort" | "videoLong" | "youtube";
 export type CatalogAsset = {
   type: AssetType;
   url: string;
-  alt?: string;
 };
 
 export type DayPrice = {
