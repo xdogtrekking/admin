@@ -22,7 +22,7 @@ const tabs: { id: DeskTab; label: string; icon: IconName }[] = [
   { id: "products", label: "Products", icon: "shop" },
   { id: "categories", label: "Categories", icon: "grid" },
   { id: "tags", label: "Tags", icon: "tag" },
-  { id: "combos", label: "Combos", icon: "package" },
+  { id: "combos", label: "Combos", icon: "combo" },
   { id: "collections", label: "Collections", icon: "document" },
 ];
 

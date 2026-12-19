@@ -17,3 +17,6 @@ service-account*.json
 
 # Generated from docs design/common.css at build/dev — not a second source of truth
 /src/styles/xdog-common.css
+
+# Generated from docs icons at build/dev — not a second source of truth
+/src/lib/catalog/categoryIcons.generated.ts

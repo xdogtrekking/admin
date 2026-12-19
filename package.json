@@ -6,9 +6,10 @@
   "type": "module",
   "scripts": {
     "fetch:common-css": "node scripts/fetch-common-css.mjs",
-    "predev": "npm run fetch:common-css",
+    "fetch:category-icons": "node scripts/fetch-category-icons.mjs",
+    "predev": "npm run fetch:common-css && npm run fetch:category-icons",
     "dev": "next dev --turbopack",
-    "prebuild": "npm run fetch:common-css",
+    "prebuild": "npm run fetch:common-css && npm run fetch:category-icons",
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",

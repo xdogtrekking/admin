@@ -36,6 +36,11 @@ jobs:
           DOCS_READ_TOKEN: ${{ secrets.DOCS_READ_TOKEN }}
         run: npm run fetch:common-css
 
+      - name: Fetch category icons from docs (pinned)
+        env:
+          DOCS_READ_TOKEN: ${{ secrets.DOCS_READ_TOKEN }}
+        run: npm run fetch:category-icons
+
       - name: Build static export
         env:
           GITHUB_PAGES: "true"
