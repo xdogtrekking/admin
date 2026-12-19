@@ -1,0 +1,1582 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  collection,
+  doc,
+  getDocs,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  deleteField,
+  arrayUnion,
+  arrayRemove,
+} from "firebase/firestore";
+import { deleteCategoryWithCascade, deleteSlugWithCascade } from "@/lib/catalog/cascade";
+import {
+  DEFAULT_CATEGORY_ICON,
+  DEFAULT_TAG_BACKGROUND_COLOR,
+  DEFAULT_TAG_TEXT_COLOR,
+  categoryIcon,
+  tagBackgroundColor,
+  tagTextColor,
+} from "@/lib/catalog/defaults";
+import { normalizeCategoryIcon, normalizeHexColor } from "@/lib/catalog/hex";
+import { newCatalogId } from "@/lib/catalog/ids";
+import { categoryFromData, productFromData, slugFromData, tagFromData } from "@/lib/catalog/parse";
+import { slugifyPageSlug, validateProductPageSlug, validateTaxonomyPageSlug } from "@/lib/catalog/pageSlug";
+import { computeSortPrice } from "@/lib/catalog/pricing";
+import type {
+  AssetType,
+  CategoryDoc,
+  DayPrice,
+  EditorialSlugDoc,
+  ProductDoc,
+  PublishStatus,
+  TagDoc,
+} from "@/lib/catalog/types";
+import {
+  storefrontCategoryUrl,
+  storefrontProductUrl,
+  storefrontPromoSlugUrl,
+  storefrontTagUrl,
+} from "@/lib/catalog/urls";
+import { getFirebaseFirestore } from "@/lib/firebase";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
+import { OptionMenu } from "./OptionMenu";
+import { Shimmer } from "./Shimmer";
+import { useStaffGate } from "./StaffShell";
+import styles from "./CatalogDesk.module.css";
+
+type DeskTab = "products" | "categories" | "tags" | "slugs";
+
+const tabs: { id: DeskTab; label: string }[] = [
+  { id: "products", label: "Products" },
+  { id: "categories", label: "Categories" },
+  { id: "tags", label: "Tags" },
+  { id: "slugs", label: "Promo slugs" },
+];
+
+const statusOptions = ["draft", "published"] as const;
+const assetTypes: AssetType[] = ["photo", "videoShort", "videoLong", "youtube"];
+
+const defaultDayRows: DayPrice[] = [
+  { days: 2, price: 0 },
+  { days: 3, price: 0 },
+  { days: 4, price: 0 },
+  { days: 10, price: 0 },
+];
+
+function readError(error: unknown): "denied" | "other" {
+  const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "";
+  return code.includes("permission-denied") ? "denied" : "other";
+}
+
+function nowIso(): string {
+  return new Date().toISOString();
+}
+
+function isPackIcon(name: string): name is IconName {
+  return name === "package" || name === "shop" || name === "truck" || name === "calendar";
+}
+
+export function CatalogDesk() {
+  const gate = useStaffGate();
+  const [tab, setTab] = useState<DeskTab>("products");
+
+  if (gate === "pending") {
+    return (
+      <div className={styles.desk} aria-busy="true">
+        <Shimmer width="40%" />
+        <Shimmer width="100%" />
+        <Shimmer width="100%" />
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.desk}>
+      <div className={styles.tabs} role="tablist" aria-label="Catalogue">
+        {tabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            className={styles.tab}
+            aria-selected={tab === item.id}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      {tab === "products" ? <ProductsPanel /> : null}
+      {tab === "categories" ? <CategoriesPanel /> : null}
+      {tab === "tags" ? <TagsPanel /> : null}
+      {tab === "slugs" ? <SlugsPanel /> : null}
+    </div>
+  );
+}
+
+function ProductsPanel() {
+  const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
+  const [message, setMessage] = useState("");
+  const [products, setProducts] = useState<ProductDoc[]>([]);
+  const [categories, setCategories] = useState<CategoryDoc[]>([]);
+  const [tags, setTags] = useState<TagDoc[]>([]);
+  const [slugs, setSlugs] = useState<EditorialSlugDoc[]>([]);
+  const [editing, setEditing] = useState<ProductDoc | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function reload() {
+    setStatus("loading");
+    try {
+      const db = getFirebaseFirestore();
+      const [productSnap, categorySnap, tagSnap, slugSnap] = await Promise.all([
+        getDocs(query(collection(db, "products"), orderBy("updatedAt", "desc"))),
+        getDocs(query(collection(db, "categories"), orderBy("sortOrder", "asc"))),
+        getDocs(query(collection(db, "tags"), orderBy("name", "asc"))),
+        getDocs(query(collection(db, "slugs"), orderBy("name", "asc"))),
+      ]);
+      setProducts(productSnap.docs.map((row) => productFromData(row.id, row.data() as Record<string, unknown>)));
+      setCategories(categorySnap.docs.map((row) => categoryFromData(row.id, row.data() as Record<string, unknown>)));
+      setTags(tagSnap.docs.map((row) => tagFromData(row.id, row.data() as Record<string, unknown>)));
+      setSlugs(slugSnap.docs.map((row) => slugFromData(row.id, row.data() as Record<string, unknown>)));
+      setMessage(productSnap.empty ? "No products yet." : "");
+      setStatus("ready");
+    } catch (error) {
+      if (readError(error) === "denied") {
+        setStatus("denied");
+        setMessage("This phone cannot read the catalogue yet.");
+      } else {
+        setStatus("error");
+        setMessage("Could not load products.");
+      }
+    }
+  }
+
+  useEffect(() => {
+    void reload();
+  }, []);
+
+  async function saveProduct(payload: ProductDoc, isNew: boolean) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const { publishedAt, ...rest } = payload;
+      const body: Record<string, unknown> = { ...rest };
+      if (publishedAt) body.publishedAt = publishedAt;
+      else if (!isNew) body.publishedAt = null;
+      await setDoc(doc(getFirebaseFirestore(), "products", payload.id), body, { merge: !isNew });
+      setCreating(false);
+      setEditing(null);
+      await reload();
+    } catch (error) {
+      setMessage(
+        readError(error) === "denied"
+          ? "Staff write to products is denied by Firestore rules. Rules need an isStaff() write allow on products."
+          : "Could not save this product.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setProductStatus(product: ProductDoc, next: PublishStatus) {
+    setBusy(true);
+    try {
+      const updatedAt = nowIso();
+      const patch: Record<string, unknown> = { status: next, updatedAt };
+      if (next === "published") patch.publishedAt = updatedAt;
+      await updateDoc(doc(getFirebaseFirestore(), "products", product.id), patch);
+      await reload();
+    } catch (error) {
+      setMessage(readError(error) === "denied" ? "Staff cannot update product status yet." : "Could not update status.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (creating || editing) {
+    return (
+      <ProductForm
+        initial={editing}
+        categories={categories}
+        tags={tags}
+        slugs={slugs}
+        busy={busy}
+        onCancel={() => {
+          setCreating(false);
+          setEditing(null);
+        }}
+        onSave={(docPayload) => void saveProduct(docPayload, !editing)}
+      />
+    );
+  }
+
+  return (
+    <div className={styles.desk}>
+      <div className={styles.toolbar}>
+        <p className={styles.note}>All products — draft and published.</p>
+        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
+          Add product
+        </button>
+      </div>
+      {status === "loading" ? (
+        <div aria-busy="true">
+          <Shimmer width="100%" />
+          <Shimmer width="100%" />
+        </div>
+      ) : null}
+      {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
+      {status === "ready" && products.length > 0 ? (
+        <div className={styles.table}>
+          <div className={styles.head}>
+            <span>Name</span>
+            <span>Page slug</span>
+            <span>Status</span>
+            <span>Actions</span>
+          </div>
+          <ul className={styles.rows}>
+            {products.map((product) => (
+              <li key={product.id}>
+                <div className={styles.row}>
+                  <span className={styles.rowName}>{product.name || "Untitled"}</span>
+                  <span className={styles.meta}>{storefrontProductUrl(product.pageSlug)}</span>
+                  <span className={styles.meta}>{product.status}</span>
+                  <div className={styles.rowActions}>
+                    <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(product)}>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.ghost}
+                      disabled={busy}
+                      onClick={() => void setProductStatus(product, product.status === "published" ? "draft" : "published")}
+                    >
+                      {product.status === "published" ? "Unpublish" : "Publish"}
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+type DayDraft = { days: string; price: string; discountedPrice: string };
+type AssetDraft = { type: AssetType; url: string; alt: string };
+
+function ProductForm({
+  initial,
+  categories,
+  tags,
+  slugs,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  initial: ProductDoc | null;
+  categories: CategoryDoc[];
+  tags: TagDoc[];
+  slugs: EditorialSlugDoc[];
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (product: ProductDoc) => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initial));
+  const [description, setDescription] = useState(initial?.seo.description ?? "");
+  const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "draft");
+  const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
+  const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
+  const [slugIds, setSlugIds] = useState<string[]>(initial?.slugIds ?? []);
+  const [days, setDays] = useState<DayDraft[]>(
+    (initial?.dayPrices.length ? initial.dayPrices : defaultDayRows).map((row) => ({
+      days: String(row.days),
+      price: String(row.price || ""),
+      discountedPrice: row.discountedPrice != null ? String(row.discountedPrice) : "",
+    })),
+  );
+  const [assets, setAssets] = useState<AssetDraft[]>(
+    initial?.assets.length
+      ? initial.assets.map((asset) => ({ type: asset.type, url: asset.url, alt: asset.alt ?? "" }))
+      : [{ type: "photo", url: "", alt: "" }],
+  );
+  const [error, setError] = useState("");
+  const statusLabelId = useId();
+
+  function onNameChange(value: string) {
+    setName(value);
+    if (!slugTouched) setPageSlug(slugifyPageSlug(value));
+  }
+
+  function toggleId(list: string[], id: string, on: boolean): string[] {
+    if (on) return list.includes(id) ? list : [...list, id];
+    return list.filter((item) => item !== id);
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    const slugCheck = validateProductPageSlug(pageSlug || name);
+    if (!slugCheck.ok) {
+      setError(slugCheck.error);
+      return;
+    }
+    if (!name.trim()) {
+      setError("Name is required.");
+      return;
+    }
+    const dayPrices: DayPrice[] = [];
+    for (const row of days) {
+      const dayCount = Number(row.days);
+      const price = Number(row.price);
+      if (!Number.isFinite(dayCount) || dayCount <= 0) {
+        setError("Each day row needs a positive day count.");
+        return;
+      }
+      if (!Number.isFinite(price) || price < 0) {
+        setError("Each day row needs a price (INR integer).");
+        return;
+      }
+      const entry: DayPrice = { days: dayCount, price: Math.round(price) };
+      if (row.discountedPrice.trim()) {
+        const discounted = Number(row.discountedPrice);
+        if (!Number.isFinite(discounted) || discounted < 0) {
+          setError("Discounted price must be a non-negative number when set.");
+          return;
+        }
+        entry.discountedPrice = Math.round(discounted);
+      }
+      dayPrices.push(entry);
+    }
+    if (dayPrices.length === 0) {
+      setError("Add at least one day-to-price row.");
+      return;
+    }
+    const cleanedAssets = assets
+      .map((asset, index) => ({
+        type: asset.type,
+        url: asset.url.trim(),
+        ...(asset.alt.trim() ? { alt: asset.alt.trim() } : {}),
+        sortOrder: index,
+      }))
+      .filter((asset) => asset.url.length > 0);
+    const id = initial?.id ?? newCatalogId();
+    const updatedAt = nowIso();
+    const createdAt = initial?.createdAt ?? updatedAt;
+    const firstPhoto = cleanedAssets.find((asset) => asset.type === "photo");
+    const product: ProductDoc = {
+      id,
+      name: name.trim(),
+      pageSlug: slugCheck.pageSlug,
+      status,
+      sku: initial?.sku ?? "",
+      mode: initial?.mode ?? "rent",
+      brand: initial?.brand ?? "",
+      categoryIds,
+      slugIds,
+      tagIds,
+      attributes: initial?.attributes ?? [],
+      assets: cleanedAssets,
+      daysOverride: null,
+      dayPrices,
+      sortPrice: computeSortPrice(dayPrices),
+      seo: {
+        description: description.trim(),
+        features: initial?.seo.features ?? [],
+        whyRent: initial?.seo.whyRent ?? "",
+        howToRent: initial?.seo.howToRent ?? "",
+        extra: initial?.seo.extra ?? {},
+      },
+      aliases: initial?.aliases ?? [],
+      cardImageUrl: firstPhoto?.url ?? initial?.cardImageUrl ?? "",
+      createdAt,
+      updatedAt,
+      publishedAt: status === "published" ? initial?.publishedAt ?? updatedAt : null,
+    };
+    onSave(product);
+  }
+
+  return (
+    <form className={styles.form} onSubmit={submit}>
+      <h2 className={styles.formTitle}>{initial ? "Edit product" : "Add product"}</h2>
+      <div className={styles.fields}>
+        <label className={styles.label}>
+          Name
+          <input className={styles.input} value={name} onChange={(event) => onNameChange(event.target.value)} required />
+        </label>
+        <label className={styles.label}>
+          Page slug
+          <input
+            className={styles.input}
+            value={pageSlug}
+            onChange={(event) => {
+              setSlugTouched(true);
+              setPageSlug(event.target.value);
+            }}
+            required
+          />
+          <span className={styles.pathPreview}>{storefrontProductUrl(slugifyPageSlug(pageSlug) || "…")}</span>
+        </label>
+        <label className={`${styles.label} ${styles.fieldsWide}`}>
+          Description
+          <textarea className={styles.textarea} value={description} onChange={(event) => setDescription(event.target.value)} />
+        </label>
+        <div className={styles.label}>
+          <span id={statusLabelId}>Status</span>
+          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
+        </div>
+      </div>
+
+      <div className={styles.label}>
+        Day to price (INR)
+        <span className={styles.hint}>Optional discountedPrice is what the customer pays when set.</span>
+        <div className={styles.dayRows}>
+          {days.map((row, index) => (
+            <div key={index} className={styles.dayRow}>
+              <label className={styles.label}>
+                Days
+                <input
+                  className={styles.input}
+                  inputMode="numeric"
+                  value={row.days}
+                  onChange={(event) => {
+                    const next = [...days];
+                    next[index] = { ...row, days: event.target.value };
+                    setDays(next);
+                  }}
+                />
+              </label>
+              <label className={styles.label}>
+                Price
+                <input
+                  className={styles.input}
+                  inputMode="numeric"
+                  value={row.price}
+                  onChange={(event) => {
+                    const next = [...days];
+                    next[index] = { ...row, price: event.target.value };
+                    setDays(next);
+                  }}
+                />
+              </label>
+              <label className={styles.label}>
+                Discounted
+                <input
+                  className={styles.input}
+                  inputMode="numeric"
+                  value={row.discountedPrice}
+                  onChange={(event) => {
+                    const next = [...days];
+                    next[index] = { ...row, discountedPrice: event.target.value };
+                    setDays(next);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                className={styles.ghost}
+                aria-label="Remove day row"
+                onClick={() => setDays(days.filter((_, i) => i !== index))}
+                disabled={days.length <= 1}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className={styles.ghost}
+            onClick={() => setDays([...days, { days: "", price: "", discountedPrice: "" }])}
+          >
+            Add day option
+          </button>
+        </div>
+      </div>
+
+      <div className={styles.label}>
+        Assets
+        <span className={styles.hint}>Photos, short/long videos, YouTube URLs.</span>
+        <div className={styles.assetRows}>
+          {assets.map((asset, index) => (
+            <div key={index} className={styles.assetRow}>
+              <label className={styles.label}>
+                Type
+                <select
+                  className={styles.input}
+                  value={asset.type}
+                  onChange={(event) => {
+                    const next = [...assets];
+                    next[index] = { ...asset, type: event.target.value as AssetType };
+                    setAssets(next);
+                  }}
+                >
+                  {assetTypes.map((type) => (
+                    <option key={type} value={type}>
+                      {type}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={styles.label}>
+                URL
+                <input
+                  className={styles.input}
+                  value={asset.url}
+                  onChange={(event) => {
+                    const next = [...assets];
+                    next[index] = { ...asset, url: event.target.value };
+                    setAssets(next);
+                  }}
+                  placeholder="https://…"
+                />
+              </label>
+              <button
+                type="button"
+                className={styles.ghost}
+                aria-label="Remove asset"
+                onClick={() => setAssets(assets.filter((_, i) => i !== index))}
+                disabled={assets.length <= 1}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            className={styles.ghost}
+            onClick={() => setAssets([...assets, { type: "photo", url: "", alt: "" }])}
+          >
+            Add asset
+          </button>
+        </div>
+      </div>
+
+      <MembershipChecks
+        title="Categories"
+        items={categories.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        selected={categoryIds}
+        onToggle={(id, on) => setCategoryIds(toggleId(categoryIds, id, on))}
+      />
+      <MembershipChecks
+        title="Tags"
+        items={tags.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        selected={tagIds}
+        onToggle={(id, on) => setTagIds(toggleId(tagIds, id, on))}
+      />
+      <MembershipChecks
+        title="Promo slugs"
+        items={slugs.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        selected={slugIds}
+        onToggle={(id, on) => setSlugIds(toggleId(slugIds, id, on))}
+      />
+
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className={styles.formActions}>
+        <button type="button" className={styles.ghost} onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+        <button type="submit" className={styles.primary} disabled={busy}>
+          {busy ? "Saving…" : "Save product"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function MembershipChecks({
+  title,
+  items,
+  selected,
+  onToggle,
+}: {
+  title: string;
+  items: { id: string; label: string }[];
+  selected: string[];
+  onToggle: (id: string, on: boolean) => void;
+}) {
+  return (
+    <div className={styles.label}>
+      {title}
+      {items.length === 0 ? <span className={styles.hint}>Create taxonomy items first.</span> : null}
+      <div className={styles.checkGrid}>
+        {items.map((item) => (
+          <label key={item.id} className={styles.check}>
+            <input
+              type="checkbox"
+              checked={selected.includes(item.id)}
+              onChange={(event) => onToggle(item.id, event.target.checked)}
+            />
+            {item.label}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CategoriesPanel() {
+  const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
+  const [message, setMessage] = useState("");
+  const [rows, setRows] = useState<CategoryDoc[]>([]);
+  const [products, setProducts] = useState<ProductDoc[]>([]);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<CategoryDoc | null>(null);
+  const [linking, setLinking] = useState<CategoryDoc | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<CategoryDoc | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function reload() {
+    setStatus("loading");
+    try {
+      const db = getFirebaseFirestore();
+      const [categorySnap, productSnap] = await Promise.all([
+        getDocs(query(collection(db, "categories"), orderBy("sortOrder", "asc"))),
+        getDocs(query(collection(db, "products"), orderBy("name", "asc"))),
+      ]);
+      setRows(categorySnap.docs.map((row) => categoryFromData(row.id, row.data() as Record<string, unknown>)));
+      setProducts(productSnap.docs.map((row) => productFromData(row.id, row.data() as Record<string, unknown>)));
+      setMessage(categorySnap.empty ? "No categories yet." : "");
+      setStatus("ready");
+    } catch (error) {
+      setStatus(readError(error) === "denied" ? "denied" : "error");
+      setMessage(readError(error) === "denied" ? "This phone cannot read categories." : "Could not load categories.");
+    }
+  }
+
+  useEffect(() => {
+    void reload();
+  }, []);
+
+  async function saveCategory(draft: {
+    id?: string;
+    name: string;
+    pageSlug: string;
+    status: PublishStatus;
+    icon: string | null;
+    sortOrder: number;
+  }) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const id = draft.id ?? newCatalogId();
+      const updatedAt = nowIso();
+      const body: Record<string, unknown> = {
+        id,
+        name: draft.name,
+        pageSlug: draft.pageSlug,
+        parentId: null,
+        path: [id],
+        sortOrder: draft.sortOrder,
+        status: draft.status,
+        searchExportPath: `search/categories/${id}.json`,
+        searchExportUpdatedAt: null,
+        updatedAt,
+      };
+      if (draft.icon) body.icon = draft.icon;
+      else if (draft.id) body.icon = deleteField();
+      await setDoc(doc(getFirebaseFirestore(), "categories", id), body, { merge: Boolean(draft.id) });
+      setCreating(false);
+      setEditing(null);
+      await reload();
+    } catch (error) {
+      setMessage(
+        readError(error) === "denied"
+          ? "Staff write to categories is denied by Firestore rules."
+          : "Could not save this category.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmRemove() {
+    if (!confirmDelete) return;
+    const target = confirmDelete;
+    setConfirmDelete(null);
+    setBusy(true);
+    try {
+      await deleteCategoryWithCascade(getFirebaseFirestore(), target.id);
+      await reload();
+    } catch (error) {
+      setMessage(readError(error) === "denied" ? "Staff cannot delete categories yet." : "Could not delete category.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function setProductLink(productId: string, categoryId: string, on: boolean) {
+    setBusy(true);
+    try {
+      await updateDoc(doc(getFirebaseFirestore(), "products", productId), {
+        categoryIds: on ? arrayUnion(categoryId) : arrayRemove(categoryId),
+        updatedAt: nowIso(),
+      });
+      await reload();
+    } catch (error) {
+      setMessage(readError(error) === "denied" ? "Staff cannot link products yet." : "Could not update product categories.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (creating || editing) {
+    return (
+      <CategoryForm
+        initial={editing}
+        busy={busy}
+        onCancel={() => {
+          setCreating(false);
+          setEditing(null);
+        }}
+        onSave={(draft) => void saveCategory(draft)}
+      />
+    );
+  }
+
+  if (linking) {
+    return (
+      <div className={styles.form}>
+        <h2 className={styles.formTitle}>Link products — {linking.name}</h2>
+        <p className={styles.hint}>Add or remove this category id on product categoryIds.</p>
+        <div className={styles.checkGrid}>
+          {products.map((product) => (
+            <label key={product.id} className={styles.check}>
+              <input
+                type="checkbox"
+                checked={product.categoryIds.includes(linking.id)}
+                disabled={busy}
+                onChange={(event) => void setProductLink(product.id, linking.id, event.target.checked)}
+              />
+              {product.name || product.pageSlug}
+            </label>
+          ))}
+        </div>
+        {products.length === 0 ? <p className={styles.note}>No products to link.</p> : null}
+        {message ? <p className={styles.error}>{message}</p> : null}
+        <div className={styles.formActions}>
+          <button type="button" className={styles.ghost} onClick={() => setLinking(null)}>
+            Done
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.desk}>
+      <div className={styles.toolbar}>
+        <p className={styles.note}>
+          Default icon in code: <code>{DEFAULT_CATEGORY_ICON}</code>
+        </p>
+        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
+          Add category
+        </button>
+      </div>
+      {status === "loading" ? <Shimmer width="100%" /> : null}
+      {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
+      {status === "ready" && rows.length > 0 ? (
+        <div className={styles.table}>
+          <div className={styles.head}>
+            <span>Name</span>
+            <span>Path</span>
+            <span>Icon</span>
+            <span>Actions</span>
+          </div>
+          <ul className={styles.rows}>
+            {rows.map((row) => {
+              const iconValue = categoryIcon(row.icon);
+              const hex = iconValue.startsWith("#");
+              return (
+                <li key={row.id}>
+                  <div className={styles.row}>
+                    <span className={styles.rowName}>{row.name}</span>
+                    <span className={styles.meta}>{storefrontCategoryUrl(row.pageSlug)}</span>
+                    <span
+                      className={styles.iconSwatch}
+                      data-hex={hex ? "true" : "false"}
+                      style={hex ? { background: iconValue } : undefined}
+                      title={row.icon ? `Override: ${row.icon}` : `Default: ${DEFAULT_CATEGORY_ICON}`}
+                    >
+                      {hex ? null : <Icon name={isPackIcon(iconValue) ? iconValue : "package"} size={16} />}
+                    </span>
+                    <div className={styles.rowActions}>
+                      <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
+                        Edit
+                      </button>
+                      <button type="button" className={styles.ghost} disabled={busy} onClick={() => setLinking(row)}>
+                        Link products
+                      </button>
+                      <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={`Delete ${confirmDelete.name}?`}
+          body="This removes the category id from every product’s categoryIds. Products stay."
+          confirmLabel="Delete"
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => void confirmRemove()}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function CategoryForm({
+  initial,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  initial: CategoryDoc | null;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (draft: {
+    id?: string;
+    name: string;
+    pageSlug: string;
+    status: PublishStatus;
+    icon: string | null;
+    sortOrder: number;
+  }) => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initial));
+  const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "published");
+  const [icon, setIcon] = useState(initial?.icon ?? "");
+  const [sortOrder, setSortOrder] = useState(String(initial?.sortOrder ?? 10));
+  const [error, setError] = useState("");
+  const statusLabelId = useId();
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const slugCheck = validateTaxonomyPageSlug(pageSlug || name);
+    if (!slugCheck.ok) {
+      setError(slugCheck.error);
+      return;
+    }
+    if (!name.trim()) {
+      setError("Name is required.");
+      return;
+    }
+    const iconCheck = normalizeCategoryIcon(icon);
+    if (!iconCheck.ok) {
+      setError(iconCheck.error);
+      return;
+    }
+    const order = Number(sortOrder);
+    onSave({
+      id: initial?.id,
+      name: name.trim(),
+      pageSlug: slugCheck.pageSlug,
+      status,
+      icon: iconCheck.value,
+      sortOrder: Number.isFinite(order) ? order : 10,
+    });
+  }
+
+  return (
+    <form className={styles.form} onSubmit={submit}>
+      <h2 className={styles.formTitle}>{initial ? "Edit category" : "Add category"}</h2>
+      <div className={styles.fields}>
+        <label className={styles.label}>
+          Name
+          <input
+            className={styles.input}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              if (!slugTouched) setPageSlug(slugifyPageSlug(event.target.value));
+            }}
+            required
+          />
+        </label>
+        <label className={styles.label}>
+          Page slug
+          <input
+            className={styles.input}
+            value={pageSlug}
+            onChange={(event) => {
+              setSlugTouched(true);
+              setPageSlug(event.target.value);
+            }}
+            required
+          />
+          <span className={styles.pathPreview}>{storefrontCategoryUrl(slugifyPageSlug(pageSlug) || "…")}</span>
+        </label>
+        <label className={styles.label}>
+          Icon override
+          <input className={styles.input} value={icon} onChange={(event) => setIcon(event.target.value)} placeholder={`default ${DEFAULT_CATEGORY_ICON}, or #hex`} />
+          <span className={styles.hint}>Hex colour or icon id. Leave blank for the code default.</span>
+        </label>
+        <label className={styles.label}>
+          Sort order
+          <input className={styles.input} inputMode="numeric" value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} />
+        </label>
+        <div className={styles.label}>
+          <span id={statusLabelId}>Status</span>
+          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
+        </div>
+      </div>
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className={styles.formActions}>
+        <button type="button" className={styles.ghost} onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+        <button type="submit" className={styles.primary} disabled={busy}>
+          {busy ? "Saving…" : "Save category"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function TagsPanel() {
+  const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
+  const [message, setMessage] = useState("");
+  const [rows, setRows] = useState<TagDoc[]>([]);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<TagDoc | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<TagDoc | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function reload() {
+    setStatus("loading");
+    try {
+      const snap = await getDocs(query(collection(getFirebaseFirestore(), "tags"), orderBy("name", "asc")));
+      setRows(snap.docs.map((row) => tagFromData(row.id, row.data() as Record<string, unknown>)));
+      setMessage(snap.empty ? "No tags yet." : "");
+      setStatus("ready");
+    } catch (error) {
+      setStatus(readError(error) === "denied" ? "denied" : "error");
+      setMessage(readError(error) === "denied" ? "This phone cannot read tags." : "Could not load tags.");
+    }
+  }
+
+  useEffect(() => {
+    void reload();
+  }, []);
+
+  async function saveTag(draft: {
+    id?: string;
+    name: string;
+    pageSlug: string;
+    status: PublishStatus;
+    backgroundColor: string | null;
+    textColor: string | null;
+  }) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const id = draft.id ?? newCatalogId();
+      const body: Record<string, unknown> = {
+        id,
+        name: draft.name,
+        pageSlug: draft.pageSlug,
+        status: draft.status,
+        updatedAt: nowIso(),
+      };
+      if (draft.backgroundColor) body.backgroundColor = draft.backgroundColor;
+      else if (draft.id) body.backgroundColor = deleteField();
+      if (draft.textColor) body.textColor = draft.textColor;
+      else if (draft.id) body.textColor = deleteField();
+      await setDoc(doc(getFirebaseFirestore(), "tags", id), body, { merge: Boolean(draft.id) });
+      setCreating(false);
+      setEditing(null);
+      await reload();
+    } catch (error) {
+      setMessage(readError(error) === "denied" ? "Staff write to tags is denied by Firestore rules." : "Could not save this tag.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeTag() {
+    if (!confirmDelete) return;
+    const target = confirmDelete;
+    setConfirmDelete(null);
+    setBusy(true);
+    try {
+      await deleteDoc(doc(getFirebaseFirestore(), "tags", target.id));
+      await reload();
+    } catch (error) {
+      setMessage(readError(error) === "denied" ? "Staff cannot delete tags yet." : "Could not delete tag.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (creating || editing) {
+    return (
+      <TagForm
+        initial={editing}
+        busy={busy}
+        onCancel={() => {
+          setCreating(false);
+          setEditing(null);
+        }}
+        onSave={(draft) => void saveTag(draft)}
+      />
+    );
+  }
+
+  return (
+    <div className={styles.desk}>
+      <div className={styles.toolbar}>
+        <p className={styles.note}>
+          Defaults in code: bg {DEFAULT_TAG_BACKGROUND_COLOR}, text {DEFAULT_TAG_TEXT_COLOR}
+        </p>
+        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
+          Add tag
+        </button>
+      </div>
+      {status === "loading" ? <Shimmer width="100%" /> : null}
+      {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
+      {status === "ready" && rows.length > 0 ? (
+        <div className={styles.table}>
+          <div className={styles.head}>
+            <span>Name</span>
+            <span>Path</span>
+            <span>Colours</span>
+            <span>Actions</span>
+          </div>
+          <ul className={styles.rows}>
+            {rows.map((row) => (
+              <li key={row.id}>
+                <div className={styles.row}>
+                  <span className={styles.rowName}>{row.name}</span>
+                  <span className={styles.meta}>{storefrontTagUrl(row.pageSlug)}</span>
+                  <span
+                    className={styles.chip}
+                    style={{
+                      background: tagBackgroundColor(row.backgroundColor),
+                      color: tagTextColor(row.textColor),
+                    }}
+                  >
+                    {row.name || "tag"}
+                  </span>
+                  <div className={styles.rowActions}>
+                    <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
+                      Edit
+                    </button>
+                    <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={`Delete ${confirmDelete.name}?`}
+          body="Tag delete does not cascade off products yet (undecided in docs)."
+          confirmLabel="Delete"
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => void removeTag()}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function TagForm({
+  initial,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  initial: TagDoc | null;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (draft: {
+    id?: string;
+    name: string;
+    pageSlug: string;
+    status: PublishStatus;
+    backgroundColor: string | null;
+    textColor: string | null;
+  }) => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initial));
+  const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "published");
+  const [backgroundColor, setBackgroundColor] = useState(initial?.backgroundColor ?? "");
+  const [textColor, setTextColor] = useState(initial?.textColor ?? "");
+  const [error, setError] = useState("");
+  const statusLabelId = useId();
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const slugCheck = validateTaxonomyPageSlug(pageSlug || name);
+    if (!slugCheck.ok) {
+      setError(slugCheck.error);
+      return;
+    }
+    if (!name.trim()) {
+      setError("Name is required.");
+      return;
+    }
+    const bg = normalizeHexColor(backgroundColor);
+    const fg = normalizeHexColor(textColor);
+    if (!bg.ok) {
+      setError(bg.error);
+      return;
+    }
+    if (!fg.ok) {
+      setError(fg.error);
+      return;
+    }
+    onSave({
+      id: initial?.id,
+      name: name.trim(),
+      pageSlug: slugCheck.pageSlug,
+      status,
+      backgroundColor: bg.value,
+      textColor: fg.value,
+    });
+  }
+
+  return (
+    <form className={styles.form} onSubmit={submit}>
+      <h2 className={styles.formTitle}>{initial ? "Edit tag" : "Add tag"}</h2>
+      <div className={styles.fields}>
+        <label className={styles.label}>
+          Name
+          <input
+            className={styles.input}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              if (!slugTouched) setPageSlug(slugifyPageSlug(event.target.value));
+            }}
+            required
+          />
+        </label>
+        <label className={styles.label}>
+          Page slug
+          <input
+            className={styles.input}
+            value={pageSlug}
+            onChange={(event) => {
+              setSlugTouched(true);
+              setPageSlug(event.target.value);
+            }}
+            required
+          />
+          <span className={styles.pathPreview}>{storefrontTagUrl(slugifyPageSlug(pageSlug) || "…")}</span>
+        </label>
+        <label className={styles.label}>
+          Background colour
+          <input className={styles.input} value={backgroundColor} onChange={(event) => setBackgroundColor(event.target.value)} placeholder={DEFAULT_TAG_BACKGROUND_COLOR} />
+        </label>
+        <label className={styles.label}>
+          Text colour
+          <input className={styles.input} value={textColor} onChange={(event) => setTextColor(event.target.value)} placeholder={DEFAULT_TAG_TEXT_COLOR} />
+        </label>
+        <div className={styles.label}>
+          <span id={statusLabelId}>Status</span>
+          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
+        </div>
+      </div>
+      <span
+        className={styles.chip}
+        style={{
+          background: tagBackgroundColor(backgroundColor || null),
+          color: tagTextColor(textColor || null),
+        }}
+      >
+        Preview
+      </span>
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className={styles.formActions}>
+        <button type="button" className={styles.ghost} onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+        <button type="submit" className={styles.primary} disabled={busy}>
+          {busy ? "Saving…" : "Save tag"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function SlugsPanel() {
+  const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
+  const [message, setMessage] = useState("");
+  const [rows, setRows] = useState<EditorialSlugDoc[]>([]);
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<EditorialSlugDoc | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<EditorialSlugDoc | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function reload() {
+    setStatus("loading");
+    try {
+      const snap = await getDocs(query(collection(getFirebaseFirestore(), "slugs"), orderBy("name", "asc")));
+      setRows(snap.docs.map((row) => slugFromData(row.id, row.data() as Record<string, unknown>)));
+      setMessage(snap.empty ? "No promo slugs yet." : "");
+      setStatus("ready");
+    } catch (error) {
+      setStatus(readError(error) === "denied" ? "denied" : "error");
+      setMessage(readError(error) === "denied" ? "This phone cannot read promo slugs." : "Could not load promo slugs.");
+    }
+  }
+
+  useEffect(() => {
+    void reload();
+  }, []);
+
+  async function saveSlug(draft: {
+    id?: string;
+    name: string;
+    pageSlug: string;
+    status: PublishStatus;
+    description: string;
+    discountType: "percent" | "fixed";
+    discountValue: number;
+  }) {
+    setBusy(true);
+    setMessage("");
+    try {
+      const id = draft.id ?? newCatalogId();
+      await setDoc(
+        doc(getFirebaseFirestore(), "slugs", id),
+        {
+          id,
+          name: draft.name,
+          pageSlug: draft.pageSlug,
+          status: draft.status,
+          description: draft.description,
+          discount: { type: draft.discountType, value: draft.discountValue },
+          updatedAt: nowIso(),
+        },
+        { merge: Boolean(draft.id) },
+      );
+      setCreating(false);
+      setEditing(null);
+      await reload();
+    } catch (error) {
+      setMessage(readError(error) === "denied" ? "Staff write to slugs is denied by Firestore rules." : "Could not save this promo slug.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeSlug() {
+    if (!confirmDelete) return;
+    const target = confirmDelete;
+    setConfirmDelete(null);
+    setBusy(true);
+    try {
+      await deleteSlugWithCascade(getFirebaseFirestore(), target.id);
+      await reload();
+    } catch (error) {
+      setMessage(readError(error) === "denied" ? "Staff cannot delete promo slugs yet." : "Could not delete promo slug.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (creating || editing) {
+    return (
+      <SlugForm
+        initial={editing}
+        busy={busy}
+        onCancel={() => {
+          setCreating(false);
+          setEditing(null);
+        }}
+        onSave={(draft) => void saveSlug(draft)}
+      />
+    );
+  }
+
+  return (
+    <div className={styles.desk}>
+      <div className={styles.toolbar}>
+        <p className={styles.note}>Editorial / promo collections under /products/slugs/…</p>
+        <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
+          Add promo slug
+        </button>
+      </div>
+      {status === "loading" ? <Shimmer width="100%" /> : null}
+      {message ? <p className={status === "error" || status === "denied" ? styles.error : styles.note}>{message}</p> : null}
+      {status === "ready" && rows.length > 0 ? (
+        <div className={styles.table}>
+          <div className={styles.head}>
+            <span>Name</span>
+            <span>Path</span>
+            <span>Discount</span>
+            <span>Actions</span>
+          </div>
+          <ul className={styles.rows}>
+            {rows.map((row) => (
+              <li key={row.id}>
+                <div className={styles.row}>
+                  <span className={styles.rowName}>{row.name}</span>
+                  <span className={styles.meta}>{storefrontPromoSlugUrl(row.pageSlug)}</span>
+                  <span className={styles.meta}>
+                    {row.discount.type === "percent" ? `${row.discount.value}%` : `₹${row.discount.value}`}
+                  </span>
+                  <div className={styles.rowActions}>
+                    <button type="button" className={styles.ghost} disabled={busy} onClick={() => setEditing(row)}>
+                      Edit
+                    </button>
+                    <button type="button" className={styles.danger} disabled={busy} onClick={() => setConfirmDelete(row)}>
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={`Delete ${confirmDelete.name}?`}
+          body="This removes the slug id from every product’s slugIds. Products stay."
+          confirmLabel="Delete"
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() => void removeSlug()}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function SlugForm({
+  initial,
+  busy,
+  onCancel,
+  onSave,
+}: {
+  initial: EditorialSlugDoc | null;
+  busy: boolean;
+  onCancel: () => void;
+  onSave: (draft: {
+    id?: string;
+    name: string;
+    pageSlug: string;
+    status: PublishStatus;
+    description: string;
+    discountType: "percent" | "fixed";
+    discountValue: number;
+  }) => void;
+}) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
+  const [slugTouched, setSlugTouched] = useState(Boolean(initial));
+  const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "published");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [discountType, setDiscountType] = useState<"percent" | "fixed">(initial?.discount.type ?? "percent");
+  const [discountValue, setDiscountValue] = useState(String(initial?.discount.value ?? 10));
+  const [error, setError] = useState("");
+  const statusLabelId = useId();
+  const discountLabelId = useId();
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const slugCheck = validateTaxonomyPageSlug(pageSlug || name);
+    if (!slugCheck.ok) {
+      setError(slugCheck.error);
+      return;
+    }
+    if (!name.trim()) {
+      setError("Name is required.");
+      return;
+    }
+    const value = Number(discountValue);
+    if (!Number.isFinite(value) || value < 0) {
+      setError("Discount value must be a non-negative number.");
+      return;
+    }
+    onSave({
+      id: initial?.id,
+      name: name.trim(),
+      pageSlug: slugCheck.pageSlug,
+      status,
+      description: description.trim(),
+      discountType,
+      discountValue: value,
+    });
+  }
+
+  return (
+    <form className={styles.form} onSubmit={submit}>
+      <h2 className={styles.formTitle}>{initial ? "Edit promo slug" : "Add promo slug"}</h2>
+      <div className={styles.fields}>
+        <label className={styles.label}>
+          Name
+          <input
+            className={styles.input}
+            value={name}
+            onChange={(event) => {
+              setName(event.target.value);
+              if (!slugTouched) setPageSlug(slugifyPageSlug(event.target.value));
+            }}
+            required
+          />
+        </label>
+        <label className={styles.label}>
+          Page slug
+          <input
+            className={styles.input}
+            value={pageSlug}
+            onChange={(event) => {
+              setSlugTouched(true);
+              setPageSlug(event.target.value);
+            }}
+            required
+          />
+          <span className={styles.pathPreview}>{storefrontPromoSlugUrl(slugifyPageSlug(pageSlug) || "…")}</span>
+        </label>
+        <label className={`${styles.label} ${styles.fieldsWide}`}>
+          Description
+          <textarea className={styles.textarea} value={description} onChange={(event) => setDescription(event.target.value)} />
+        </label>
+        <div className={styles.label}>
+          <span id={discountLabelId}>Discount type</span>
+          <OptionMenu
+            labelledBy={discountLabelId}
+            value={discountType}
+            options={["percent", "fixed"]}
+            onChange={(value) => setDiscountType(value as "percent" | "fixed")}
+          />
+        </div>
+        <label className={styles.label}>
+          Discount value
+          <input className={styles.input} inputMode="numeric" value={discountValue} onChange={(event) => setDiscountValue(event.target.value)} />
+        </label>
+        <div className={styles.label}>
+          <span id={statusLabelId}>Status</span>
+          <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
+        </div>
+      </div>
+      {error ? (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className={styles.formActions}>
+        <button type="button" className={styles.ghost} onClick={onCancel} disabled={busy}>
+          Cancel
+        </button>
+        <button type="submit" className={styles.primary} disabled={busy}>
+          {busy ? "Saving…" : "Save promo slug"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ConfirmDialog({
+  title,
+  body,
+  confirmLabel,
+  onCancel,
+  onConfirm,
+}: {
+  title: string;
+  body: string;
+  confirmLabel: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const titleId = useId();
+  const bodyId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    cancelRef.current?.focus();
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") onCancel();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+
+  function trap(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab") return;
+    const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button");
+    const first = buttons[0];
+    const last = buttons[buttons.length - 1];
+    if (!first || !last) return;
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  return (
+    <div
+      className={styles.confirmScrim}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onCancel();
+      }}
+    >
+      <div
+        className={styles.confirm}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={bodyId}
+        onKeyDown={trap}
+      >
+        <h2 id={titleId} className={styles.confirmTitle}>
+          {title}
+        </h2>
+        <p id={bodyId} className={styles.confirmBody}>
+          {body}
+        </p>
+        <div className={styles.confirmActions}>
+          <button ref={cancelRef} type="button" className={styles.confirmCancel} onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="button" className={styles.confirmGo} onClick={onConfirm}>
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
