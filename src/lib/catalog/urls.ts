@@ -16,8 +16,8 @@ export function storefrontTagUrl(tagPageSlug: string): string {
   return `${STOREFRONT_PRODUCTS_BASE}/tags/${tagPageSlug}`;
 }
 
-export function storefrontPromoSlugUrl(promoPageSlug: string): string {
-  return `${STOREFRONT_PRODUCTS_BASE}/slugs/${promoPageSlug}`;
+export function storefrontCollectionUrl(collectionPageSlug: string): string {
+  return `${STOREFRONT_PRODUCTS_BASE}/collections/${collectionPageSlug}`;
 }
 
 export function storefrontProductUrl(productPageSlug: string): string {

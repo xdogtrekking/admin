@@ -2,7 +2,7 @@ import type {
   CatalogAsset,
   CategoryDoc,
   DayPrice,
-  EditorialSlugDoc,
+  CollectionDoc,
   ProductDoc,
   ProductStatus,
   PublishStatus,
@@ -58,7 +58,7 @@ export function tagFromData(id: string, data: Record<string, unknown>): TagDoc {
   };
 }
 
-export function slugFromData(id: string, data: Record<string, unknown>): EditorialSlugDoc {
+export function collectionFromData(id: string, data: Record<string, unknown>): CollectionDoc {
   const discountRaw = data.discount && typeof data.discount === "object" ? (data.discount as Record<string, unknown>) : {};
   const discountType = discountRaw.type === "fixed" ? "fixed" : "percent";
   return {
@@ -119,7 +119,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     sell: typeof data.sell === "boolean" ? data.sell : data.mode !== "buy",
     brand: text(data.brand),
     categoryIds: stringList(data.categoryIds),
-    slugIds: stringList(data.slugIds),
+    collectionIds: stringList(data.collectionIds),
     tagIds: stringList(data.tagIds),
     attributes: [],
     assets: assetsFrom(data.assets),

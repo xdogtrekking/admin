@@ -18,7 +18,7 @@ Private ops app for project `xdogtrekking-799a1`. Live: https://admin.xdogtrekki
 | `/products` | Catalogue desk: products, categories, tags, collections; product status draft / published / deleted |
 | `/orders`, `/analytics` | Routes only — not built yet |
 
-Phone OTP alone stays `user` and has no portal access. `syncRoleClaim` copies `customers.role` onto the token at sign-in. Staff writes for the catalogue need docs Firestore rules that allow `isStaff()` on `products`, `categories`, `tags`, and `slugs`.
+Phone OTP alone stays `user` and has no portal access. `syncRoleClaim` copies `customers.role` onto the token at sign-in. Staff writes for the catalogue need docs Firestore rules that allow `isStaff()` on `products`, `categories`, `tags`, and `collections`.
 
 ## Local
 

@@ -7,6 +7,8 @@ export const RESERVED_PRODUCT_PAGE_SLUGS = [
   "categories",
   "tag",
   "tags",
+  "collection",
+  "collections",
   "slug",
   "slugs",
   "bundle",

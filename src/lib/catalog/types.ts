@@ -25,7 +25,7 @@ export type ProductDoc = {
   sell: boolean;
   brand: string;
   categoryIds: string[];
-  slugIds: string[];
+  collectionIds: string[];
   tagIds: string[];
   attributes: { name: string; values: string[] }[];
   assets: CatalogAsset[];
@@ -63,16 +63,16 @@ export type TagDoc = {
   updatedAt: string;
 };
 
-export type SlugDiscount = {
+export type CollectionDiscount = {
   type: "percent" | "fixed";
   value: number;
 };
 
-export type EditorialSlugDoc = {
+export type CollectionDoc = {
   id: string;
   name: string;
   pageSlug: string;
   status: PublishStatus;
-  discount: SlugDiscount;
+  discount: CollectionDiscount;
   updatedAt: string;
 };

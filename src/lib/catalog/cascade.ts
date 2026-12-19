@@ -14,12 +14,12 @@ import {
 const pageSize = 200;
 
 /**
- * Category / editorial-slug delete cascade (products-firestore.md approach A):
+ * Category / collection delete cascade (products-firestore.md approach A):
  * page `array-contains` then batch `arrayRemove`. Products are not deleted.
  */
 export async function cascadeRemoveMembership(
   db: Firestore,
-  field: "categoryIds" | "slugIds",
+  field: "categoryIds" | "collectionIds",
   membershipId: string,
 ): Promise<number> {
   let removed = 0;
@@ -45,8 +45,8 @@ export async function deleteCategoryWithCascade(db: Firestore, categoryId: strin
   return removed;
 }
 
-export async function deleteSlugWithCascade(db: Firestore, slugId: string): Promise<number> {
-  const removed = await cascadeRemoveMembership(db, "slugIds", slugId);
-  await deleteDoc(doc(db, "slugs", slugId));
+export async function deleteCollectionWithCascade(db: Firestore, collectionId: string): Promise<number> {
+  const removed = await cascadeRemoveMembership(db, "collectionIds", collectionId);
+  await deleteDoc(doc(db, "collections", collectionId));
   return removed;
 }

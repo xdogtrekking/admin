@@ -14,7 +14,7 @@ import {
   arrayUnion,
   arrayRemove,
 } from "firebase/firestore";
-import { deleteCategoryWithCascade, deleteSlugWithCascade } from "@/lib/catalog/cascade";
+import { deleteCategoryWithCascade, deleteCollectionWithCascade } from "@/lib/catalog/cascade";
 import {
   CATEGORY_ICON_IDS,
   DEFAULT_CATEGORY_ICON,
@@ -28,14 +28,14 @@ import {
 } from "@/lib/catalog/defaults";
 import { normalizeCategoryIcon, normalizeHexColor } from "@/lib/catalog/hex";
 import { isCatalogId, newCatalogId } from "@/lib/catalog/ids";
-import { categoryFromData, productFromData, slugFromData, tagFromData } from "@/lib/catalog/parse";
+import { categoryFromData, collectionFromData, productFromData, tagFromData } from "@/lib/catalog/parse";
 import { slugifyPageSlug, validateProductPageSlug, validateTaxonomyPageSlug } from "@/lib/catalog/pageSlug";
 import { computeSortPrice } from "@/lib/catalog/pricing";
 import type {
   AssetType,
   CategoryDoc,
   DayPrice,
-  EditorialSlugDoc,
+  CollectionDoc,
   ProductDoc,
   ProductStatus,
   PublishStatus,
@@ -43,8 +43,8 @@ import type {
 } from "@/lib/catalog/types";
 import {
   storefrontCategoryUrl,
+  storefrontCollectionUrl,
   storefrontProductUrl,
-  storefrontPromoSlugUrl,
   storefrontTagUrl,
 } from "@/lib/catalog/urls";
 import { getFirebaseFirestore } from "@/lib/firebase";
@@ -55,13 +55,13 @@ import { Shimmer } from "./Shimmer";
 import { useStaffGate } from "./StaffShell";
 import styles from "./CatalogDesk.module.css";
 
-type DeskTab = "products" | "categories" | "tags" | "slugs";
+type DeskTab = "products" | "categories" | "tags" | "collections";
 
 const tabs: { id: DeskTab; label: string; icon: IconName }[] = [
   { id: "products", label: "Products", icon: "shop" },
   { id: "categories", label: "Categories", icon: "grid" },
   { id: "tags", label: "Tags", icon: "tag" },
-  { id: "slugs", label: "Collections", icon: "document" },
+  { id: "collections", label: "Collections", icon: "document" },
 ];
 
 const statusOptions = ["draft", "published"] as const;
@@ -127,7 +127,7 @@ export function CatalogDesk() {
         {tab === "products" ? <ProductsPanel /> : null}
         {tab === "categories" ? <CategoriesPanel /> : null}
         {tab === "tags" ? <TagsPanel /> : null}
-        {tab === "slugs" ? <SlugsPanel /> : null}
+        {tab === "collections" ? <CollectionsPanel /> : null}
       </div>
     </div>
   );
@@ -139,7 +139,7 @@ function ProductsPanel() {
   const [products, setProducts] = useState<ProductDoc[]>([]);
   const [categories, setCategories] = useState<CategoryDoc[]>([]);
   const [tags, setTags] = useState<TagDoc[]>([]);
-  const [slugs, setSlugs] = useState<EditorialSlugDoc[]>([]);
+  const [collections, setCollections] = useState<CollectionDoc[]>([]);
   const [editing, setEditing] = useState<ProductDoc | null>(null);
   const [creating, setCreating] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -148,16 +148,16 @@ function ProductsPanel() {
     setStatus("loading");
     try {
       const db = getFirebaseFirestore();
-      const [productSnap, categorySnap, tagSnap, slugSnap] = await Promise.all([
+      const [productSnap, categorySnap, tagSnap, collectionSnap] = await Promise.all([
         getDocs(query(collection(db, "products"), orderBy("updatedAt", "desc"))),
         getDocs(query(collection(db, "categories"), orderBy("name", "asc"))),
         getDocs(query(collection(db, "tags"), orderBy("name", "asc"))),
-        getDocs(query(collection(db, "slugs"), orderBy("name", "asc"))),
+        getDocs(query(collection(db, "collections"), orderBy("name", "asc"))),
       ]);
       setProducts(productSnap.docs.map((row) => productFromData(row.id, row.data() as Record<string, unknown>)));
       setCategories(categorySnap.docs.map((row) => categoryFromData(row.id, row.data() as Record<string, unknown>)));
       setTags(tagSnap.docs.map((row) => tagFromData(row.id, row.data() as Record<string, unknown>)));
-      setSlugs(slugSnap.docs.map((row) => slugFromData(row.id, row.data() as Record<string, unknown>)));
+      setCollections(collectionSnap.docs.map((row) => collectionFromData(row.id, row.data() as Record<string, unknown>)));
       setMessage(productSnap.empty ? "No products yet." : "");
       setStatus("ready");
     } catch (error) {
@@ -226,7 +226,7 @@ function ProductsPanel() {
         initial={editing}
         categories={categories}
         tags={tags}
-        slugs={slugs}
+        collections={collections}
         busy={busy}
         onCancel={() => {
           setCreating(false);
@@ -299,7 +299,7 @@ function ProductForm({
   initial,
   categories,
   tags,
-  slugs,
+  collections,
   busy,
   onCancel,
   onSave,
@@ -307,7 +307,7 @@ function ProductForm({
   initial: ProductDoc | null;
   categories: CategoryDoc[];
   tags: TagDoc[];
-  slugs: EditorialSlugDoc[];
+  collections: CollectionDoc[];
   busy: boolean;
   onCancel: () => void;
   onSave: (product: ProductDoc) => void;
@@ -322,7 +322,7 @@ function ProductForm({
   const [brand, setBrand] = useState(initial?.brand ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
-  const [slugIds, setSlugIds] = useState<string[]>(initial?.slugIds ?? []);
+  const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
   const [days, setDays] = useState<DayDraft[]>(
     (initial?.dayPrices.length ? initial.dayPrices : defaultDayRows).map((row) => ({
       days: String(row.days),
@@ -413,7 +413,7 @@ function ProductForm({
       sell,
       brand: brand.trim(),
       categoryIds,
-      slugIds,
+      collectionIds,
       tagIds,
       attributes: initial?.attributes ?? [],
       assets: cleanedAssets,
@@ -620,9 +620,9 @@ function ProductForm({
       />
       <MembershipChecks
         title="Collections"
-        items={slugs.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
-        selected={slugIds}
-        onToggle={(id, on) => setSlugIds(toggleId(slugIds, id, on))}
+        items={collections.map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        selected={collectionIds}
+        onToggle={(id, on) => setCollectionIds(toggleId(collectionIds, id, on))}
       />
 
       {error ? (
@@ -1285,25 +1285,25 @@ function TagForm({
   );
 }
 
-function SlugsPanel() {
+function CollectionsPanel() {
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [message, setMessage] = useState("");
-  const [rows, setRows] = useState<EditorialSlugDoc[]>([]);
+  const [rows, setRows] = useState<CollectionDoc[]>([]);
   const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState<EditorialSlugDoc | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<EditorialSlugDoc | null>(null);
+  const [editing, setEditing] = useState<CollectionDoc | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<CollectionDoc | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function reload() {
     setStatus("loading");
     try {
-      const snap = await getDocs(query(collection(getFirebaseFirestore(), "slugs"), orderBy("name", "asc")));
-      setRows(snap.docs.map((row) => slugFromData(row.id, row.data() as Record<string, unknown>)));
-      setMessage(snap.empty ? "No collections yet." : "");
+      const snap = await getDocs(query(collection(getFirebaseFirestore(), "collections"), orderBy("name", "asc")));
+      setRows(snap.docs.map((row) => collectionFromData(row.id, row.data() as Record<string, unknown>)));
+      setMessage(snap.empty ? "No Collections yet." : "");
       setStatus("ready");
     } catch (error) {
       setStatus(readError(error) === "denied" ? "denied" : "error");
-      setMessage(readError(error) === "denied" ? "This phone cannot read collections." : "Could not load collections.");
+      setMessage(readError(error) === "denied" ? "This phone cannot read Collections." : "Could not load Collections.");
     }
   }
 
@@ -1311,7 +1311,7 @@ function SlugsPanel() {
     void reload();
   }, []);
 
-  async function saveSlug(draft: {
+  async function saveCollection(draft: {
     id?: string;
     name: string;
     pageSlug: string;
@@ -1332,27 +1332,27 @@ function SlugsPanel() {
         updatedAt: nowIso(),
       };
       if (draft.id) body.description = deleteField();
-      await setDoc(doc(getFirebaseFirestore(), "slugs", id), body, { merge: Boolean(draft.id) });
+      await setDoc(doc(getFirebaseFirestore(), "collections", id), body, { merge: Boolean(draft.id) });
       setCreating(false);
       setEditing(null);
       await reload();
     } catch (error) {
-      setMessage(readError(error) === "denied" ? "Staff write to slugs is denied by Firestore rules." : "Could not save this collection.");
+      setMessage(readError(error) === "denied" ? "Staff write to Collections is denied by Firestore rules." : "Could not save Collections.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function removeSlug() {
+  async function removeCollection() {
     if (!confirmDelete) return;
     const target = confirmDelete;
     setConfirmDelete(null);
     setBusy(true);
     try {
-      await deleteSlugWithCascade(getFirebaseFirestore(), target.id);
+      await deleteCollectionWithCascade(getFirebaseFirestore(), target.id);
       await reload();
     } catch (error) {
-      setMessage(readError(error) === "denied" ? "Staff cannot delete collections yet." : "Could not delete collection.");
+      setMessage(readError(error) === "denied" ? "Staff cannot delete Collections yet." : "Could not delete Collections.");
     } finally {
       setBusy(false);
     }
@@ -1360,14 +1360,14 @@ function SlugsPanel() {
 
   if (creating || editing) {
     return (
-      <SlugForm
+      <CollectionForm
         initial={editing}
         busy={busy}
         onCancel={() => {
           setCreating(false);
           setEditing(null);
         }}
-        onSave={(draft) => void saveSlug(draft)}
+        onSave={(draft) => void saveCollection(draft)}
       />
     );
   }
@@ -1375,9 +1375,9 @@ function SlugsPanel() {
   return (
     <div className={styles.desk}>
       <div className={styles.toolbar}>
-        <p className={styles.note}>Themed product groupings under /products/slugs/…</p>
+        <p className={styles.note}>Themed product groupings under /products/collections/…</p>
         <button type="button" className={styles.primary} disabled={busy || status === "denied"} onClick={() => setCreating(true)}>
-          Add collection
+          Add Collections
         </button>
       </div>
       {status === "loading" ? <Shimmer width="100%" /> : null}
@@ -1395,7 +1395,7 @@ function SlugsPanel() {
               <li key={row.id}>
                 <div className={styles.row}>
                   <span className={styles.rowName}>{row.name}</span>
-                  <span className={styles.meta}>{storefrontPromoSlugUrl(row.pageSlug)}</span>
+                  <span className={styles.meta}>{storefrontCollectionUrl(row.pageSlug)}</span>
                   <span className={styles.meta}>
                     {row.discount.type === "percent" ? `${row.discount.value}%` : `₹${row.discount.value}`}
                   </span>
@@ -1416,23 +1416,23 @@ function SlugsPanel() {
       {confirmDelete ? (
         <ConfirmDialog
           title={`Delete ${confirmDelete.name}?`}
-          body="This removes the slug id from every product’s slugIds. Products stay."
+          body="This removes the Collections id from every product’s collectionIds. Products stay."
           confirmLabel="Delete"
           onCancel={() => setConfirmDelete(null)}
-          onConfirm={() => void removeSlug()}
+          onConfirm={() => void removeCollection()}
         />
       ) : null}
     </div>
   );
 }
 
-function SlugForm({
+function CollectionForm({
   initial,
   busy,
   onCancel,
   onSave,
 }: {
-  initial: EditorialSlugDoc | null;
+  initial: CollectionDoc | null;
   busy: boolean;
   onCancel: () => void;
   onSave: (draft: {
@@ -1482,7 +1482,7 @@ function SlugForm({
 
   return (
     <form className={styles.form} onSubmit={submit}>
-      <h2 className={styles.formTitle}>{initial ? "Edit collection" : "Add collection"}</h2>
+      <h2 className={styles.formTitle}>{initial ? "Edit Collections" : "Add Collections"}</h2>
       <div className={styles.fields}>
         <label className={styles.label}>
           Name
@@ -1507,7 +1507,7 @@ function SlugForm({
             }}
             required
           />
-          <span className={styles.pathPreview}>{storefrontPromoSlugUrl(slugifyPageSlug(pageSlug) || "…")}</span>
+          <span className={styles.pathPreview}>{storefrontCollectionUrl(slugifyPageSlug(pageSlug) || "…")}</span>
         </label>
         <div className={styles.label}>
           <span id={discountLabelId}>Discount type</span>
@@ -1537,7 +1537,7 @@ function SlugForm({
           Cancel
         </button>
         <button type="submit" className={styles.primary} disabled={busy}>
-          {busy ? "Saving…" : "Save collection"}
+          {busy ? "Saving…" : "Save Collections"}
         </button>
       </div>
     </form>
