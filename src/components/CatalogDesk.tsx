@@ -173,6 +173,12 @@ function ProductsPanel() {
       const body: Record<string, unknown> = { ...rest };
       if (publishedAt) body.publishedAt = publishedAt;
       else if (!isNew) body.publishedAt = null;
+      // Drop legacy mode/sku/aliases from older product docs.
+      if (!isNew) {
+        body.mode = deleteField();
+        body.sku = deleteField();
+        body.aliases = deleteField();
+      }
       await setDoc(doc(getFirebaseFirestore(), "products", payload.id), body, { merge: !isNew });
       setCreating(false);
       setEditing(null);
@@ -298,6 +304,9 @@ function ProductForm({
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [description, setDescription] = useState(initial?.seo.description ?? "");
   const [status, setStatus] = useState<PublishStatus>(initial?.status ?? "draft");
+  const [buy, setBuy] = useState(initial?.buy ?? false);
+  const [sell, setSell] = useState(initial?.sell ?? true);
+  const [brand, setBrand] = useState(initial?.brand ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
   const [slugIds, setSlugIds] = useState<string[]>(initial?.slugIds ?? []);
@@ -336,6 +345,10 @@ function ProductForm({
     }
     if (!name.trim()) {
       setError("Name is required.");
+      return;
+    }
+    if (!buy && !sell) {
+      setError("Turn on buy, sell, or both.");
       return;
     }
     const dayPrices: DayPrice[] = [];
@@ -382,9 +395,9 @@ function ProductForm({
       name: name.trim(),
       pageSlug: slugCheck.pageSlug,
       status,
-      sku: initial?.sku ?? "",
-      mode: initial?.mode ?? "rent",
-      brand: initial?.brand ?? "",
+      buy,
+      sell,
+      brand: brand.trim(),
       categoryIds,
       slugIds,
       tagIds,
@@ -400,7 +413,6 @@ function ProductForm({
         howToRent: initial?.seo.howToRent ?? "",
         extra: initial?.seo.extra ?? {},
       },
-      aliases: initial?.aliases ?? [],
       cardImageUrl: firstPhoto?.url ?? initial?.cardImageUrl ?? "",
       createdAt,
       updatedAt,
@@ -437,6 +449,24 @@ function ProductForm({
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>
           <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as PublishStatus)} />
+        </div>
+        <label className={styles.label}>
+          Brand
+          <input className={styles.input} value={brand} onChange={(event) => setBrand(event.target.value)} />
+        </label>
+        <div className={`${styles.label} ${styles.fieldsWide}`}>
+          Offer
+          <span className={styles.hint}>Buy, sell, or both.</span>
+          <div className={styles.checkGrid}>
+            <label className={styles.check}>
+              <input type="checkbox" checked={buy} onChange={(event) => setBuy(event.target.checked)} />
+              Buy
+            </label>
+            <label className={styles.check}>
+              <input type="checkbox" checked={sell} onChange={(event) => setSell(event.target.checked)} />
+              Sell
+            </label>
+          </div>
         </div>
       </div>
 

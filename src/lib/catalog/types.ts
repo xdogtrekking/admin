@@ -20,8 +20,8 @@ export type ProductDoc = {
   name: string;
   pageSlug: string;
   status: PublishStatus;
-  sku: string;
-  mode: "rent" | "buy";
+  buy: boolean;
+  sell: boolean;
   brand: string;
   categoryIds: string[];
   slugIds: string[];
@@ -38,7 +38,6 @@ export type ProductDoc = {
     howToRent: string;
     extra: Record<string, unknown>;
   };
-  aliases: string[];
   cardImageUrl: string;
   createdAt: string;
   updatedAt: string;
