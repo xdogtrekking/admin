@@ -749,7 +749,7 @@ export function ProductForm({
                         <figcaption>Listing</figcaption>
                         <button
                           type="button"
-                          className={styles.ghost}
+                          className={styles.assetRemove}
                           aria-label="Delete listing image"
                           disabled={formBusy}
                           onClick={() => setConfirmDelete({ kind: "asset", index })}
@@ -764,25 +764,10 @@ export function ProductForm({
                         <figcaption>PDP</figcaption>
                         <button
                           type="button"
-                          className={styles.ghost}
+                          className={styles.assetRemove}
                           aria-label="Delete PDP image"
                           disabled={formBusy}
                           onClick={() => setConfirmDelete({ kind: "asset", index })}
-                        >
-                          <Icon name="close" size={14} />
-                        </button>
-                      </figure>
-                    ) : null}
-                    {asset.sharePreview && (asset.shareBlob || isHttpsUrl(asset.sharePreview)) ? (
-                      <figure className={styles.assetPreview}>
-                        <img src={asset.sharePreview} alt="" />
-                        <figcaption>{asset.shareBytes != null ? `Share ${shareSizeLabel(asset.shareBytes)}` : "Share"}</figcaption>
-                        <button
-                          type="button"
-                          className={styles.ghost}
-                          aria-label="Delete share image"
-                          disabled={formBusy}
-                          onClick={() => setConfirmDelete({ kind: "share", key: asset.key })}
                         >
                           <Icon name="close" size={14} />
                         </button>
