@@ -521,19 +521,16 @@ export function ProductForm({
         </label>
         <div className={`${styles.label} ${styles.fieldsWide}`}>
           <span id={descriptionLabelId}>Description</span>
-          <div className={styles.formActions}>
-            <button
-              type="button"
-              className={styles.ghost}
-              aria-label={generating ? "Generating description" : "Generate with AI"}
-              aria-busy={generating}
-              disabled={formBusy}
-              onClick={() => void generateDescription()}
-            >
-              <Icon name="ai-generate-text" size={22} />
-            </button>
-          </div>
-          <DescriptionEditor id={descriptionFieldId} labelledBy={descriptionLabelId} value={description} onChange={setDescription} />
+          <DescriptionEditor
+            id={descriptionFieldId}
+            labelledBy={descriptionLabelId}
+            value={description}
+            onChange={setDescription}
+            readOnly={generating}
+            generating={generating}
+            generateDisabled={formBusy}
+            onGenerate={() => void generateDescription()}
+          />
         </div>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>

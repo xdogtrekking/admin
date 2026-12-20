@@ -2,14 +2,16 @@
 
 import { useEffect, useRef, type ClipboardEvent, type MouseEvent } from "react";
 import { descriptionHtmlFromStored, plainTextToDescriptionHtml, sanitizeDescriptionHtml } from "@/lib/catalog/descriptionHtml";
+import { Icon } from "@/components/Icon";
+import { Shimmer, shimmerClass } from "@/components/Shimmer";
 import styles from "../shared/catalog.module.css";
 
-const TOOLBAR: { label: string; command: string; value?: string }[] = [
-  { label: "Heading 1", command: "formatBlock", value: "h1" },
-  { label: "Heading 2", command: "formatBlock", value: "h2" },
-  { label: "Heading 3", command: "formatBlock", value: "h3" },
-  { label: "Paragraph", command: "formatBlock", value: "p" },
-  { label: "Bullet points", command: "insertUnorderedList" },
+const TOOLBAR: { label: string; mark: string; command: string; value?: string; icon?: "bullet-list" }[] = [
+  { label: "Heading 1", mark: "H1", command: "formatBlock", value: "h1" },
+  { label: "Heading 2", mark: "H2", command: "formatBlock", value: "h2" },
+  { label: "Heading 3", mark: "H3", command: "formatBlock", value: "h3" },
+  { label: "Paragraph", mark: "P", command: "formatBlock", value: "p" },
+  { label: "Bullet points", mark: "", command: "insertUnorderedList", icon: "bullet-list" },
 ];
 
 export function DescriptionEditor({
@@ -17,11 +19,19 @@ export function DescriptionEditor({
   labelledBy,
   value,
   onChange,
+  readOnly = false,
+  generating = false,
+  generateDisabled = false,
+  onGenerate,
 }: {
   id: string;
   labelledBy: string;
   value: string;
   onChange: (html: string) => void;
+  readOnly?: boolean;
+  generating?: boolean;
+  generateDisabled?: boolean;
+  onGenerate: () => void;
 }) {
   const editorRef = useRef<HTMLDivElement>(null);
   const loaded = useRef(false);
@@ -37,14 +47,16 @@ export function DescriptionEditor({
     if (sanitizeDescriptionHtml(editorRef.current.innerHTML) !== next) {
       editorRef.current.innerHTML = next;
     }
-  }, [value]);
+  }, [value, readOnly]);
 
   function emit() {
+    if (readOnly) return;
     const html = editorRef.current?.innerHTML ?? "";
     onChange(sanitizeDescriptionHtml(html));
   }
 
   function run(command: string, commandValue?: string) {
+    if (readOnly) return;
     editorRef.current?.focus();
     document.execCommand(command, false, commandValue);
     emit();
@@ -56,6 +68,7 @@ export function DescriptionEditor({
 
   function onPaste(event: ClipboardEvent<HTMLDivElement>) {
     event.preventDefault();
+    if (readOnly) return;
     const html = event.clipboardData.getData("text/html");
     const text = event.clipboardData.getData("text/plain");
     const insert = html ? sanitizeDescriptionHtml(html) : sanitizeDescriptionHtml(plainTextToDescriptionHtml(text));
@@ -64,33 +77,57 @@ export function DescriptionEditor({
   }
 
   return (
-    <div className={styles.descriptionEditor}>
+    <div className={styles.descriptionEditor} aria-busy={readOnly || undefined}>
       <div className={styles.descriptionToolbar} role="toolbar" aria-label="Description formatting">
         {TOOLBAR.map((item) => (
           <button
             key={item.label}
             type="button"
-            className={styles.ghost}
+            className={styles.descriptionTool}
+            aria-label={item.label}
+            disabled={readOnly}
             onMouseDown={keepSelection}
             onClick={() => run(item.command, item.value)}
           >
-            {item.label}
+            {item.icon ? <Icon name={item.icon} size={18} /> : item.mark}
           </button>
         ))}
+        <button
+          type="button"
+          className={`${styles.descriptionTool} ${styles.descriptionGenerate}`}
+          aria-label={generating ? "Generating description" : "Generate with AI"}
+          aria-busy={generating}
+          disabled={generateDisabled}
+          onClick={onGenerate}
+        >
+          <Icon name="ai-generate-text" size={18} />
+        </button>
       </div>
-      <div
-        id={id}
-        ref={editorRef}
-        className={styles.descriptionSurface}
-        contentEditable
-        role="textbox"
-        aria-multiline="true"
-        aria-labelledby={labelledBy}
-        onInput={emit}
-        onBlur={emit}
-        onPaste={onPaste}
-        suppressContentEditableWarning
-      />
+      <div className={styles.descriptionField}>
+        <div
+          id={id}
+          ref={editorRef}
+          className={styles.descriptionSurface}
+          contentEditable={!readOnly}
+          role="textbox"
+          aria-multiline="true"
+          aria-labelledby={labelledBy}
+          aria-readonly={readOnly || undefined}
+          onInput={emit}
+          onBlur={emit}
+          onPaste={onPaste}
+          suppressContentEditableWarning
+        />
+        {readOnly ? (
+          <div className={styles.descriptionHold}>
+            <div className={shimmerClass.stack}>
+              <Shimmer width="42%" />
+              <Shimmer width="68%" />
+              <Shimmer width="54%" />
+            </div>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

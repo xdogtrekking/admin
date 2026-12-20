@@ -540,6 +540,59 @@
   gap: var(--space-8);
 }
 
+/* Same 36px circle as the admin back control and asset remove. */
+.descriptionTool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px; /* Admin density control height */
+  height: 36px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--color-ink-primary);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.descriptionTool:hover {
+  background: var(--bg-main);
+}
+
+.descriptionTool:disabled {
+  cursor: default;
+  color: var(--text-gray);
+}
+
+.descriptionTool:focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.descriptionGenerate {
+  border-color: var(--color-accent);
+  background: var(--color-brand-soft);
+  color: var(--color-accent);
+}
+
+.descriptionGenerate:hover {
+  background: var(--color-brand-soft);
+}
+
+.descriptionGenerate:disabled {
+  color: var(--text-gray);
+  border-color: var(--color-ink-primary);
+  background: var(--bg-card);
+}
+
+.descriptionField {
+  position: relative;
+}
+
 .descriptionSurface {
   width: 100%;
   min-height: 5rem;
@@ -551,6 +604,15 @@
   font: inherit;
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-regular);
+}
+
+/* Generation hold covers the description slot. Bar widths match CatalogFormHold. */
+.descriptionHold {
+  position: absolute;
+  inset: 0;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
 }
 
 .descriptionSurface:focus-visible {
