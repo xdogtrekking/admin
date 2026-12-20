@@ -38,6 +38,8 @@ export type ProductDoc = {
   ogImageUrl: string;
   dayPrices: DayPrice[];
   sortPrice: number;
+  /** INR integer stored beside the price rows. Null on a record that has not stored an amount yet. */
+  securityDeposit: number | null;
   seo: {
     description: string;
     features: string[];

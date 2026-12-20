@@ -136,6 +136,9 @@ export function ProductForm({
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
   const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
   const [days, setDays] = useState<DayDraft[]>(() => productDayPriceDrafts(initial?.dayPrices));
+  const [securityDeposit, setSecurityDeposit] = useState(
+    initial?.securityDeposit != null ? String(initial.securityDeposit) : "",
+  );
   const [productId] = useState(() => initial?.id ?? newCatalogId());
   const [assetState] = useState(() => {
     const rows = initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()];
@@ -425,6 +428,15 @@ export function ProductForm({
       setError("Add at least one day-to-price row.");
       return;
     }
+    if (!securityDeposit.trim()) {
+      setError("A security deposit amount is required.");
+      return;
+    }
+    const depositAmount = Number(securityDeposit);
+    if (!Number.isFinite(depositAmount) || depositAmount < 0) {
+      setError("Security deposit must be a non-negative number (INR integer).");
+      return;
+    }
     const oversized = assets.find((asset) => asset.type === "photo" && asset.shareBytes != null && asset.shareBytes > SHARE_PHOTO_MAX_BYTES);
     if (oversized) {
       setError("The share JPEG must stay at most 500 KB.");
@@ -485,6 +497,7 @@ export function ProductForm({
       ogImageUrl: nextOgImageUrl,
       dayPrices,
       sortPrice: computeSortPrice(dayPrices),
+      securityDeposit: Math.round(depositAmount),
       seo: {
         description: descriptionHtmlFromStored(description),
         features: initial?.seo.features ?? [],
@@ -519,19 +532,6 @@ export function ProductForm({
           />
           <span className={styles.pathPreview}>{storefrontProductUrl(slugifyPageSlug(pageSlug) || "…")}</span>
         </label>
-        <div className={`${styles.label} ${styles.fieldsWide}`}>
-          <span id={descriptionLabelId}>Description</span>
-          <DescriptionEditor
-            id={descriptionFieldId}
-            labelledBy={descriptionLabelId}
-            value={description}
-            onChange={setDescription}
-            readOnly={generating}
-            generating={generating}
-            generateDisabled={formBusy}
-            onGenerate={() => void generateDescription()}
-          />
-        </div>
         <div className={styles.label}>
           <span id={statusLabelId}>Status</span>
           <OptionMenu labelledBy={statusLabelId} value={status} options={statusOptions} onChange={(value) => setStatus(value as ProductStatus)} />
@@ -621,6 +621,17 @@ export function ProductForm({
           </button>
         </div>
       </div>
+
+      <label className={styles.label}>
+        Security deposit (INR)
+        <input
+          className={styles.input}
+          inputMode="numeric"
+          value={securityDeposit}
+          onChange={(event) => setSecurityDeposit(event.target.value)}
+          required
+        />
+      </label>
 
       <div className={styles.label}>
         Assets
@@ -846,6 +857,20 @@ export function ProductForm({
         selected={collectionIds}
         onToggle={(id, on) => setCollectionIds(toggleId(collectionIds, id, on))}
       />
+
+      <div className={`${styles.label} ${styles.fieldsWide}`}>
+        <span id={descriptionLabelId}>Description</span>
+        <DescriptionEditor
+          id={descriptionFieldId}
+          labelledBy={descriptionLabelId}
+          value={description}
+          onChange={setDescription}
+          readOnly={generating}
+          generating={generating}
+          generateDisabled={formBusy}
+          onGenerate={() => void generateDescription()}
+        />
+      </div>
 
       {error ? (
         <p className={styles.error} role="alert">

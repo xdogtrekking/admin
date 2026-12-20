@@ -116,7 +116,7 @@ export function SiteHeader({
           <span className={styles.mark} aria-hidden>
             <Icon name="tent" size={64} />
           </span>
-          <span>XD Admins</span>
+          <span>OD Admins</span>
         </Link>
         {onSignOut ? (
           <div

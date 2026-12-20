@@ -94,6 +94,11 @@ function assetsFrom(value: unknown): CatalogAsset[] {
   });
 }
 
+function securityDepositFrom(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) return value;
+  return null;
+}
+
 function dayPricesFrom(value: unknown): DayPrice[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
@@ -133,6 +138,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     ogImageUrl: text(data.ogImageUrl),
     dayPrices: dayPricesFrom(data.dayPrices),
     sortPrice: numberOr(data.sortPrice, 0),
+    securityDeposit: securityDepositFrom(data.securityDeposit),
     seo: {
       description: text(seoRaw.description),
       features: stringList(seoRaw.features),
