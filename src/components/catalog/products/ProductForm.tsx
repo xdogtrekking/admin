@@ -21,6 +21,7 @@ import {
   storefrontProductUrl,
   validateProductPageSlug,
   type AssetType,
+  type BuyPrice,
   type CategoryDoc,
   type CollectionDoc,
   type DayPrice,
@@ -136,6 +137,10 @@ export function ProductForm({
   const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
   const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
   const [days, setDays] = useState<DayDraft[]>(() => productDayPriceDrafts(initial?.dayPrices));
+  const [buyPrice, setBuyPrice] = useState(initial?.buyPrice != null ? String(initial.buyPrice.price) : "");
+  const [buyDiscountedPrice, setBuyDiscountedPrice] = useState(
+    initial?.buyPrice?.discountedPrice != null ? String(initial.buyPrice.discountedPrice) : "",
+  );
   const [securityDeposit, setSecurityDeposit] = useState(
     initial?.securityDeposit != null ? String(initial.securityDeposit) : "",
   );
@@ -428,6 +433,28 @@ export function ProductForm({
       setError("Add at least one day-to-price row.");
       return;
     }
+    if (!buyPrice.trim()) {
+      setError("A buy price is required.");
+      return;
+    }
+    const buyAmount = Number(buyPrice);
+    if (!Number.isInteger(buyAmount) || buyAmount < 0) {
+      setError("Buy price must be a non-negative INR integer.");
+      return;
+    }
+    const nextBuyPrice: BuyPrice = { price: buyAmount };
+    if (buyDiscountedPrice.trim()) {
+      const discounted = Number(buyDiscountedPrice);
+      if (!Number.isInteger(discounted) || discounted < 0) {
+        setError("Buy discounted price must be a non-negative INR integer when set.");
+        return;
+      }
+      if (discounted >= buyAmount) {
+        setError("Buy discounted price must be less than the buy price.");
+        return;
+      }
+      nextBuyPrice.discountedPrice = discounted;
+    }
     if (!securityDeposit.trim()) {
       setError("A security deposit amount is required.");
       return;
@@ -496,6 +523,7 @@ export function ProductForm({
       assets: cleanedAssets,
       ogImageUrl: nextOgImageUrl,
       dayPrices,
+      buyPrice: nextBuyPrice,
       sortPrice: computeSortPrice(dayPrices),
       securityDeposit: Math.round(depositAmount),
       seo: {
@@ -619,6 +647,32 @@ export function ProductForm({
           >
             Add day option
           </button>
+        </div>
+      </div>
+
+      <div className={styles.label}>
+        Buy price (INR)
+        <span className={styles.hint}>Price is required. Optional discountedPrice is what the customer pays when set, and must be less than price.</span>
+        <div className={styles.fields}>
+          <label className={styles.label}>
+            Price
+            <input
+              className={styles.input}
+              inputMode="numeric"
+              value={buyPrice}
+              onChange={(event) => setBuyPrice(event.target.value)}
+              required
+            />
+          </label>
+          <label className={styles.label}>
+            Discounted
+            <input
+              className={styles.input}
+              inputMode="numeric"
+              value={buyDiscountedPrice}
+              onChange={(event) => setBuyDiscountedPrice(event.target.value)}
+            />
+          </label>
         </div>
       </div>
 

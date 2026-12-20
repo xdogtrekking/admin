@@ -21,6 +21,12 @@ export type DayPrice = {
   discountedPrice?: number;
 };
 
+/** Buy price, same conventions as a dayPrices row without days. */
+export type BuyPrice = {
+  price: number;
+  discountedPrice?: number;
+};
+
 export type ProductDoc = {
   id: string;
   name: string;
@@ -37,6 +43,8 @@ export type ProductDoc = {
   /** Staff-chosen share image. Empty when none is selected. */
   ogImageUrl: string;
   dayPrices: DayPrice[];
+  /** Null on a record that has not stored a buy price yet. Create and edit require buyPrice.price. */
+  buyPrice: BuyPrice | null;
   sortPrice: number;
   /** INR integer stored beside the price rows. Null on a record that has not stored an amount yet. */
   securityDeposit: number | null;

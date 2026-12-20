@@ -2,6 +2,7 @@ import type {
   ComboDoc,
   CatalogAsset,
   CategoryDoc,
+  BuyPrice,
   DayPrice,
   CollectionDoc,
   ProductDoc,
@@ -99,6 +100,19 @@ function securityDepositFrom(value: unknown): number | null {
   return null;
 }
 
+function buyPriceFrom(value: unknown): BuyPrice | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const price = row.price;
+  if (typeof price !== "number" || !Number.isFinite(price) || price < 0) return null;
+  const buyPrice: BuyPrice = { price };
+  const discounted = row.discountedPrice;
+  if (typeof discounted === "number" && Number.isFinite(discounted)) {
+    buyPrice.discountedPrice = discounted;
+  }
+  return buyPrice;
+}
+
 function dayPricesFrom(value: unknown): DayPrice[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((item) => {
@@ -137,6 +151,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     assets: assetsFrom(data.assets),
     ogImageUrl: text(data.ogImageUrl),
     dayPrices: dayPricesFrom(data.dayPrices),
+    buyPrice: buyPriceFrom(data.buyPrice),
     sortPrice: numberOr(data.sortPrice, 0),
     securityDeposit: securityDepositFrom(data.securityDeposit),
     seo: {

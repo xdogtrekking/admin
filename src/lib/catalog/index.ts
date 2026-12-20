@@ -61,6 +61,7 @@ export type {
   CategoryDoc,
   CollectionDiscount,
   CollectionDoc,
+  BuyPrice,
   DayPrice,
   ProductDoc,
   ProductStatus,
