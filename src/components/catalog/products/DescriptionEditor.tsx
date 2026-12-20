@@ -6,12 +6,12 @@ import { Icon } from "@/components/Icon";
 import { Shimmer, shimmerClass } from "@/components/Shimmer";
 import styles from "../shared/catalog.module.css";
 
-const TOOLBAR: { label: string; mark: string; command: string; value?: string; icon?: "bullet-list" }[] = [
+const TOOLBAR: { label: string; mark: string; command: string; value?: string; icon?: "menu" }[] = [
   { label: "Heading 1", mark: "H1", command: "formatBlock", value: "h1" },
   { label: "Heading 2", mark: "H2", command: "formatBlock", value: "h2" },
   { label: "Heading 3", mark: "H3", command: "formatBlock", value: "h3" },
   { label: "Paragraph", mark: "P", command: "formatBlock", value: "p" },
-  { label: "Bullet points", mark: "", command: "insertUnorderedList", icon: "bullet-list" },
+  { label: "Bullet points", mark: "", command: "insertUnorderedList", icon: "menu" },
 ];
 
 export function DescriptionEditor({

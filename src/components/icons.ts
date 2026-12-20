@@ -9,8 +9,6 @@ export const localGlyphs = {
   /* Not in the docs pack. Same 28 grid and 1.6 stroke as the docs glyphs. */
   "grid": "<rect x=\"4.5\" y=\"4.5\" width=\"8\" height=\"8\" rx=\"1.5\" /><rect x=\"15.5\" y=\"4.5\" width=\"8\" height=\"8\" rx=\"1.5\" /><rect x=\"4.5\" y=\"15.5\" width=\"8\" height=\"8\" rx=\"1.5\" /><rect x=\"15.5\" y=\"15.5\" width=\"8\" height=\"8\" rx=\"1.5\" />",
   "open": "<path d=\"M12.5 7.5H8a2 2 0 0 0-2 2v10.5a2 2 0 0 0 2 2h10.5a2 2 0 0 0 2-2V15.5\" /><path d=\"M15.5 6.5H21.5V12.5\" /><path d=\"M13 15 21.5 6.5\" />",
-  /* Docs pack has no bullet-list glyph. Same 28 grid and 1.6 stroke. UNVERIFIED, proposed, pending Avinash's confirmation. */
-  "bullet-list": "<path d=\"M6 8h.01M11 8h11\" /><path d=\"M6 14h.01M11 14h11\" /><path d=\"M6 20h.01M11 20h11\" />",
 } as const;
 
 /** Docs icon ids used by admin chrome and the committed category picker. */
@@ -36,6 +34,7 @@ export const docsIconNames = [
   "tent",
   "search",
   "close",
+  "menu",
   "ai-generate-text",
 ] as const;
 
