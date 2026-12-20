@@ -2,8 +2,13 @@
 
 import { useEffect, useId, useRef, useState, type FocusEvent, type MouseEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
+import { useStaffWatch } from "@/components/StaffSession";
+import { signOutUser } from "@/lib/phoneAuth";
 import { displayPhone, nationalNumber } from "@/lib/phone";
 import { Icon } from "./Icon";
+import { Shimmer, shimmerClass } from "./Shimmer";
 import styles from "./SiteHeader.module.css";
 
 type SiteHeaderProps = {
@@ -33,13 +38,40 @@ export function SiteHeader({
   onSignOut,
   signingOut,
 }: SiteHeaderProps) {
+  const router = useRouter();
+  const { user } = useAuth();
+  const { profile } = useStaffWatch();
   const menuId = useId();
   const accountRef = useRef<HTMLDivElement>(null);
   const closeOnClick = useRef(false);
   const suppressHover = useRef(false);
   const [open, setOpen] = useState(false);
-  const name = accountName?.trim() || "";
-  const phone = phoneLabel?.trim() ? formatAccountPhone(phoneLabel.trim()) : "";
+  const [localSigningOut, setLocalSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+  const name = (accountName ?? profile.name)?.trim() || "";
+  const rawPhone = phoneLabel ?? profile.phone ?? user?.phoneNumber ?? "";
+  const phone = rawPhone.trim() ? formatAccountPhone(rawPhone.trim()) : "";
+  const busy = Boolean(signingOut) || localSigningOut;
+
+  async function defaultSignOut() {
+    setLocalSigningOut(true);
+    setSignOutError("");
+    try {
+      await signOutUser();
+      router.replace("/");
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : "Could not sign out.");
+      setLocalSigningOut(false);
+    }
+  }
+
+  function requestSignOut() {
+    if (onSignOut) {
+      onSignOut();
+      return;
+    }
+    void defaultSignOut();
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -118,7 +150,10 @@ export function SiteHeader({
           </span>
           <span>OG Admins</span>
         </Link>
-        {onSignOut ? (
+        <div className={styles.auth}>
+          <Link href="/" className={styles.login}>
+            Log in
+          </Link>
           <div
             ref={accountRef}
             className={styles.account}
@@ -152,16 +187,24 @@ export function SiteHeader({
                 <button
                   type="button"
                   className={styles.signOut}
-                  disabled={signingOut}
-                  onClick={onSignOut}
+                  disabled={busy || !user}
+                  onClick={requestSignOut}
                 >
                   <Icon name="log-out" size={16} />
-                  {signingOut ? "Signing out…" : "Sign out"}
+                  {busy ? "Signing out…" : "Sign out"}
                 </button>
+                {signOutError ? (
+                  <p className={styles.signOutError} role="alert">
+                    {signOutError}
+                  </p>
+                ) : null}
               </div>
             </div>
           </div>
-        ) : null}
+          <span className={styles.hold} aria-hidden>
+            <Shimmer className={shimmerClass.photo} />
+          </span>
+        </div>
       </div>
     </header>
   );

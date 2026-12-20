@@ -58,6 +58,64 @@
   height: 64px;
 }
 
+.auth {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 36px; /* Admin density control height */
+}
+
+.login,
+.account {
+  display: none;
+}
+
+.hold {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+}
+
+:global(html[data-signed-in="0"]) .login {
+  display: inline-flex;
+}
+
+:global(html[data-signed-in="0"]) .account,
+:global(html[data-signed-in="0"]) .hold {
+  display: none;
+}
+
+:global(html[data-signed-in="1"]) .account {
+  display: block;
+}
+
+:global(html[data-signed-in="1"]) .login,
+:global(html[data-signed-in="1"]) .hold {
+  display: none;
+}
+
+/* Same outlined pill as Sign out. Visible only when signed out. */
+.login {
+  align-items: center;
+  justify-content: center;
+  min-height: 36px; /* Admin density (docs DESIGN.md) */
+  padding: 0 var(--space-12);
+  border: 1px solid var(--text-dark);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
+}
+
+.login:hover {
+  background: var(--color-focus-muted);
+}
+
 .account {
   position: relative;
   flex-shrink: 0;
@@ -153,4 +211,10 @@
 
 .signOut:disabled {
   cursor: wait;
+}
+
+.signOutError {
+  margin: 0;
+  font-size: var(--font-size-14);
+  color: var(--error-red);
 }

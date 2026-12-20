@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
+import { persistAuthHint } from "@/lib/authHint";
 import { getFirebaseAuth } from "@/lib/firebase";
 
 type AuthState = {
@@ -27,6 +28,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const auth = getFirebaseAuth();
     const unsub = onAuthStateChanged(auth, (next) => {
+      persistAuthHint(Boolean(next));
       setUser(next);
       setReady(true);
     });

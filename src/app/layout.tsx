@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AuthProvider } from "@/components/AuthProvider";
 import { PortalChrome } from "@/components/PortalChrome";
 import { StaffSessionProvider } from "@/components/StaffSession";
+import { AUTH_HINT_SCRIPT } from "@/lib/authHint";
 import "./globals.css";
 
 /** Matches next.config.ts basePath when the Pages build sets GITHUB_PAGES. */
@@ -30,8 +31,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: AUTH_HINT_SCRIPT }} />
         <AuthProvider>
           <StaffSessionProvider>
             <PortalChrome>{children}</PortalChrome>
