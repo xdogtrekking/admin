@@ -455,14 +455,14 @@ export function ProductForm({
       }
       nextBuyPrice.discountedPrice = discounted;
     }
-    if (!securityDeposit.trim()) {
-      setError("A security deposit amount is required.");
-      return;
-    }
-    const depositAmount = Number(securityDeposit);
-    if (!Number.isFinite(depositAmount) || depositAmount < 0) {
-      setError("Security deposit must be a non-negative number (INR integer).");
-      return;
+    let depositAmount: number | null = null;
+    if (securityDeposit.trim()) {
+      const parsedDeposit = Number(securityDeposit);
+      if (!Number.isFinite(parsedDeposit) || parsedDeposit < 0) {
+        setError("Security deposit must be a non-negative number (INR integer).");
+        return;
+      }
+      depositAmount = Math.round(parsedDeposit);
     }
     const oversized = assets.find((asset) => asset.type === "photo" && asset.shareBytes != null && asset.shareBytes > SHARE_PHOTO_MAX_BYTES);
     if (oversized) {
@@ -525,7 +525,7 @@ export function ProductForm({
       dayPrices,
       buyPrice: nextBuyPrice,
       sortPrice: computeSortPrice(dayPrices),
-      securityDeposit: Math.round(depositAmount),
+      securityDeposit: depositAmount,
       seo: {
         description: descriptionHtmlFromStored(description),
         features: initial?.seo.features ?? [],
@@ -683,7 +683,6 @@ export function ProductForm({
           inputMode="numeric"
           value={securityDeposit}
           onChange={(event) => setSecurityDeposit(event.target.value)}
-          required
         />
       </label>
 

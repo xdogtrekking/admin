@@ -149,6 +149,10 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
         body.cardImageUrl = deleteField();
         body.sell = deleteField();
       }
+      if (payload.securityDeposit == null) {
+        if (isNew) delete body.securityDeposit;
+        else body.securityDeposit = deleteField();
+      }
       await setDoc(doc(getFirebaseFirestore(), "products", payload.id), body, { merge: !isNew });
       backToList();
     } catch (error) {
