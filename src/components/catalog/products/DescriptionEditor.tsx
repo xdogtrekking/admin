@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ClipboardEvent, type MouseEvent } from "react";
 import { descriptionHtmlFromStored, plainTextToDescriptionHtml, sanitizeDescriptionHtml } from "@/lib/catalog/descriptionHtml";
 import { Icon } from "@/components/Icon";
-import { Shimmer, shimmerClass } from "@/components/Shimmer";
+import { Shimmer } from "@/components/Shimmer";
 import styles from "../shared/catalog.module.css";
 
 const TOOLBAR: { label: string; mark: string; command: string; value?: string; icon?: "menu" }[] = [
@@ -37,6 +37,10 @@ export function DescriptionEditor({
   const loaded = useRef(false);
 
   useEffect(() => {
+    if (readOnly) {
+      loaded.current = false;
+      return;
+    }
     if (!editorRef.current) return;
     const next = descriptionHtmlFromStored(value);
     if (!loaded.current) {
@@ -104,29 +108,39 @@ export function DescriptionEditor({
         </button>
       </div>
       <div className={styles.descriptionField}>
-        <div
-          id={id}
-          ref={editorRef}
-          className={styles.descriptionSurface}
-          contentEditable={!readOnly}
-          role="textbox"
-          aria-multiline="true"
-          aria-labelledby={labelledBy}
-          aria-readonly={readOnly || undefined}
-          onInput={emit}
-          onBlur={emit}
-          onPaste={onPaste}
-          suppressContentEditableWarning
-        />
         {readOnly ? (
-          <div className={styles.descriptionHold}>
-            <div className={shimmerClass.stack}>
-              <Shimmer width="42%" />
-              <Shimmer width="68%" />
-              <Shimmer width="54%" />
+          <div
+            id={id}
+            className={`${styles.descriptionSurface} ${styles.descriptionHold}`}
+            role="status"
+            aria-labelledby={labelledBy}
+            aria-busy="true"
+          >
+            <Shimmer width="46%" />
+            <Shimmer width="92%" />
+            <Shimmer width="78%" />
+            <div className={styles.descriptionHoldBullet}>
+              <Shimmer width="70%" />
+            </div>
+            <div className={styles.descriptionHoldBullet}>
+              <Shimmer width="62%" />
             </div>
           </div>
-        ) : null}
+        ) : (
+          <div
+            id={id}
+            ref={editorRef}
+            className={styles.descriptionSurface}
+            contentEditable={!readOnly}
+            role="textbox"
+            aria-multiline="true"
+            aria-labelledby={labelledBy}
+            onInput={emit}
+            onBlur={emit}
+            onPaste={onPaste}
+            suppressContentEditableWarning
+          />
+        )}
       </div>
     </div>
   );

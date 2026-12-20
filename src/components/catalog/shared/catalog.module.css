@@ -606,13 +606,15 @@
   font-weight: var(--font-weight-regular);
 }
 
-/* Generation hold covers the description slot. Bar widths match CatalogFormHold. */
+/* Generation hold keeps the description field chrome and swaps in placeholder lines. */
 .descriptionHold {
-  position: absolute;
-  inset: 0;
-  padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.descriptionHoldBullet {
+  padding-left: var(--space-24);
 }
 
 .descriptionSurface:focus-visible {
