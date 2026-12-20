@@ -42,7 +42,7 @@
   gap: var(--space-8);
   min-height: var(--space-48);
   padding: 0 var(--space-12);
-  border: 1px solid transparent;
+  border: 2px solid transparent;
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
@@ -58,14 +58,19 @@
   width: 100%;
   min-height: var(--space-48);
   padding: 0 var(--space-12);
-  border: 1px solid var(--color-ink-primary);
   border-radius: var(--radius-pill);
-  background: var(--bg-card);
+  /* Same 2px ring as website account tabs / homepage categories, on the full tab. */
+  border: 2px solid transparent;
+  background: var(--color-brand-soft);
   color: var(--text-dark);
   font-size: var(--font-size-14);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    color var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base) var(--ease-standard),
+    border-color var(--duration-base) var(--ease-standard);
 }
 
 @media (min-width: 744px) {
@@ -94,17 +99,22 @@
   }
 }
 
-.tab:hover,
-.tab[aria-selected="true"] {
-  background: var(--color-bg-subtle);
-}
-
-.tab[aria-selected="true"] {
-  font-weight: var(--font-weight-semibold);
+.tab:hover {
+  color: var(--text-dark);
+  background: var(--color-brand-soft);
 }
 
 .tab:focus-visible {
   outline: none;
-  border-color: var(--border-focus);
   box-shadow: var(--shadow-focus);
+}
+
+/* Selected tab: mist fill + 2px Glacier Teal ring on the full container. */
+.tab[aria-current="page"],
+.tab[aria-current="page"]:hover,
+.tab[aria-selected="true"],
+.tab[aria-selected="true"]:hover {
+  color: var(--text-dark);
+  background: var(--color-brand-soft);
+  border-color: var(--color-brand-primary);
 }
