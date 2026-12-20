@@ -11,13 +11,13 @@ const heads: Record<CatalogListKind, readonly string[]> = {
   categories: ["Icon", "Name", "Path", "Status", "Actions"],
   tags: ["Name", "Path", "Colours", "Status", "Actions"],
   combos: ["Name", "Path", "Status", "Actions"],
-  collections: ["Name", "Path", "Discount", "Status", "Actions"],
+  collections: ["Name", "Path", "Status", "Actions"],
 };
 
 function tableClass(kind: CatalogListKind): string {
   if (kind === "categories") return `${styles.table} ${styles.compactTable} ${styles.categoryTable}`;
   if (kind === "products") return `${styles.table} ${styles.compactTable} ${styles.productTable}`;
-  if (kind === "tags" || kind === "collections") return `${styles.table} ${styles.compactTable} ${styles.taxonomyTable}`;
+  if (kind === "tags") return `${styles.table} ${styles.compactTable} ${styles.taxonomyTable}`;
   return `${styles.table} ${styles.compactTable}`;
 }
 
@@ -35,7 +35,6 @@ function HoldCells({ kind }: { kind: CatalogListKind }) {
       )}
       <Shimmer width="64%" />
       {kind === "tags" ? <Shimmer className={styles.holdChip} /> : null}
-      {kind === "collections" ? <Shimmer width="48%" /> : null}
       <Shimmer width="56%" />
       <div className={styles.rowActions}>
         <Shimmer className={styles.holdAction} />

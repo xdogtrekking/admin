@@ -134,7 +134,7 @@ export function ProductForm({
   const [rent, setRent] = useState(initial?.rent ?? true);
   const [brand, setBrand] = useState(initial?.brand ?? "");
   const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
-  const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
+  const [tagId, setTagId] = useState(initial?.tagId ?? "");
   const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
   const [days, setDays] = useState<DayDraft[]>(() => productDayPriceDrafts(initial?.dayPrices));
   const [buyPrice, setBuyPrice] = useState(initial?.buyPrice != null ? String(initial.buyPrice.price) : "");
@@ -374,7 +374,7 @@ export function ProductForm({
         slug: generationSlug(pageSlug, productName),
         dayPrices: generationDayPrices(days),
         categoryNames: selectedCatalogNames(categories, categoryIds),
-        tagNames: selectedCatalogNames(tags, tagIds),
+        tagNames: selectedCatalogNames(tags, tagId ? [tagId] : []),
         collectionNames: selectedCatalogNames(collections, collectionIds),
       });
       setDescription(html);
@@ -518,7 +518,7 @@ export function ProductForm({
       brand: brand.trim(),
       categoryIds,
       collectionIds,
-      tagIds,
+      tagId,
       attributes: initial?.attributes ?? [],
       assets: cleanedAssets,
       ogImageUrl: nextOgImageUrl,
@@ -897,10 +897,11 @@ export function ProductForm({
       <MembershipChecks
         title="Tags"
         items={tags
-          .filter((item) => item.status !== "deleted" || tagIds.includes(item.id))
+          .filter((item) => item.status !== "deleted" || item.id === tagId)
           .map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
-        selected={tagIds}
-        onToggle={(id, on) => setTagIds(toggleId(tagIds, id, on))}
+        selected={tagId ? [tagId] : []}
+        onToggle={(id, on) => setTagId(on ? id : "")}
+        single
       />
       <MembershipChecks
         title="Collections"

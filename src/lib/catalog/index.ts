@@ -18,6 +18,8 @@ export {
   LISTING_PHOTO_SIZE,
   comboListingPath,
   comboPdpPath,
+  collectionListingPath,
+  collectionPdpPath,
   catalogImageExtension,
   isCatalogImageFile,
   isHttpsUrl,
@@ -45,6 +47,7 @@ export {
 export { comboFromData, categoryFromData, collectionFromData, productFromData, tagFromData } from "./parse";
 export { catalogPhotoUrl } from "./photo";
 export { prepareComboMedia } from "./prepareComboMedia";
+export { prepareCollectionMedia } from "./prepareCollectionMedia";
 export { keptAssetDrafts, prepareProductMedia, type ProductAssetDraft } from "./prepareProductMedia";
 export {
   DEFAULT_DAY_WINDOWS,
@@ -58,8 +61,8 @@ export type {
   AssetType,
   ComboDoc,
   CatalogAsset,
+  CatalogSeo,
   CategoryDoc,
-  CollectionDiscount,
   CollectionDoc,
   BuyPrice,
   DayPrice,
@@ -70,6 +73,7 @@ export type {
 } from "./types";
 export {
   catalogAssetMatchesRow,
+  removeCollectionAsset,
   removeCollectionShareImage,
   removeComboAsset,
   removeComboShareImage,

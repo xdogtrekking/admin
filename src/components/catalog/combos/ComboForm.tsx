@@ -26,7 +26,15 @@ import {
   type TagDoc,
 } from "@/lib/catalog";
 import { Icon } from "@/components/Icon";
+import { descriptionHtmlFromStored } from "@/lib/catalog/descriptionHtml";
 import { OptionMenu } from "@/components/OptionMenu";
+import { DescriptionEditor } from "../products/DescriptionEditor";
+import {
+  generateProductDescription,
+  generationDayPrices,
+  generationSlug,
+  selectedCatalogNames,
+} from "../products/generateProductDescription";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { MembershipChecks } from "../shared/MembershipChecks";
 import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
@@ -93,7 +101,8 @@ export function ComboForm({
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "draft");
   const [productIds, setProductIds] = useState<string[]>(initial?.productIds ?? []);
-  const [tagIds, setTagIds] = useState<string[]>(initial?.tagIds ?? []);
+  const [tagId, setTagId] = useState(initial?.tagId ?? "");
+  const [description, setDescription] = useState(initial?.seo.description ?? "");
   const [days, setDays] = useState<DayDraft[]>(() => dayPriceDrafts(initial?.dayPrices));
   const [comboId] = useState(() => initial?.id ?? newCatalogId());
   const [assetState] = useState(() => {
@@ -106,12 +115,15 @@ export function ComboForm({
   const [savedAssets, setSavedAssets] = useState(initial?.assets ?? []);
   const [savedOgImageUrl, setSavedOgImageUrl] = useState(initial?.ogImageUrl ?? "");
   const [savingMedia, setSavingMedia] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<
     { kind: "asset"; index: number } | { kind: "share"; key: string } | null
   >(null);
   const statusLabelId = useId();
-  const formBusy = busy || savingMedia;
+  const descriptionLabelId = useId();
+  const descriptionFieldId = useId();
+  const formBusy = busy || savingMedia || generating;
   const assetsRef = useRef(assets);
   assetsRef.current = assets;
 
@@ -195,6 +207,32 @@ export function ComboForm({
     }
     setError("");
     setProductIds(toggleId(productIds, id, on));
+  }
+
+  async function generateDescription() {
+    const comboName = name.trim();
+    if (!comboName) {
+      setError("Enter a combo name before generating a description.");
+      return;
+    }
+    setGenerating(true);
+    setError("");
+    try {
+      const html = await generateProductDescription({
+        name: comboName,
+        description,
+        slug: generationSlug(pageSlug, comboName),
+        dayPrices: generationDayPrices(days),
+        categoryNames: [],
+        tagNames: selectedCatalogNames(tags, tagId ? [tagId] : []),
+        collectionNames: [],
+      });
+      setDescription(html);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not generate a description.");
+    } finally {
+      setGenerating(false);
+    }
   }
 
   async function onPhotoFile(index: number, file: File | undefined) {
@@ -314,9 +352,15 @@ export function ComboForm({
       pageSlug: slugCheck.pageSlug,
       status,
       productIds,
-      tagIds,
+      tagId,
       assets: cleanedAssets,
       ogImageUrl: nextOgImageUrl,
+      seo: {
+        description: descriptionHtmlFromStored(description),
+        features: initial?.seo.features ?? [],
+        whyRent: initial?.seo.whyRent ?? "",
+        howToRent: initial?.seo.howToRent ?? "",
+      },
       dayPrices,
       sortPrice: computeSortPrice(dayPrices),
       createdAt,
@@ -632,11 +676,26 @@ export function ComboForm({
       <MembershipChecks
         title="Tags"
         items={tags
-          .filter((item) => item.status !== "deleted" || tagIds.includes(item.id))
+          .filter((item) => item.status !== "deleted" || item.id === tagId)
           .map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
-        selected={tagIds}
-        onToggle={(id, on) => setTagIds(toggleId(tagIds, id, on))}
+        selected={tagId ? [tagId] : []}
+        onToggle={(id, on) => setTagId(on ? id : "")}
+        single
       />
+
+      <div className={`${styles.label} ${styles.fieldsWide}`}>
+        <span id={descriptionLabelId}>Description</span>
+        <DescriptionEditor
+          id={descriptionFieldId}
+          labelledBy={descriptionLabelId}
+          value={description}
+          onChange={setDescription}
+          readOnly={generating}
+          generating={generating}
+          generateDisabled={formBusy}
+          onGenerate={() => void generateDescription()}
+        />
+      </div>
 
       {error ? (
         <p className={styles.error} role="alert">

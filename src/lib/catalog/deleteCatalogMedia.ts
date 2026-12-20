@@ -197,6 +197,26 @@ export async function removeComboShareImage(comboId: string): Promise<{ ogImageU
   return { ogImageUrl: "" };
 }
 
+export async function removeCollectionAsset(
+  collectionId: string,
+  row: CatalogAssetRef,
+): Promise<{ assets: CatalogAsset[]; ogImageUrl: string }> {
+  const snap = await getDoc(doc(getFirebaseFirestore(), "collections", collectionId));
+  if (!snap.exists()) throw new Error("This collection is no longer in the catalogue.");
+  const collection = collectionFromData(snap.id, snap.data() as Record<string, unknown>);
+  const removed = collection.assets.filter((asset) => catalogAssetMatchesRow(asset, row));
+  const assets = collection.assets.filter((asset) => !catalogAssetMatchesRow(asset, row));
+  const clearedShare = removed.some((asset) => shareMatchesAsset(asset, collection.ogImageUrl));
+  const ogImageUrl = clearedShare ? "" : collection.ogImageUrl;
+  await updateDoc(doc(getFirebaseFirestore(), "collections", collectionId), {
+    assets,
+    ogImageUrl,
+    updatedAt: new Date().toISOString(),
+  });
+  await deleteOwned(`collections/${collectionId}/`, [...removed.flatMap(assetUrls), ...assetUrls(row)], true);
+  return { assets, ogImageUrl };
+}
+
 export async function removeCollectionShareImage(collectionId: string): Promise<{ ogImageUrl: string }> {
   const snap = await getDoc(doc(getFirebaseFirestore(), "collections", collectionId));
   if (!snap.exists()) throw new Error("This collection is no longer in the catalogue.");
@@ -207,6 +227,8 @@ export async function removeCollectionShareImage(collectionId: string): Promise<
   });
   const prefix = `collections/${collectionId}/`;
   const path = ownedPath(collection.ogImageUrl, prefix);
-  if (path) await deleteOwned(prefix, [collection.ogImageUrl], false);
+  if (path && isDedicatedSharePath(path)) {
+    await deleteOwned(prefix, [collection.ogImageUrl], false);
+  }
   return { ogImageUrl: "" };
 }

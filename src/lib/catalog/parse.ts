@@ -1,6 +1,7 @@
 import type {
   ComboDoc,
   CatalogAsset,
+  CatalogSeo,
   CategoryDoc,
   BuyPrice,
   DayPrice,
@@ -27,6 +28,13 @@ function productStatusOf(value: unknown): ProductStatus {
 function stringList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter((item): item is string => typeof item === "string" && item.length > 0);
+}
+
+/** Contract field is tagId. Older documents may still have tagIds[0]. */
+function tagIdFrom(data: Record<string, unknown>): string {
+  const direct = text(data.tagId);
+  if (direct) return direct;
+  return stringList(data.tagIds)[0] ?? "";
 }
 
 function numberOr(value: unknown, fallback: number): number {
@@ -60,19 +68,25 @@ export function tagFromData(id: string, data: Record<string, unknown>): TagDoc {
   };
 }
 
+function seoFrom(data: Record<string, unknown>): CatalogSeo {
+  const seoRaw = data.seo && typeof data.seo === "object" ? (data.seo as Record<string, unknown>) : {};
+  return {
+    description: text(seoRaw.description),
+    features: stringList(seoRaw.features),
+    whyRent: text(seoRaw.whyRent),
+    howToRent: text(seoRaw.howToRent),
+  };
+}
+
 export function collectionFromData(id: string, data: Record<string, unknown>): CollectionDoc {
-  const discountRaw = data.discount && typeof data.discount === "object" ? (data.discount as Record<string, unknown>) : {};
-  const discountType = discountRaw.type === "fixed" ? "fixed" : "percent";
   return {
     id: text(data.id) || id,
     name: text(data.name),
     pageSlug: text(data.pageSlug),
     status: statusOf(data.status),
-    discount: {
-      type: discountType,
-      value: numberOr(discountRaw.value, 0),
-    },
+    assets: assetsFrom(data.assets),
     ogImageUrl: text(data.ogImageUrl),
+    seo: seoFrom(data),
     updatedAt: text(data.updatedAt),
   };
 }
@@ -130,7 +144,6 @@ function dayPricesFrom(value: unknown): DayPrice[] {
 }
 
 export function productFromData(id: string, data: Record<string, unknown>): ProductDoc {
-  const seoRaw = data.seo && typeof data.seo === "object" ? (data.seo as Record<string, unknown>) : {};
   return {
     id: text(data.id) || id,
     name: text(data.name),
@@ -146,7 +159,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     brand: text(data.brand),
     categoryIds: stringList(data.categoryIds),
     collectionIds: stringList(data.collectionIds),
-    tagIds: stringList(data.tagIds),
+    tagId: tagIdFrom(data),
     attributes: [],
     assets: assetsFrom(data.assets),
     ogImageUrl: text(data.ogImageUrl),
@@ -154,12 +167,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     buyPrice: buyPriceFrom(data.buyPrice),
     sortPrice: numberOr(data.sortPrice, 0),
     securityDeposit: securityDepositFrom(data.securityDeposit),
-    seo: {
-      description: text(seoRaw.description),
-      features: stringList(seoRaw.features),
-      whyRent: text(seoRaw.whyRent),
-      howToRent: text(seoRaw.howToRent),
-    },
+    seo: seoFrom(data),
     createdAt: text(data.createdAt),
     updatedAt: text(data.updatedAt),
     publishedAt: typeof data.publishedAt === "string" ? data.publishedAt : null,
@@ -173,9 +181,10 @@ export function comboFromData(id: string, data: Record<string, unknown>): ComboD
     pageSlug: text(data.pageSlug),
     status: productStatusOf(data.status),
     productIds: stringList(data.productIds),
-    tagIds: stringList(data.tagIds),
+    tagId: tagIdFrom(data),
     assets: assetsFrom(data.assets),
     ogImageUrl: text(data.ogImageUrl),
+    seo: seoFrom(data),
     dayPrices: dayPricesFrom(data.dayPrices),
     sortPrice: numberOr(data.sortPrice, 0),
     createdAt: text(data.createdAt),

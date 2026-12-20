@@ -64,6 +64,14 @@ export function comboPdpPath(comboId: string, assetKey: string, ext: string): st
   return `combos/${comboId}/assets/${assetKey}/pdp.${ext}`;
 }
 
+export function collectionListingPath(collectionId: string, assetKey: string): string {
+  return `collections/${collectionId}/assets/${assetKey}/listing.jpg`;
+}
+
+export function collectionPdpPath(collectionId: string, assetKey: string, ext: string): string {
+  return `collections/${collectionId}/assets/${assetKey}/pdp.${ext}`;
+}
+
 export function loadImageFile(file: Blob): Promise<{ image: HTMLImageElement; objectUrl: string }> {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);

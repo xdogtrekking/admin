@@ -25,7 +25,7 @@ export const catalogListIntro: Record<CatalogListKind, readonly string[]> = {
   ],
   collections: [
     "A collection is a shop page for a theme or sale.",
-    "Add a collection and set the discount.",
+    "Add a collection, then photos and a description.",
     "Tick that collection on each product that belongs on the page.",
   ],
 };

@@ -27,6 +27,14 @@ export type BuyPrice = {
   discountedPrice?: number;
 };
 
+/** PDP copy stored on products, combos, and collections. */
+export type CatalogSeo = {
+  description: string;
+  features: string[];
+  whyRent: string;
+  howToRent: string;
+};
+
 export type ProductDoc = {
   id: string;
   name: string;
@@ -37,7 +45,8 @@ export type ProductDoc = {
   brand: string;
   categoryIds: string[];
   collectionIds: string[];
-  tagIds: string[];
+  /** Empty when the product has no tag. Firestore omits the field when empty. */
+  tagId: string;
   attributes: { name: string; values: string[] }[];
   assets: CatalogAsset[];
   /** Staff-chosen share image. Empty when none is selected. */
@@ -48,12 +57,7 @@ export type ProductDoc = {
   sortPrice: number;
   /** INR integer stored beside the price rows. Null on a record that has not stored an amount yet. */
   securityDeposit: number | null;
-  seo: {
-    description: string;
-    features: string[];
-    whyRent: string;
-    howToRent: string;
-  };
+  seo: CatalogSeo;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
@@ -79,19 +83,15 @@ export type TagDoc = {
   updatedAt: string;
 };
 
-export type CollectionDiscount = {
-  type: "percent" | "fixed";
-  value: number;
-};
-
 export type CollectionDoc = {
   id: string;
   name: string;
   pageSlug: string;
   status: PublishStatus;
-  discount: CollectionDiscount;
+  assets: CatalogAsset[];
   /** Share preview image chosen by staff. Same field name as products. */
   ogImageUrl: string;
+  seo: CatalogSeo;
   updatedAt: string;
 };
 
@@ -101,10 +101,12 @@ export type ComboDoc = {
   pageSlug: string;
   status: ProductStatus;
   productIds: string[];
-  tagIds: string[];
+  /** Empty when the combo has no tag. Firestore omits the field when empty. */
+  tagId: string;
   assets: CatalogAsset[];
   /** Share preview image chosen by staff. Same field name as products. */
   ogImageUrl: string;
+  seo: CatalogSeo;
   dayPrices: DayPrice[];
   sortPrice: number;
   createdAt: string;

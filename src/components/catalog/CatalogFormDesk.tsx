@@ -30,6 +30,17 @@ import styles from "./shared/catalog.module.css";
 
 type FormRoute = Exclude<CatalogRoute, { mode: "list" }>;
 
+function writeTagId(body: Record<string, unknown>, tagId: string, isNew: boolean) {
+  delete body.tagIds;
+  if (!isNew) body.tagIds = deleteField();
+  if (tagId) {
+    body.tagId = tagId;
+    return;
+  }
+  delete body.tagId;
+  if (!isNew) body.tagId = deleteField();
+}
+
 export function CatalogFormDesk({ route }: { route: FormRoute }) {
   const title = catalogFormTitle(route);
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
@@ -84,12 +95,8 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
           }
           setCombo(record && record.exists() ? comboFromData(record.id, record.data() as Record<string, unknown>) : null);
         } else if (route.kind === "collections") {
-          const [productSnap, record] = await Promise.all([
-            getDocs(query(collection(db, "products"), orderBy("name", "asc"))),
-            id ? getDoc(doc(db, "collections", id)) : Promise.resolve(null),
-          ]);
+          const record = id ? await getDoc(doc(db, "collections", id)) : null;
           if (cancelled) return;
-          setProducts(productSnap.docs.map((row) => productFromData(row.id, row.data() as Record<string, unknown>)));
           if (id && (!record || !record.exists())) {
             setStatus("missing");
             return;
@@ -153,6 +160,7 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
         if (isNew) delete body.securityDeposit;
         else body.securityDeposit = deleteField();
       }
+      writeTagId(body, payload.tagId, isNew);
       await setDoc(doc(getFirebaseFirestore(), "products", payload.id), body, { merge: !isNew });
       backToList();
     } catch (error) {
@@ -174,6 +182,7 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
       const body: Record<string, unknown> = { ...rest };
       if (publishedAt) body.publishedAt = publishedAt;
       else if (!isNew) body.publishedAt = null;
+      writeTagId(body, payload.tagId, isNew);
       await setDoc(doc(getFirebaseFirestore(), "combos", payload.id), body, { merge: !isNew });
       backToList();
     } catch (error) {
@@ -263,33 +272,19 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
     }
   }
 
-  async function saveCollection(draft: {
-    id?: string;
-    name: string;
-    pageSlug: string;
-    status: ProductStatus;
-    discountType: "percent" | "fixed";
-    discountValue: number;
-    ogImageUrl: string;
-  }) {
+  async function saveCollection(payload: CollectionDoc, isNew: boolean) {
     setBusy(true);
     setMessage("");
     try {
-      const id = draft.id ?? newCatalogId();
-      const body: Record<string, unknown> = {
-        id,
-        name: draft.name,
-        pageSlug: draft.pageSlug,
-        status: draft.status,
-        discount: { type: draft.discountType, value: draft.discountValue },
-        ogImageUrl: draft.ogImageUrl,
-        updatedAt: nowIso(),
-      };
-      if (draft.id) body.description = deleteField();
+      const body: Record<string, unknown> = { ...payload };
+      if (!isNew) {
+        body.discount = deleteField();
+        body.description = deleteField();
+      }
       const db = getFirebaseFirestore();
-      if (draft.status === "deleted") {
+      if (payload.status === "deleted") {
         try {
-          await cascadeRemoveMembership(db, "collectionIds", id);
+          await cascadeRemoveMembership(db, "collectionIds", payload.id);
         } catch (error) {
           setMessage(
             readError(error) === "denied"
@@ -299,7 +294,7 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
           return;
         }
       }
-      await setDoc(doc(db, "collections", id), body, { merge: Boolean(draft.id) });
+      await setDoc(doc(db, "collections", payload.id), body, { merge: !isNew });
       backToList();
     } catch (error) {
       setMessage(readError(error) === "denied" ? "Staff write to Collections is denied by Firestore rules." : "Could not save Collections.");
@@ -350,10 +345,9 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
       {route.kind === "collections" ? (
         <CollectionForm
           initial={route.mode === "edit" ? collectionRow : null}
-          products={products}
           busy={busy}
           onCancel={backToList}
-          onSave={(draft) => void saveCollection(draft)}
+          onSave={(payload) => void saveCollection(payload, route.mode === "new")}
         />
       ) : null}
     </>
