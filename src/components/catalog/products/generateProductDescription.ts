@@ -26,7 +26,7 @@ function callableMessage(error: unknown): string {
 export async function generateProductDescription(input: GenerateProductDescriptionRequest): Promise<string> {
   const call = httpsCallable<GenerateProductDescriptionRequest, GenerateProductDescriptionResponse>(
     getFirebaseFunctions(),
-    "generateProductDescription",
+    "geminiAi",
   );
   try {
     const result = await call(input);
