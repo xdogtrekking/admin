@@ -9,8 +9,8 @@ const iconBase = process.env.GITHUB_PAGES === "true" ? "/admin" : "";
 
 export const metadata: Metadata = {
   title: {
-    default: "OD Admin",
-    template: "%s · OD Admin",
+    default: "OG Admin",
+    template: "%s · OG Admin",
   },
   description: "XDog Trekking admin",
   // Explicit tel: CTAs own dialing — stop iOS from auto-detecting numbers as selectable text.
