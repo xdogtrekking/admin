@@ -11,9 +11,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CATEGORY_ICON_COUNT,
+  DOCS_AI_ICONS_COMMIT,
   DOCS_ICONS_COMMIT,
   DOCS_ICONS_PATH,
   DOCS_REPO,
+  GENERATE_DESCRIPTION_ICON,
   LOCAL_CATEGORY_ICONS,
 } from "./docs-design-pin.mjs";
 
@@ -110,7 +112,7 @@ function parseIcon(name, svg) {
   return { id, viewBox: viewBox[1], body };
 }
 
-function renderModule(icons) {
+function renderModule(icons, generateIcon) {
   const parsed = icons.map((icon) => parseIcon(icon.name, icon.svg)).sort((a, b) => a.id.localeCompare(b.id));
   const ids = parsed.map((icon) => icon.id);
   if (new Set(ids).size !== ids.length) throw new Error("Docs icons contain a duplicate id.");
@@ -120,21 +122,67 @@ function renderModule(icons) {
   if (!ids.includes("package") || !ids.includes("whatsapp") || !ids.includes("tag")) {
     throw new Error("Docs icon pack is missing package, whatsapp, or tag.");
   }
+  const generate = parseIcon(generateIcon.name, generateIcon.svg);
+  if (generate.id !== GENERATE_DESCRIPTION_ICON) {
+    throw new Error(`Expected ${GENERATE_DESCRIPTION_ICON}, found ${generate.id}.`);
+  }
   const lines = [
-    "/** GENERATED — do not edit or commit. Copied from xdogtrekking/docs icons @ " + DOCS_ICONS_COMMIT + ". */",
+    "/** GENERATED — do not edit or commit. Copied from xdogtrekking/docs icons @ " +
+      DOCS_ICONS_COMMIT +
+      " and " +
+      GENERATE_DESCRIPTION_ICON +
+      " @ " +
+      DOCS_AI_ICONS_COMMIT +
+      ". */",
     "export const CATEGORY_ICON_IDS = [",
     ...ids.map((id) => `  ${JSON.stringify(id)},`),
     "] as const;",
     "",
     "export type CategoryIconId = (typeof CATEGORY_ICON_IDS)[number];",
     "",
-    "export const categoryIconGlyphs: Record<CategoryIconId, { viewBox: string; body: string }> = {",
+    "export const categoryIconGlyphs: Record<CategoryIconId | " +
+      JSON.stringify(GENERATE_DESCRIPTION_ICON) +
+      ", { viewBox: string; body: string }> = {",
   ];
   for (const icon of parsed) {
     lines.push(`  ${JSON.stringify(icon.id)}: { viewBox: ${JSON.stringify(icon.viewBox)}, body: ${JSON.stringify(icon.body)} },`);
   }
+  lines.push(
+    `  ${JSON.stringify(generate.id)}: { viewBox: ${JSON.stringify(generate.viewBox)}, body: ${JSON.stringify(generate.body)} },`,
+  );
   lines.push("};", "");
   return lines.join("\n");
+}
+
+function categoryIconsOnly(icons) {
+  return icons.filter((icon) => !icon.name.startsWith("ai-"));
+}
+
+async function readGenerateIconFromDir(dir) {
+  const file = path.join(dir, `${GENERATE_DESCRIPTION_ICON}.svg`);
+  if (!(await exists(file))) return null;
+  return { name: `${GENERATE_DESCRIPTION_ICON}.svg`, svg: await readFile(file, "utf8") };
+}
+
+async function fetchGenerateIcon(token) {
+  const candidates = [process.env.DOCS_ICONS_DIR, process.env.DOCS_REPO_PATH, path.join(root, "..", "docs"), "/agent/repos/docs"].filter(
+    Boolean,
+  );
+  for (const candidate of candidates) {
+    const nested = path.join(candidate, DOCS_ICONS_PATH);
+    const dir = (await exists(nested)) ? nested : candidate;
+    const local = await readGenerateIconFromDir(dir);
+    if (local) return { icon: local, source: "local docs icons directory" };
+  }
+  if (!token) return null;
+  const fileUrl = `https://api.github.com/repos/${DOCS_REPO}/contents/${DOCS_ICONS_PATH}/${GENERATE_DESCRIPTION_ICON}.svg?ref=${DOCS_AI_ICONS_COMMIT}`;
+  const response = await fetch(fileUrl, { headers: githubHeaders(token, "application/vnd.github.raw") });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`GitHub Contents API ${response.status} for ${GENERATE_DESCRIPTION_ICON}.svg: ${body.slice(0, 200)}`);
+  }
+  const svg = Buffer.from(await response.arrayBuffer()).toString("utf8");
+  return { icon: { name: `${GENERATE_DESCRIPTION_ICON}.svg`, svg }, source: `GitHub API ${DOCS_REPO}@${DOCS_AI_ICONS_COMMIT}` };
 }
 
 async function main() {
@@ -158,10 +206,21 @@ async function main() {
     );
     process.exit(1);
   }
-  const moduleText = renderModule(icons);
+  const generate = await fetchGenerateIcon(token);
+  if (!generate) {
+    console.error(
+      [
+        `Failed to fetch docs icon ${GENERATE_DESCRIPTION_ICON}.svg.`,
+        `Pin: ${DOCS_AI_ICONS_COMMIT}`,
+        "Set DOCS_READ_TOKEN, or place that SVG in the local icons directory.",
+      ].join("\n"),
+    );
+    process.exit(1);
+  }
+  const moduleText = renderModule(categoryIconsOnly(icons), generate.icon);
   await mkdir(path.dirname(outFile), { recursive: true });
   await writeFile(outFile, moduleText, "utf8");
-  console.log(`Wrote ${LOCAL_CATEGORY_ICONS} from ${source} (${CATEGORY_ICON_COUNT} icons)`);
+  console.log(`Wrote ${LOCAL_CATEGORY_ICONS} from ${source} (${CATEGORY_ICON_COUNT} icons) and ${generate.source}`);
 }
 
 main().catch((error) => {

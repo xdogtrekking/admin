@@ -27,9 +27,16 @@ export function DescriptionEditor({
   const loaded = useRef(false);
 
   useEffect(() => {
-    if (!editorRef.current || loaded.current) return;
-    editorRef.current.innerHTML = descriptionHtmlFromStored(value);
-    loaded.current = true;
+    if (!editorRef.current) return;
+    const next = descriptionHtmlFromStored(value);
+    if (!loaded.current) {
+      editorRef.current.innerHTML = next;
+      loaded.current = true;
+      return;
+    }
+    if (sanitizeDescriptionHtml(editorRef.current.innerHTML) !== next) {
+      editorRef.current.innerHTML = next;
+    }
   }, [value]);
 
   function emit() {

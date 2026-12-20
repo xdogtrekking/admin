@@ -32,6 +32,7 @@ import { Icon } from "@/components/Icon";
 import { descriptionHtmlFromStored } from "@/lib/catalog/descriptionHtml";
 import { OptionMenu } from "@/components/OptionMenu";
 import { DescriptionEditor } from "./DescriptionEditor";
+import { generateProductDescription } from "./generateProductDescription";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { MembershipChecks } from "../shared/MembershipChecks";
 import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
@@ -141,6 +142,7 @@ export function ProductForm({
   const [savedAssets, setSavedAssets] = useState(initial?.assets ?? []);
   const [savedOgImageUrl, setSavedOgImageUrl] = useState(initial?.ogImageUrl ?? "");
   const [savingMedia, setSavingMedia] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState<
     { kind: "asset"; index: number } | { kind: "share"; key: string } | null
@@ -148,7 +150,7 @@ export function ProductForm({
   const statusLabelId = useId();
   const descriptionLabelId = useId();
   const descriptionFieldId = useId();
-  const formBusy = busy || savingMedia;
+  const formBusy = busy || savingMedia || generating;
   const assetsRef = useRef(assets);
   assetsRef.current = assets;
 
@@ -344,8 +346,31 @@ export function ProductForm({
     }
   }
 
+  async function generateDescription() {
+    const productName = name.trim();
+    if (!productName) {
+      setError("Enter a product name before generating a description.");
+      return;
+    }
+    setGenerating(true);
+    setError("");
+    try {
+      const html = await generateProductDescription({
+        name: productName,
+        description,
+        categoryNames: categories.filter((category) => categoryIds.includes(category.id)).map((category) => category.name),
+      });
+      setDescription(html);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not generate a description.");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (generating) return;
     setError("");
     const slugCheck = validateProductPageSlug(pageSlug || name);
     if (!slugCheck.ok) {
@@ -487,6 +512,18 @@ export function ProductForm({
         </label>
         <div className={`${styles.label} ${styles.fieldsWide}`}>
           <span id={descriptionLabelId}>Description</span>
+          <div className={styles.formActions}>
+            <button
+              type="button"
+              className={styles.ghost}
+              aria-label={generating ? "Generating description" : "Generate with AI"}
+              aria-busy={generating}
+              disabled={formBusy}
+              onClick={() => void generateDescription()}
+            >
+              <Icon name="ai-generate-text" size={22} />
+            </button>
+          </div>
           <DescriptionEditor id={descriptionFieldId} labelledBy={descriptionLabelId} value={description} onChange={setDescription} />
         </div>
         <div className={styles.label}>
@@ -814,7 +851,7 @@ export function ProductForm({
           Cancel
         </button>
         <button type="submit" className={styles.primary} disabled={formBusy}>
-          {formBusy ? "Saving…" : "Save product"}
+          {busy || savingMedia ? "Saving…" : "Save product"}
         </button>
       </div>
       {confirmDelete ? (

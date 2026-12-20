@@ -34,6 +34,7 @@ export const docsIconNames = [
   "tent",
   "search",
   "close",
+  "ai-generate-text",
 ] as const;
 
 export type LocalIconName = keyof typeof localGlyphs;

@@ -13,3 +13,10 @@ export const DOCS_ICONS_COMMIT = "b6891d3dd1548418b7127b273ac3f1a895f1d112";
 export const DOCS_ICONS_PATH = "icons";
 export const LOCAL_CATEGORY_ICONS = "src/lib/catalog/categoryIcons.generated.ts";
 export const CATEGORY_ICON_COUNT = 195;
+
+/**
+ * AI icons landed after the category pack pin. The generate control uses this
+ * commit. Category picker ids stay on DOCS_ICONS_COMMIT.
+ */
+export const DOCS_AI_ICONS_COMMIT = "71f845d39fc748c044cfeab427efe24c3f30c496";
+export const GENERATE_DESCRIPTION_ICON = "ai-generate-text";
