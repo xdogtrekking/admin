@@ -32,7 +32,12 @@ import { Icon } from "@/components/Icon";
 import { descriptionHtmlFromStored } from "@/lib/catalog/descriptionHtml";
 import { OptionMenu } from "@/components/OptionMenu";
 import { DescriptionEditor } from "./DescriptionEditor";
-import { generateProductDescription } from "./generateProductDescription";
+import {
+  generateProductDescription,
+  generationDayPrices,
+  generationSlug,
+  selectedCatalogNames,
+} from "./generateProductDescription";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { MembershipChecks } from "../shared/MembershipChecks";
 import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
@@ -358,7 +363,11 @@ export function ProductForm({
       const html = await generateProductDescription({
         name: productName,
         description,
-        categoryNames: categories.filter((category) => categoryIds.includes(category.id)).map((category) => category.name),
+        slug: generationSlug(pageSlug, productName),
+        dayPrices: generationDayPrices(days),
+        categoryNames: selectedCatalogNames(categories, categoryIds),
+        tagNames: selectedCatalogNames(tags, tagIds),
+        collectionNames: selectedCatalogNames(collections, collectionIds),
       });
       setDescription(html);
     } catch (caught) {
