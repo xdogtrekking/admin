@@ -32,8 +32,8 @@ export const MODULES: readonly AdminModule[] = [
   },
   {
     id: "analytics",
-    name: "View Analytics",
-    description: "Totals for Products, Bookings, and Revenue",
+    name: "Analytics",
+    description: "User and product counts",
     path: "/analytics/",
   },
   {
