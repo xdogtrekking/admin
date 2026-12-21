@@ -33,7 +33,7 @@ export function storefrontProductUrl(productPageSlug: string): string {
 }
 
 export function storefrontComboUrl(comboPageSlug: string): string {
-  return `${STOREFRONT_PRODUCTS_BASE}/combos/${comboPageSlug}`;
+  return `/combos/${comboPageSlug}`;
 }
 
 export function storefrontSearchUrl(query: string): string {
