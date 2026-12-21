@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
 import {
@@ -22,6 +22,8 @@ import { comboFromData, productFromData, type CatalogAsset } from "@/lib/catalog
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
+import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
+import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
 import { Shimmer } from "@/components/Shimmer";
@@ -29,7 +31,7 @@ import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingDates } from "./BookingDates";
 import styles from "./bookings.module.css";
 
-type ChosenCustomer = { id: string; billingName: string; phone: string };
+type ChosenCustomer = { id: string; billingName: string; phone: string; photo: string };
 
 type DraftLine = {
   key: string;
@@ -77,7 +79,16 @@ async function loadCustomer(id: string): Promise<ChosenCustomer | null> {
   const snap = await getDoc(doc(getFirebaseFirestore(), "customers", id));
   if (!snap.exists()) return null;
   const data = snap.data() as Record<string, unknown>;
-  return { id: snap.id, billingName: text(data.billingName) || snap.id, phone: text(data.phone) };
+  return chosenFromData(snap.id, data);
+}
+
+function chosenFromData(id: string, data: Record<string, unknown>): ChosenCustomer {
+  return {
+    id,
+    billingName: text(data.billingName) || id,
+    phone: text(data.phone),
+    photo: text(data.photo),
+  };
 }
 
 async function catalogLine(kind: "product" | "combo", id: string, qty: number, size: string): Promise<DraftLine | null> {
@@ -188,7 +199,8 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
     setDepositDraft(String(depositSum));
   }, [depositSum]);
 
-  async function searchCustomers() {
+  async function searchCustomers(event?: FormEvent) {
+    event?.preventDefault();
     setError("");
     const typed = capitaliseFirstLetter(customerQuery);
     if (typed !== customerQuery) setCustomerQuery(typed);
@@ -198,12 +210,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         const snap = await getDocs(
           query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
         );
-        setCustomerHits(
-          snap.docs.map((row) => {
-            const data = row.data() as Record<string, unknown>;
-            return { id: row.id, billingName: text(data.billingName) || row.id, phone: text(data.phone) };
-          }),
-        );
+        setCustomerHits(snap.docs.map((row) => chosenFromData(row.id, row.data() as Record<string, unknown>)));
         return;
       }
       const prefix = parsed.kind === "prefix" ? parsed.prefix : "";
@@ -215,18 +222,14 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           limit(8),
         ),
       );
-      setCustomerHits(
-        snap.docs.map((row) => {
-          const data = row.data() as Record<string, unknown>;
-          return { id: row.id, billingName: text(data.billingName) || row.id, phone: text(data.phone) };
-        }),
-      );
+      setCustomerHits(snap.docs.map((row) => chosenFromData(row.id, row.data() as Record<string, unknown>)));
     } catch {
       setError("Could not search customers.");
     }
   }
 
-  async function searchCatalog() {
+  async function searchCatalog(event?: FormEvent) {
+    event?.preventDefault();
     setError("");
     const prefix = capitaliseFirstLetter(catalogQuery.trim());
     const collectionName = catalogKind === "combo" ? "combos" : "products";
@@ -370,14 +373,17 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       {loadMessage ? <p className={catalog.note}>{loadMessage}</p> : null}
 
       <div className={catalog.fields}>
-        <div className={catalog.fieldsWide}>
+        <div className={`${catalog.fieldsWide} ${styles.picker}`}>
           {customer ? (
             <div className={styles.chosen}>
-              <div>
-                <p className={styles.hitName}>{customer.billingName}</p>
-                <p className={styles.hitMeta}>
-                  {customer.id} · {customer.phone}
-                </p>
+              <div className={styles.identity}>
+                <CustomerPhoto stored={customer.photo} />
+                <div className={styles.itemCopy}>
+                  <p className={styles.hitName}>{customer.billingName || "Unnamed customer"}</p>
+                  <p className={styles.hitMeta}>
+                    {customer.id} · {customer.phone}
+                  </p>
+                </div>
               </div>
               {source === "bookings" ? (
                 <button type="button" className={catalog.ghost} onClick={() => setCustomer(null)}>
@@ -386,34 +392,56 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
               ) : null}
             </div>
           ) : source === "cart" ? null : (
-            <div className={catalog.fields}>
-              <label className={`${catalog.label} ${catalog.fieldsWide}`}>
-                Customer
+            <form className={styles.tools} onSubmit={(event) => void searchCustomers(event)}>
+              <label className={styles.search} htmlFor="booking-customer-search">
+                <span className={styles.sr}>Phone Number or Name</span>
                 <input
-                  className={catalog.input}
+                  id="booking-customer-search"
+                  name="q"
+                  type="text"
+                  autoComplete="off"
+                  placeholder="Phone Number or Name"
                   value={customerQuery}
                   onChange={(event) => setCustomerQuery(capitaliseFirstLetter(event.target.value))}
-                  placeholder="Phone Number or Name"
-                  autoComplete="off"
                 />
               </label>
-              <button type="button" className={catalog.ghost} onClick={() => void searchCustomers()}>
-                Search
+              <button type="submit" className={styles.toolButton} aria-label="Search">
+                <Icon name="search" size={16} />
               </button>
-            </div>
+              {customerQuery || customerHits.length > 0 ? (
+                <button
+                  type="button"
+                  className={styles.toolButton}
+                  aria-label="Cancel search"
+                  onClick={() => {
+                    setCustomerQuery("");
+                    setCustomerHits([]);
+                  }}
+                >
+                  <Icon name="close" size={16} />
+                </button>
+              ) : null}
+            </form>
           )}
           {source !== "cart" && !customer && customerHits.length > 0 ? (
             <ul className={styles.hits}>
               {customerHits.map((hit) => (
                 <li key={hit.id}>
-                  <button type="button" className={styles.hit} onClick={() => {
-                    setCustomer(hit);
-                    setCustomerHits([]);
-                    setCustomerQuery("");
-                  }}>
-                    <span className={styles.hitName}>{hit.billingName}</span>
-                    <span className={styles.hitMeta}>
-                      {hit.id} · {hit.phone}
+                  <button
+                    type="button"
+                    className={`${styles.hit} ${styles.hitRow}`}
+                    onClick={() => {
+                      setCustomer(hit);
+                      setCustomerHits([]);
+                      setCustomerQuery("");
+                    }}
+                  >
+                    <CustomerPhoto stored={hit.photo} />
+                    <span className={styles.itemCopy}>
+                      <span className={styles.hitName}>{hit.billingName || "Unnamed customer"}</span>
+                      <span className={styles.hitMeta}>
+                        {hit.id} · {hit.phone}
+                      </span>
                     </span>
                   </button>
                 </li>
@@ -475,7 +503,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       </ul>
 
       {source === "bookings" ? (
-        <>
+        <div className={styles.picker}>
           <div className={styles.kindToggle}>
             <button type="button" className={catalog.ghost} onClick={() => setCatalogKind("product")}>
               {catalogKind === "product" ? "Products" : "Search products"}
@@ -484,20 +512,36 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
               {catalogKind === "combo" ? "Combos" : "Search combos"}
             </button>
           </div>
-          <div className={styles.addRow}>
-            <label className={`${catalog.label} ${styles.grow}`}>
-              {catalogKind === "combo" ? "Combo name" : "Product name"}
+          <form className={styles.tools} onSubmit={(event) => void searchCatalog(event)}>
+            <label className={styles.search} htmlFor="booking-catalog-search">
+              <span className={styles.sr}>{catalogKind === "combo" ? "Combo name" : "Product name"}</span>
               <input
-                className={catalog.input}
+                id="booking-catalog-search"
+                name="q"
+                type="text"
+                autoComplete="off"
+                placeholder={catalogKind === "combo" ? "Combo name" : "Product name"}
                 value={catalogQuery}
                 onChange={(event) => setCatalogQuery(capitaliseFirstLetter(event.target.value))}
-                autoComplete="off"
               />
             </label>
-            <button type="button" className={catalog.ghost} onClick={() => void searchCatalog()}>
-              Search
+            <button type="submit" className={styles.toolButton} aria-label="Search">
+              <Icon name="search" size={16} />
             </button>
-          </div>
+            {catalogQuery || catalogHits.length > 0 ? (
+              <button
+                type="button"
+                className={styles.toolButton}
+                aria-label="Cancel search"
+                onClick={() => {
+                  setCatalogQuery("");
+                  setCatalogHits([]);
+                }}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            ) : null}
+          </form>
           {catalogHits.length > 0 ? (
             <ul className={styles.hits}>
               {catalogHits.map((hit) => (
@@ -515,7 +559,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
               ))}
             </ul>
           ) : null}
-        </>
+        </div>
       ) : null}
 
       <BookingDates

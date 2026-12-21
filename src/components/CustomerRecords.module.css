@@ -301,32 +301,6 @@
   flex: 1 1 auto;
 }
 
-.photo,
-.photoDetail {
-  flex: 0 0 auto;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-circle); /* avatars — docs radius table */
-  background: var(--bg-main);
-  object-fit: cover;
-}
-
-.photo {
-  width: 36px; /* Admin density control height */
-  height: 36px;
-}
-
-.photoDetail {
-  width: var(--space-48);
-  height: var(--space-48);
-}
-
-.photoEmpty {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-gray);
-}
-
 .rowName {
   min-width: 0;
   font-size: var(--font-size-14);
@@ -378,10 +352,6 @@
   .row span:not(.rowName) {
     font-size: var(--font-size-14);
     color: var(--text-dark);
-  }
-
-  .row span.photoEmpty {
-    color: var(--text-gray);
   }
 }
 

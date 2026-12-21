@@ -1,0 +1,25 @@
+.photo,
+.photoDetail {
+  flex: 0 0 auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-circle); /* avatars — docs radius table */
+  background: var(--bg-main);
+  object-fit: cover;
+}
+
+.photo {
+  width: 36px; /* Admin density control height */
+  height: 36px;
+}
+
+.photoDetail {
+  width: var(--space-48);
+  height: var(--space-48);
+}
+
+.photoEmpty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-gray);
+}
