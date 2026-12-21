@@ -15,6 +15,7 @@ import {
   type QueryDocumentSnapshot,
 } from "firebase/firestore";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
+import { openAppPath } from "@/lib/appPath";
 import { customerDetailPath, openCustomer, type RecordSection } from "@/lib/customerRoute";
 import { presentCartLines, type CartLineView } from "@/lib/customers/cartView";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
@@ -1022,13 +1023,22 @@ export function CustomerDetail({ id }: { id: string }) {
           />
         ))}
       </div>
-      <button
-        type="button"
-        className={styles.cartButton}
-        onClick={() => void viewCart()}
-      >
-        View cart
-      </button>
+      <div className={styles.cartTools}>
+        <button
+          type="button"
+          className={styles.cartButton}
+          onClick={() => void viewCart()}
+        >
+          View cart
+        </button>
+        <button
+          type="button"
+          className={styles.cartButton}
+          onClick={() => openAppPath(`/bookings/new/?source=cart&customerId=${encodeURIComponent(customer.docId)}`)}
+        >
+          New booking
+        </button>
+      </div>
       {cartStatus !== "idle" ? (
         <div className={styles.cartPanel} aria-live="polite" aria-busy={cartStatus === "loading" ? "true" : undefined}>
           {cartStatus === "loading" ? (

@@ -118,13 +118,20 @@
   background: var(--bg-main);
 }
 
+.cartTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin: var(--space-16) 0 0;
+}
+
 .cartButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   align-self: flex-start;
   min-height: 36px; /* Admin density (docs DESIGN.md) */
-  margin: var(--space-16) 0 0;
+  margin: 0;
   padding: 0 var(--space-12);
   border: 1px solid var(--text-dark);
   border-radius: var(--radius-pill);

@@ -1,0 +1,551 @@
+"use client";
+
+import { useEffect, useId, useState } from "react";
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
+import { openAppPath } from "@/lib/appPath";
+import {
+  calendarDateToBookingIso,
+  clearCustomerCart,
+  createPendingOffline,
+  daysBetween,
+  lockedDepositSum,
+  newBookingId,
+  parseMoneyInput,
+  rupees,
+  sizesFromAttributes,
+  type BookingItem,
+  type OfflineSource,
+} from "@/lib/bookings";
+import { comboFromData, isCatalogId, productFromData } from "@/lib/catalog";
+import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
+import { todayIso } from "@/lib/deskDate";
+import { getFirebaseFirestore } from "@/lib/firebase";
+import { useAuth } from "@/components/AuthProvider";
+import { DayPicker } from "@/components/DayPicker";
+import { OptionMenu } from "@/components/OptionMenu";
+import { Shimmer } from "@/components/Shimmer";
+import catalog from "@/components/catalog/shared/catalog.module.css";
+import styles from "./bookings.module.css";
+
+type ChosenCustomer = { id: string; billingName: string; phone: string };
+
+type DraftLine = {
+  key: string;
+  kind: "product" | "combo";
+  catalogId: string;
+  name: string;
+  qty: number;
+  size: string;
+  sizes: string[];
+  securityDeposit: number | null;
+};
+
+type CatalogHit = { id: string; name: string; kind: "product" | "combo" };
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function moneyFrom(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function sourceFromSearch(): { source: OfflineSource; customerId: string } {
+  const params = new URLSearchParams(window.location.search);
+  const source = params.get("source") === "cart" ? "cart" : "bookings";
+  const customerId = params.get("customerId") ?? "";
+  return { source, customerId: isCatalogId(customerId) ? customerId : "" };
+}
+
+function lineToItem(line: DraftLine): BookingItem | null {
+  if (!line.catalogId || line.qty < 1) return null;
+  if (line.kind === "product" && line.sizes.length > 0 && !line.size) return null;
+  const item: BookingItem = { qty: line.qty };
+  if (line.kind === "combo") item.comboId = line.catalogId;
+  else {
+    item.productId = line.catalogId;
+    if (line.size) item.size = line.size;
+  }
+  if (line.securityDeposit != null) item.securityDeposit = line.securityDeposit;
+  return item;
+}
+
+async function loadCustomer(id: string): Promise<ChosenCustomer | null> {
+  const snap = await getDoc(doc(getFirebaseFirestore(), "customers", id));
+  if (!snap.exists()) return null;
+  const data = snap.data() as Record<string, unknown>;
+  return { id: snap.id, billingName: text(data.billingName) || snap.id, phone: text(data.phone) };
+}
+
+async function catalogLine(kind: "product" | "combo", id: string, qty: number, size: string): Promise<DraftLine | null> {
+  const snap = await getDoc(doc(getFirebaseFirestore(), kind === "combo" ? "combos" : "products", id));
+  if (!snap.exists()) return null;
+  const data = snap.data() as Record<string, unknown>;
+  const parsed = kind === "combo" ? comboFromData(snap.id, data) : productFromData(snap.id, data);
+  const sizes = kind === "product" ? sizesFromAttributes(data.attributes) : [];
+  return {
+    key: `${kind}:${snap.id}:${size}`,
+    kind,
+    catalogId: snap.id,
+    name: parsed.name || snap.id,
+    qty,
+    size: sizes.includes(size) ? size : (sizes[0] ?? ""),
+    sizes,
+    securityDeposit: moneyFrom(data.securityDeposit),
+  };
+}
+
+export function BookingForm() {
+  const { user } = useAuth();
+  const deliveryLabelId = useId();
+  const pickupLabelId = useId();
+  const [ready, setReady] = useState(false);
+  const [source, setSource] = useState<OfflineSource>("bookings");
+  const [customer, setCustomer] = useState<ChosenCustomer | null>(null);
+  const [customerQuery, setCustomerQuery] = useState("");
+  const [customerHits, setCustomerHits] = useState<ChosenCustomer[]>([]);
+  const [lines, setLines] = useState<DraftLine[]>([]);
+  const [deliveryDate, setDeliveryDate] = useState(todayIso());
+  const [pickupDate, setPickupDate] = useState("");
+  const [daysDraft, setDaysDraft] = useState("");
+  const [rentalDraft, setRentalDraft] = useState("");
+  const [deliveryCostDraft, setDeliveryCostDraft] = useState("0");
+  const [pickupCostDraft, setPickupCostDraft] = useState("0");
+  const [depositDraft, setDepositDraft] = useState("0");
+  const [catalogKind, setCatalogKind] = useState<"product" | "combo">("product");
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [catalogHits, setCatalogHits] = useState<CatalogHit[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [loadMessage, setLoadMessage] = useState("");
+
+  const derivedDays = daysBetween(deliveryDate, pickupDate);
+  const items = lines.flatMap((line) => {
+    const item = lineToItem(line);
+    return item ? [item] : [];
+  });
+  const depositSum = lockedDepositSum(items);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function boot() {
+      const start = sourceFromSearch();
+      setSource(start.source);
+      if (start.source !== "cart" || !start.customerId) {
+        setReady(true);
+        return;
+      }
+      try {
+        const chosen = await loadCustomer(start.customerId);
+        if (cancelled) return;
+        if (!chosen) {
+          setLoadMessage("That customer was not found.");
+          setReady(true);
+          return;
+        }
+        setCustomer(chosen);
+        const snap = await getDocs(collection(getFirebaseFirestore(), "customers", chosen.id, "cart"));
+        if (cancelled) return;
+        const next: DraftLine[] = [];
+        for (const row of snap.docs) {
+          const data = row.data() as Record<string, unknown>;
+          const qty = typeof data.quantity === "number" && Number.isInteger(data.quantity) && data.quantity >= 1 ? data.quantity : 1;
+          const productId = text(data.productId);
+          const comboId = text(data.comboId);
+          const size = text(data.size);
+          const line = productId
+            ? await catalogLine("product", productId, qty, size)
+            : comboId
+              ? await catalogLine("combo", comboId, qty, "")
+              : null;
+          if (line) next.push({ ...line, key: row.id });
+        }
+        if (cancelled) return;
+        setLines(next);
+        if (next.length === 0) setLoadMessage("This cart is empty.");
+      } catch {
+        if (!cancelled) setLoadMessage("Could not prefill this cart.");
+      } finally {
+        if (!cancelled) setReady(true);
+      }
+    }
+    void boot();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (derivedDays != null) setDaysDraft(String(derivedDays));
+  }, [derivedDays]);
+
+  useEffect(() => {
+    setDepositDraft(String(depositSum));
+  }, [depositSum]);
+
+  async function searchCustomers() {
+    setError("");
+    const typed = capitaliseFirstLetter(customerQuery);
+    if (typed !== customerQuery) setCustomerQuery(typed);
+    const parsed = customerSearchQuery(typed);
+    try {
+      if (parsed.kind === "phone") {
+        const snap = await getDocs(
+          query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
+        );
+        setCustomerHits(
+          snap.docs.map((row) => {
+            const data = row.data() as Record<string, unknown>;
+            return { id: row.id, billingName: text(data.billingName) || row.id, phone: text(data.phone) };
+          }),
+        );
+        return;
+      }
+      const prefix = parsed.kind === "prefix" ? parsed.prefix : "";
+      const snap = await getDocs(
+        query(
+          collection(getFirebaseFirestore(), "customers"),
+          orderBy("billingName"),
+          ...(prefix ? [where("billingName", ">=", prefix), where("billingName", "<=", `${prefix}\uf8ff`)] : []),
+          limit(8),
+        ),
+      );
+      setCustomerHits(
+        snap.docs.map((row) => {
+          const data = row.data() as Record<string, unknown>;
+          return { id: row.id, billingName: text(data.billingName) || row.id, phone: text(data.phone) };
+        }),
+      );
+    } catch {
+      setError("Could not search customers.");
+    }
+  }
+
+  async function searchCatalog() {
+    setError("");
+    const prefix = capitaliseFirstLetter(catalogQuery.trim());
+    const collectionName = catalogKind === "combo" ? "combos" : "products";
+    try {
+      const snap = await getDocs(
+        query(
+          collection(getFirebaseFirestore(), collectionName),
+          orderBy("name"),
+          ...(prefix ? [where("name", ">=", prefix), where("name", "<=", `${prefix}\uf8ff`)] : []),
+          limit(8),
+        ),
+      );
+      setCatalogHits(snap.docs.map((row) => ({ id: row.id, name: text(row.data().name) || row.id, kind: catalogKind })));
+    } catch {
+      setError("Could not search the catalogue.");
+    }
+  }
+
+  async function addHit(hit: CatalogHit) {
+    setError("");
+    const line = await catalogLine(hit.kind, hit.id, 1, "");
+    if (!line) {
+      setError("That catalogue record could not be loaded.");
+      return;
+    }
+    setLines((current) => [...current, { ...line, key: `${hit.kind}:${hit.id}:${current.length}` }]);
+    setCatalogHits([]);
+    setCatalogQuery("");
+  }
+
+  async function onSubmit() {
+    if (busy || !user || !customer) return;
+    setError("");
+    if (items.length === 0 || items.length !== lines.length) {
+      setError("Add at least one product or combo. A sized product needs a size.");
+      return;
+    }
+    const days = Number(daysDraft);
+    if (!Number.isInteger(days) || days < 1) {
+      setError("Days must be a whole number of at least 1.");
+      return;
+    }
+    if (!pickupDate) {
+      setError("Choose a pickup date after the delivery date.");
+      return;
+    }
+    const rental = parseMoneyInput(rentalDraft);
+    const deliveryCost = parseMoneyInput(deliveryCostDraft);
+    const pickupCost = parseMoneyInput(pickupCostDraft);
+    const deposit = parseMoneyInput(depositDraft);
+    if (!rental.ok) {
+      setError(rental.error);
+      return;
+    }
+    if (!deliveryCost.ok) {
+      setError(deliveryCost.error);
+      return;
+    }
+    if (!pickupCost.ok) {
+      setError(pickupCost.error);
+      return;
+    }
+    if (!deposit.ok) {
+      setError(deposit.error);
+      return;
+    }
+    const token = await user.getIdTokenResult();
+    const createdBy = typeof token.claims.customerId === "string" ? token.claims.customerId : "";
+    if (!createdBy) {
+      setError("This phone has no customer id on its token.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const id = newBookingId();
+      await createPendingOffline({
+        id,
+        source,
+        customerId: customer.id,
+        items,
+        deliveryDate: calendarDateToBookingIso(deliveryDate),
+        pickupDate: calendarDateToBookingIso(pickupDate),
+        days,
+        totalRentalCost: rental.value,
+        totalDeliveryCost: deliveryCost.value,
+        totalPickupCost: pickupCost.value,
+        totalSecurityDeposit: deposit.value,
+        createdBy,
+      });
+      if (source === "cart") {
+        try {
+          const snap = await getDocs(collection(getFirebaseFirestore(), "customers", customer.id, "cart"));
+          await clearCustomerCart(
+            customer.id,
+            snap.docs.map((row) => row.id),
+          );
+        } catch {
+          /* Booking is written. Confirm-clear is UI-only. */
+        }
+      }
+      openAppPath("/bookings/");
+    } catch {
+      setError("Could not create this booking.");
+      setBusy(false);
+    }
+  }
+
+  const totalPreview = (() => {
+    const rental = parseMoneyInput(rentalDraft);
+    const deliveryCost = parseMoneyInput(deliveryCostDraft);
+    const pickupCost = parseMoneyInput(pickupCostDraft);
+    const deposit = parseMoneyInput(depositDraft);
+    if (!rental.ok || !deliveryCost.ok || !pickupCost.ok || !deposit.ok) return null;
+    return rental.value + deliveryCost.value + pickupCost.value + deposit.value;
+  })();
+
+  if (!ready) {
+    return (
+      <div className={catalog.form} aria-busy="true">
+        <Shimmer width="48%" />
+        <Shimmer width="72%" />
+      </div>
+    );
+  }
+
+  return (
+    <div className={catalog.form}>
+      <h2 className={catalog.formTitle}>{source === "cart" ? "New booking from cart" : "New offline booking"}</h2>
+      {loadMessage ? <p className={catalog.note}>{loadMessage}</p> : null}
+
+      <div className={catalog.fields}>
+        <div className={catalog.fieldsWide}>
+          {customer ? (
+            <div className={styles.chosen}>
+              <div>
+                <p className={styles.hitName}>{customer.billingName}</p>
+                <p className={styles.hitMeta}>
+                  {customer.id} · {customer.phone}
+                </p>
+              </div>
+              {source === "bookings" ? (
+                <button type="button" className={catalog.ghost} onClick={() => setCustomer(null)}>
+                  Change
+                </button>
+              ) : null}
+            </div>
+          ) : (
+            <div className={catalog.fields}>
+              <label className={`${catalog.label} ${catalog.fieldsWide}`}>
+                Customer
+                <input
+                  className={catalog.input}
+                  value={customerQuery}
+                  onChange={(event) => setCustomerQuery(capitaliseFirstLetter(event.target.value))}
+                  placeholder="Phone Number or Name"
+                  autoComplete="off"
+                />
+              </label>
+              <button type="button" className={catalog.ghost} onClick={() => void searchCustomers()}>
+                Search
+              </button>
+            </div>
+          )}
+          {!customer && customerHits.length > 0 ? (
+            <ul className={styles.hits}>
+              {customerHits.map((hit) => (
+                <li key={hit.id}>
+                  <button type="button" className={styles.hit} onClick={() => {
+                    setCustomer(hit);
+                    setCustomerHits([]);
+                    setCustomerQuery("");
+                  }}>
+                    <span className={styles.hitName}>{hit.billingName}</span>
+                    <span className={styles.hitMeta}>
+                      {hit.id} · {hit.phone}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </div>
+
+      <ul className={styles.items}>
+        {lines.map((line) => (
+          <li key={line.key} className={styles.item}>
+            <div className={styles.itemHead}>
+              <span className={styles.hitName}>{line.name}</span>
+              <button
+                type="button"
+                className={catalog.ghost}
+                onClick={() => setLines((current) => current.filter((row) => row.key !== line.key))}
+              >
+                Remove
+              </button>
+            </div>
+            <p className={styles.hitMeta}>
+              {line.kind} · {line.catalogId}
+              {line.securityDeposit != null ? ` · deposit ${rupees(line.securityDeposit)}` : ""}
+            </p>
+            <div className={styles.itemFields}>
+              <label className={catalog.label}>
+                Qty
+                <input
+                  className={catalog.input}
+                  inputMode="numeric"
+                  value={String(line.qty)}
+                  onChange={(event) => {
+                    const qty = Number(event.target.value);
+                    setLines((current) =>
+                      current.map((row) => (row.key === line.key ? { ...row, qty: Number.isInteger(qty) && qty >= 1 ? qty : row.qty } : row)),
+                    );
+                  }}
+                />
+              </label>
+              {line.sizes.length > 0 ? (
+                <label className={catalog.label}>
+                  <span id={`${line.key}-size`}>Size</span>
+                  <OptionMenu
+                    labelledBy={`${line.key}-size`}
+                    value={line.size || line.sizes[0] || ""}
+                    options={line.sizes}
+                    onChange={(size) => setLines((current) => current.map((row) => (row.key === line.key ? { ...row, size } : row)))}
+                  />
+                </label>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      {source === "bookings" ? (
+        <>
+          <div className={styles.kindToggle}>
+            <button type="button" className={catalog.ghost} onClick={() => setCatalogKind("product")}>
+              {catalogKind === "product" ? "Products" : "Search products"}
+            </button>
+            <button type="button" className={catalog.ghost} onClick={() => setCatalogKind("combo")}>
+              {catalogKind === "combo" ? "Combos" : "Search combos"}
+            </button>
+          </div>
+          <div className={styles.addRow}>
+            <label className={`${catalog.label} ${styles.grow}`}>
+              {catalogKind === "combo" ? "Combo name" : "Product name"}
+              <input
+                className={catalog.input}
+                value={catalogQuery}
+                onChange={(event) => setCatalogQuery(capitaliseFirstLetter(event.target.value))}
+                autoComplete="off"
+              />
+            </label>
+            <button type="button" className={catalog.ghost} onClick={() => void searchCatalog()}>
+              Search
+            </button>
+          </div>
+          {catalogHits.length > 0 ? (
+            <ul className={styles.hits}>
+              {catalogHits.map((hit) => (
+                <li key={`${hit.kind}:${hit.id}`}>
+                  <button type="button" className={styles.hit} onClick={() => void addHit(hit)}>
+                    <span className={styles.hitName}>{hit.name}</span>
+                    <span className={styles.hitMeta}>
+                      {hit.kind} · {hit.id}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
+      ) : null}
+
+      <div className={catalog.fields}>
+        <label className={catalog.label}>
+          <span id={deliveryLabelId}>Delivery date</span>
+          <DayPicker labelledBy={deliveryLabelId} value={deliveryDate} onChange={setDeliveryDate} />
+        </label>
+        <label className={catalog.label}>
+          <span id={pickupLabelId}>Pickup date</span>
+          <DayPicker labelledBy={pickupLabelId} value={pickupDate || null} onChange={setPickupDate} />
+        </label>
+        <label className={catalog.label}>
+          Days
+          <input className={catalog.input} inputMode="numeric" value={daysDraft} onChange={(event) => setDaysDraft(event.target.value)} />
+        </label>
+        <label className={catalog.label}>
+          Rental
+          <input className={catalog.input} inputMode="decimal" value={rentalDraft} onChange={(event) => setRentalDraft(event.target.value)} />
+        </label>
+        <label className={catalog.label}>
+          Delivery cost
+          <input className={catalog.input} inputMode="decimal" value={deliveryCostDraft} onChange={(event) => setDeliveryCostDraft(event.target.value)} />
+        </label>
+        <label className={catalog.label}>
+          Pickup cost
+          <input className={catalog.input} inputMode="decimal" value={pickupCostDraft} onChange={(event) => setPickupCostDraft(event.target.value)} />
+        </label>
+        <label className={catalog.label}>
+          Security deposit
+          <input className={catalog.input} inputMode="decimal" value={depositDraft} onChange={(event) => setDepositDraft(event.target.value)} />
+        </label>
+      </div>
+
+      <div className={styles.totals}>
+        <p className={styles.totalRow}>
+          <span>Total</span>
+          <span>{totalPreview == null ? "—" : rupees(totalPreview)}</span>
+        </p>
+      </div>
+
+      {error ? (
+        <p className={catalog.error} role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className={catalog.formActions}>
+        <button type="button" className={catalog.primary} disabled={busy || !customer || items.length === 0} onClick={() => void onSubmit()}>
+          {busy ? "Saving…" : "Create pending"}
+        </button>
+        <button type="button" className={catalog.ghost} disabled={busy} onClick={() => openAppPath("/bookings/")}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}

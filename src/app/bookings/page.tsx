@@ -1,12 +1,12 @@
 "use client";
 
+import { BookingsPanel } from "@/components/bookings/BookingsPanel";
 import { UntilReady } from "@/components/StaffShell";
-import styles from "@/components/StaffShell.module.css";
 
-export default function OrdersPage() {
+export default function BookingsPage() {
   return (
     <UntilReady>
-      <p className={styles.note}>Bookings are not in this demo yet.</p>
+      <BookingsPanel />
     </UntilReady>
   );
 }

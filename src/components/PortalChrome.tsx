@@ -6,12 +6,12 @@ import { CatalogFormHold } from "@/components/catalog/shared/CatalogFormHold";
 import { CatalogListPending } from "@/components/catalog/shared/CatalogListPending";
 import { StaffShell, useStaffGate } from "@/components/StaffShell";
 import { ShimmerBlock } from "@/components/Shimmer";
-import { useAppPath } from "@/lib/appPath";
+import { openAppPath, useAppPath } from "@/lib/appPath";
 import { openCustomerList, recordIdInPath } from "@/lib/customerRoute";
 import { catalogFormTitle, catalogTitles, openCatalogList, readCatalogRoute } from "@/lib/catalog/routes";
 
 function portalPath(path: string): boolean {
-  if (path === "/dashboard" || path === "/analytics" || path === "/bookings" || path === "/today") return true;
+  if (path === "/dashboard" || path === "/analytics" || path === "/bookings" || path.startsWith("/bookings/") || path === "/today") return true;
   if (path === "/customers" || path.startsWith("/customers/")) return true;
   if (path === "/roles" || path.startsWith("/roles/")) return true;
   return readCatalogRoute(path) !== null;
@@ -97,10 +97,25 @@ export function PortalChrome({ children }: { children: ReactNode }) {
     );
   }
 
+  const bookingNew = path === "/bookings/new";
   const title =
-    path === "/analytics" ? "Analytics" : path === "/bookings" ? "Bookings" : path === "/today" ? "Today" : "Dashboard";
+    path === "/analytics"
+      ? "Analytics"
+      : path === "/today"
+        ? "Today"
+        : path === "/bookings" || path.startsWith("/bookings/")
+          ? bookingNew
+            ? "New booking"
+            : "Bookings"
+          : "Dashboard";
   return (
-    <StaffShell title={title} back={path !== "/dashboard"} staffOnly={path !== "/dashboard"}>
+    <StaffShell
+      title={title}
+      back={path !== "/dashboard"}
+      onBack={bookingNew ? () => openAppPath("/bookings/") : undefined}
+      backLabel={bookingNew ? "Bookings" : undefined}
+      staffOnly={path !== "/dashboard"}
+    >
       <ChromeBody path={path}>{children}</ChromeBody>
     </StaffShell>
   );

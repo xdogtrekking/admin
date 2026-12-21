@@ -1,0 +1,158 @@
+import {
+  BOOKING_SOURCES,
+  BOOKING_STATUSES,
+  BOOKING_TYPES,
+  type BookingDoc,
+  type BookingItem,
+  type BookingPayment,
+  type BookingRefund,
+  type BookingSource,
+  type BookingStatus,
+  type BookingType,
+} from "./types";
+
+function text(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function money(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function asType(value: unknown): BookingType | null {
+  return BOOKING_TYPES.includes(value as BookingType) ? (value as BookingType) : null;
+}
+
+function asSource(value: unknown): BookingSource | null {
+  return BOOKING_SOURCES.includes(value as BookingSource) ? (value as BookingSource) : null;
+}
+
+function asStatus(value: unknown): BookingStatus | null {
+  return BOOKING_STATUSES.includes(value as BookingStatus) ? (value as BookingStatus) : null;
+}
+
+function itemFrom(value: unknown): BookingItem | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const qty = row.qty;
+  if (typeof qty !== "number" || !Number.isInteger(qty) || qty < 1) return null;
+  const productId = text(row.productId);
+  const comboId = text(row.comboId);
+  if (Boolean(productId) === Boolean(comboId)) return null;
+  const size = text(row.size);
+  const securityDeposit = money(row.securityDeposit);
+  const item: BookingItem = { qty };
+  if (productId) item.productId = productId;
+  else item.comboId = comboId;
+  if (size) item.size = size;
+  if (securityDeposit != null) item.securityDeposit = securityDeposit;
+  return item;
+}
+
+function paymentFrom(value: unknown): BookingPayment | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const row = value as Record<string, unknown>;
+  const method = text(row.method);
+  const amount = money(row.amount);
+  const recordedBy = text(row.recordedBy);
+  const recordedAt = text(row.recordedAt);
+  if (!method || amount == null || !recordedBy || !recordedAt) return undefined;
+  if (!["offline", "upi", "credit_card", "debit_card", "online"].includes(method)) return undefined;
+  const payment: BookingPayment = {
+    method: method as BookingPayment["method"],
+    amount,
+    recordedBy,
+    recordedAt,
+  };
+  const externalId = text(row.externalId);
+  const auditId = text(row.auditId);
+  if (externalId) payment.externalId = externalId;
+  if (auditId) payment.auditId = auditId;
+  return payment;
+}
+
+function refundFrom(value: unknown): BookingRefund | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const row = value as Record<string, unknown>;
+  const amount = money(row.amount);
+  if (amount == null) return undefined;
+  const refund: BookingRefund = { amount };
+  const externalId = text(row.externalId);
+  const auditId = text(row.auditId);
+  if (externalId) refund.externalId = externalId;
+  if (auditId) refund.auditId = auditId;
+  return refund;
+}
+
+export function bookingFromData(id: string, data: Record<string, unknown>): BookingDoc | null {
+  const type = asType(data.type);
+  const source = asSource(data.source);
+  const status = asStatus(data.status);
+  const customerId = text(data.customerId);
+  const items = Array.isArray(data.items) ? data.items.flatMap((row) => {
+    const item = itemFrom(row);
+    return item ? [item] : [];
+  }) : [];
+  const days = data.days;
+  const totalRentalCost = money(data.totalRentalCost);
+  const totalDeliveryCost = money(data.totalDeliveryCost);
+  const totalPickupCost = money(data.totalPickupCost);
+  const totalSecurityDeposit = money(data.totalSecurityDeposit);
+  const total = money(data.total);
+  const createdBy = text(data.createdBy);
+  const createdAt = text(data.createdAt);
+  const updatedAt = text(data.updatedAt);
+  if (!type || !source || !status || !customerId || items.length === 0) return null;
+  if (typeof days !== "number" || !Number.isInteger(days) || days < 1) return null;
+  if (totalRentalCost == null || totalDeliveryCost == null || totalPickupCost == null || totalSecurityDeposit == null || total == null) {
+    return null;
+  }
+  if (!createdBy || !createdAt || !updatedAt) return null;
+  return {
+    id: text(data.id) || id,
+    type,
+    source,
+    customerId,
+    items,
+    deliveryDate: text(data.deliveryDate),
+    pickupDate: text(data.pickupDate),
+    days,
+    totalRentalCost,
+    totalDeliveryCost,
+    totalPickupCost,
+    totalSecurityDeposit,
+    total,
+    payment: paymentFrom(data.payment),
+    refund: refundFrom(data.refund),
+    status,
+    createdBy,
+    createdAt,
+    updatedAt,
+  };
+}
+
+export function bookingTotal(parts: {
+  totalRentalCost: number;
+  totalDeliveryCost: number;
+  totalPickupCost: number;
+  totalSecurityDeposit: number;
+}): number {
+  return parts.totalRentalCost + parts.totalDeliveryCost + parts.totalPickupCost + parts.totalSecurityDeposit;
+}
+
+export function lockedDepositSum(items: BookingItem[]): number {
+  return items.reduce((sum, item) => sum + (item.securityDeposit ?? 0), 0);
+}
+
+export function rupees(amount: number): string {
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+export function parseMoneyInput(raw: string): { ok: true; value: number } | { ok: false; error: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return { ok: false, error: "Enter an amount." };
+  if (!/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(trimmed)) return { ok: false, error: "Amount must be rupees." };
+  const value = Number(trimmed);
+  if (!Number.isFinite(value) || value < 0) return { ok: false, error: "Amount must be rupees." };
+  return { ok: true, value };
+}
