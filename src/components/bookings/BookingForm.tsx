@@ -456,6 +456,23 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         </div>
       </div>
 
+      <div className={styles.picker}>
+        <BookingDates
+          start={deliveryDate}
+          end={pickupDate}
+          onChange={(next) => {
+            setDeliveryDate(next.start);
+            setPickupDate(next.end);
+          }}
+        />
+        <div className={catalog.fields}>
+          <label className={catalog.label}>
+            Days
+            <input className={catalog.input} inputMode="numeric" value={daysDraft} onChange={(event) => setDaysDraft(event.target.value)} />
+          </label>
+        </div>
+      </div>
+
       <ul className={styles.items}>
         {lines.map((line) => (
           <li key={line.key} className={styles.item}>
@@ -559,20 +576,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         </div>
       ) : null}
 
-      <BookingDates
-        start={deliveryDate}
-        end={pickupDate}
-        onChange={(next) => {
-          setDeliveryDate(next.start);
-          setPickupDate(next.end);
-        }}
-      />
-
       <div className={catalog.fields}>
-        <label className={catalog.label}>
-          Days
-          <input className={catalog.input} inputMode="numeric" value={daysDraft} onChange={(event) => setDaysDraft(event.target.value)} />
-        </label>
         <label className={catalog.label}>
           Rental
           <input className={catalog.input} inputMode="decimal" value={rentalDraft} onChange={(event) => setRentalDraft(event.target.value)} />
