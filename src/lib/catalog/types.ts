@@ -57,6 +57,8 @@ export type ProductDoc = {
   sortPrice: number;
   /** INR integer stored beside the price rows. Null on a record that has not stored an amount yet. */
   securityDeposit: number | null;
+  /** GST percent 0–100. Null when create/edit left GST empty. */
+  gst: number | null;
   seo: CatalogSeo;
   createdAt: string;
   updatedAt: string;
@@ -104,9 +106,15 @@ export type ComboDoc = {
   name: string;
   pageSlug: string;
   status: ProductStatus;
+  buy: boolean;
+  rent: boolean;
+  brand: string;
+  categoryIds: string[];
+  collectionIds: string[];
   productIds: string[];
   /** Empty when the combo has no tag. Firestore omits the field when empty. */
   tagId: string;
+  attributes: { name: string; values: string[] }[];
   assets: CatalogAsset[];
   /** Share preview image chosen by staff. Same field name as products. */
   ogImageUrl: string;
@@ -117,6 +125,8 @@ export type ComboDoc = {
   sortPrice: number;
   /** INR integer stored beside the price rows. Null on a record that has not stored an amount yet. Not derived from members. */
   securityDeposit: number | null;
+  /** GST percent 0–100. Null when create/edit left GST empty. Not derived from members. */
+  gst: number | null;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;

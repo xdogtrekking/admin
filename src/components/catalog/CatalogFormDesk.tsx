@@ -85,9 +85,11 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
           }
           setProduct(record && record.exists() ? productFromData(record.id, record.data() as Record<string, unknown>) : null);
         } else if (route.kind === "combos") {
-          const [productSnap, tagSnap, record] = await Promise.all([
+          const [productSnap, tagSnap, categorySnap, collectionSnap, record] = await Promise.all([
             getDocs(query(collection(db, "products"), orderBy("name", "asc"))),
             getDocs(query(collection(db, "tags"), orderBy("name", "asc"))),
+            getDocs(query(collection(db, "categories"), orderBy("name", "asc"))),
+            getDocs(query(collection(db, "collections"), orderBy("name", "asc"))),
             id ? getDoc(doc(db, "combos", id)) : Promise.resolve(null),
           ]);
           if (cancelled) return;
@@ -97,6 +99,8 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
               .map((row) => tagFromData(row.id, row.data() as Record<string, unknown>))
               .sort(compareTagsBySortOrder),
           );
+          setCategories(categorySnap.docs.map((row) => categoryFromData(row.id, row.data() as Record<string, unknown>)));
+          setCollections(collectionSnap.docs.map((row) => collectionFromData(row.id, row.data() as Record<string, unknown>)));
           if (id && (!record || !record.exists())) {
             setStatus("missing");
             return;
@@ -172,6 +176,10 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
         if (isNew) delete body.buyPrice;
         else body.buyPrice = deleteField();
       }
+      if (payload.gst == null) {
+        if (isNew) delete body.gst;
+        else body.gst = deleteField();
+      }
       writeTagId(body, payload.tagId, isNew);
       await setDoc(doc(getFirebaseFirestore(), "products", payload.id), body, { merge: !isNew });
       backToList();
@@ -201,6 +209,10 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
       if (payload.buyPrice == null) {
         if (isNew) delete body.buyPrice;
         else body.buyPrice = deleteField();
+      }
+      if (payload.gst == null) {
+        if (isNew) delete body.gst;
+        else body.gst = deleteField();
       }
       writeTagId(body, payload.tagId, isNew);
       await setDoc(doc(getFirebaseFirestore(), "combos", payload.id), body, { merge: !isNew });
@@ -354,7 +366,9 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
         <ComboForm
           initial={route.mode === "edit" ? combo : null}
           products={products}
+          categories={categories}
           tags={tags}
+          collections={collections}
           busy={busy}
           onCancel={backToList}
           onSave={(payload) => void saveCombo(payload, route.mode === "new")}

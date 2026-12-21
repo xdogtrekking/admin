@@ -111,6 +111,11 @@ function securityDepositFrom(value: unknown): number | null {
   return null;
 }
 
+function gstFrom(value: unknown): number | null {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 100) return value;
+  return null;
+}
+
 function buyPriceFrom(value: unknown): BuyPrice | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
@@ -164,6 +169,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     buyPrice: buyPriceFrom(data.buyPrice),
     sortPrice: numberOr(data.sortPrice, 0),
     securityDeposit: securityDepositFrom(data.securityDeposit),
+    gst: gstFrom(data.gst),
     seo: seoFrom(data),
     createdAt: text(data.createdAt),
     updatedAt: text(data.updatedAt),
@@ -177,8 +183,19 @@ export function comboFromData(id: string, data: Record<string, unknown>): ComboD
     name: text(data.name),
     pageSlug: text(data.pageSlug),
     status: productStatusOf(data.status),
+    buy: typeof data.buy === "boolean" ? data.buy : data.mode === "buy",
+    rent:
+      typeof data.rent === "boolean"
+        ? data.rent
+        : typeof data.sell === "boolean"
+          ? data.sell
+          : data.mode !== "buy",
+    brand: text(data.brand),
+    categoryIds: stringList(data.categoryIds),
+    collectionIds: stringList(data.collectionIds),
     productIds: stringList(data.productIds),
     tagId: text(data.tagId),
+    attributes: [],
     assets: assetsFrom(data.assets),
     ogImageUrl: text(data.ogImageUrl),
     seo: seoFrom(data),
@@ -186,6 +203,7 @@ export function comboFromData(id: string, data: Record<string, unknown>): ComboD
     buyPrice: buyPriceFrom(data.buyPrice),
     sortPrice: numberOr(data.sortPrice, 0),
     securityDeposit: securityDepositFrom(data.securityDeposit),
+    gst: gstFrom(data.gst),
     createdAt: text(data.createdAt),
     updatedAt: text(data.updatedAt),
     publishedAt: typeof data.publishedAt === "string" ? data.publishedAt : null,

@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   catalogAssetMatchesRow,
   computeSortPrice,
-  dayPriceDrafts,
+  productDayPriceDrafts,
   isCatalogId,
   missingOneDayPrice,
   isCatalogImageFile,
@@ -20,6 +20,8 @@ import {
   validateTaxonomyPageSlug,
   type AssetType,
   type BuyPrice,
+  type CategoryDoc,
+  type CollectionDoc,
   type ComboDoc,
   type DayPrice,
   type ProductDoc,
@@ -85,14 +87,18 @@ function assetFromStored(asset: ComboDoc["assets"][number]): AssetDraft {
 export function ComboForm({
   initial,
   products,
+  categories,
   tags,
+  collections,
   busy,
   onCancel,
   onSave,
 }: {
   initial: ComboDoc | null;
   products: ProductDoc[];
+  categories: CategoryDoc[];
   tags: TagDoc[];
+  collections: CollectionDoc[];
   busy: boolean;
   onCancel: () => void;
   onSave: (combo: ComboDoc) => void;
@@ -101,10 +107,15 @@ export function ComboForm({
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "draft");
+  const [buy, setBuy] = useState(initial?.buy ?? false);
+  const [rent, setRent] = useState(initial?.rent ?? true);
+  const [brand, setBrand] = useState(initial?.brand ?? "");
+  const [categoryIds, setCategoryIds] = useState<string[]>(initial?.categoryIds ?? []);
+  const [collectionIds, setCollectionIds] = useState<string[]>(initial?.collectionIds ?? []);
   const [productIds, setProductIds] = useState<string[]>(initial?.productIds ?? []);
   const [tagId, setTagId] = useState(initial?.tagId ?? "");
   const [description, setDescription] = useState(initial?.seo.description ?? "");
-  const [days, setDays] = useState<DayDraft[]>(() => dayPriceDrafts(initial?.dayPrices));
+  const [days, setDays] = useState<DayDraft[]>(() => productDayPriceDrafts(initial?.dayPrices));
   const [buyPrice, setBuyPrice] = useState(initial?.buyPrice != null ? String(initial.buyPrice.price) : "");
   const [buyDiscountedPrice, setBuyDiscountedPrice] = useState(
     initial?.buyPrice?.discountedPrice != null ? String(initial.buyPrice.discountedPrice) : "",
@@ -112,6 +123,7 @@ export function ComboForm({
   const [securityDeposit, setSecurityDeposit] = useState(
     initial?.securityDeposit != null ? String(initial.securityDeposit) : "",
   );
+  const [gst, setGst] = useState(initial?.gst != null ? String(initial.gst) : "");
   const [comboId] = useState(() => initial?.id ?? newCatalogId());
   const [assetState] = useState(() => {
     const rows = initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()];
@@ -231,9 +243,9 @@ export function ComboForm({
         description,
         slug: generationSlug(pageSlug, comboName),
         dayPrices: generationDayPrices(days),
-        categoryNames: [],
+        categoryNames: selectedCatalogNames(categories, categoryIds),
         tagNames: selectedCatalogNames(tags, tagId ? [tagId] : []),
-        collectionNames: [],
+        collectionNames: selectedCatalogNames(collections, collectionIds),
       });
       setDescription(html);
     } catch (caught) {
@@ -278,6 +290,10 @@ export function ComboForm({
     }
     if (!name.trim()) {
       setError("Name is required.");
+      return;
+    }
+    if (!buy && !rent) {
+      setError("Turn on buy, rent, or both.");
       return;
     }
     if (productIds.length < 2 || productIds.length > 3) {
@@ -345,6 +361,15 @@ export function ComboForm({
       }
       depositAmount = Math.round(parsedDeposit);
     }
+    let gstAmount: number | null = null;
+    if (gst.trim()) {
+      const parsedGst = Number(gst);
+      if (!Number.isInteger(parsedGst) || parsedGst < 0 || parsedGst > 100) {
+        setError("GST must be an integer percent from 0 to 100.");
+        return;
+      }
+      gstAmount = parsedGst;
+    }
     const id = comboId;
     if (!isCatalogId(id)) {
       setError("Combo id must be letters and digits only.");
@@ -389,8 +414,14 @@ export function ComboForm({
       name: name.trim(),
       pageSlug: slugCheck.pageSlug,
       status,
+      buy,
+      rent,
+      brand: brand.trim(),
+      categoryIds,
+      collectionIds,
       productIds,
       tagId,
+      attributes: initial?.attributes ?? [],
       assets: cleanedAssets,
       ogImageUrl: nextOgImageUrl,
       seo: {
@@ -403,6 +434,7 @@ export function ComboForm({
       buyPrice: nextBuyPrice,
       sortPrice: computeSortPrice(dayPrices),
       securityDeposit: depositAmount,
+      gst: gstAmount,
       createdAt,
       updatedAt,
       publishedAt: status === "published" ? initial?.publishedAt ?? updatedAt : null,
@@ -442,6 +474,24 @@ export function ComboForm({
             options={statusOptions}
             onChange={(value) => setStatus(value as ProductStatus)}
           />
+        </div>
+        <label className={styles.label}>
+          Brand
+          <input className={styles.input} value={brand} onChange={(event) => setBrand(event.target.value)} />
+        </label>
+        <div className={`${styles.label} ${styles.fieldsWide}`}>
+          Offer
+          <span className={styles.hint}>Buy, rent, or both.</span>
+          <div className={styles.checkGrid}>
+            <label className={styles.check}>
+              <input type="checkbox" checked={buy} onChange={(event) => setBuy(event.target.checked)} />
+              Buy
+            </label>
+            <label className={styles.check}>
+              <input type="checkbox" checked={rent} onChange={(event) => setRent(event.target.checked)} />
+              Rent
+            </label>
+          </div>
         </div>
       </div>
 
@@ -556,6 +606,16 @@ export function ComboForm({
           inputMode="numeric"
           value={securityDeposit}
           onChange={(event) => setSecurityDeposit(event.target.value)}
+        />
+      </label>
+
+      <label className={styles.label}>
+        GST (%)
+        <input
+          className={styles.input}
+          inputMode="numeric"
+          value={gst}
+          onChange={(event) => setGst(event.target.value)}
         />
       </label>
 
@@ -749,6 +809,14 @@ export function ComboForm({
       />
 
       <MembershipChecks
+        title="Categories"
+        items={categories
+          .filter((item) => item.status !== "deleted" || categoryIds.includes(item.id))
+          .map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        selected={categoryIds}
+        onToggle={(id, on) => setCategoryIds(toggleId(categoryIds, id, on))}
+      />
+      <MembershipChecks
         title="Tags"
         items={tags
           .filter((item) => item.status !== "deleted" || item.id === tagId)
@@ -756,6 +824,14 @@ export function ComboForm({
         selected={tagId ? [tagId] : []}
         onToggle={(id, on) => setTagId(on ? id : "")}
         single
+      />
+      <MembershipChecks
+        title="Collections"
+        items={collections
+          .filter((item) => item.status !== "deleted" || collectionIds.includes(item.id))
+          .map((item) => ({ id: item.id, label: item.name || item.pageSlug }))}
+        selected={collectionIds}
+        onToggle={(id, on) => setCollectionIds(toggleId(collectionIds, id, on))}
       />
 
       <div className={`${styles.label} ${styles.fieldsWide}`}>

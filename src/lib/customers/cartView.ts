@@ -5,6 +5,13 @@ import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 /** Live storefront. Custom domain still serves the previous site, so product pages are on Pages. */
 const STOREFRONT_ORIGIN = "https://xdogtrekking.github.io/website";
 
+export type CartLineMemberView = {
+  id: string;
+  name: string;
+  image: string;
+  pageUrl: string;
+};
+
 export type CartLineView = {
   docId: string;
   id: string;
@@ -19,6 +26,7 @@ export type CartLineView = {
   image: string;
   collectionName: string;
   pageUrl: string;
+  members: CartLineMemberView[];
 };
 
 function text(value: unknown): string {
@@ -53,23 +61,36 @@ async function displayImage(stored: string): Promise<string> {
   }
 }
 
+async function loadRecords(collectionName: string, ids: string[]) {
+  return Promise.all(ids.map(async (id) => [id, await readRecord(collectionName, id)] as const));
+}
+
 /** Catalogue names and photos for lines already read from the cart. Does not write. */
 export async function presentCartLines(
-  lines: Omit<CartLineView, "name" | "image" | "collectionName" | "pageUrl">[],
+  lines: Omit<CartLineView, "name" | "image" | "collectionName" | "pageUrl" | "members">[],
 ): Promise<CartLineView[]> {
   const productIds = uniqueIds(lines.map((line) => line.productId));
   const comboIds = uniqueIds(lines.map((line) => line.comboId));
   const collectionIds = uniqueIds(lines.map((line) => line.collectionId));
 
   const [products, combos, collections] = await Promise.all([
-    Promise.all(productIds.map(async (id) => [id, await readRecord("products", id)] as const)),
-    Promise.all(comboIds.map(async (id) => [id, await readRecord("combos", id)] as const)),
-    Promise.all(collectionIds.map(async (id) => [id, await readRecord("collections", id)] as const)),
+    loadRecords("products", productIds),
+    loadRecords("combos", comboIds),
+    loadRecords("collections", collectionIds),
   ]);
 
   const productById = new Map(products);
   const comboById = new Map(combos);
   const collectionById = new Map(collections);
+
+  const memberIds = uniqueIds(
+    [...comboById.entries()].flatMap(([id, data]) => (data ? comboFromData(id, data).productIds : [])),
+  ).filter((id) => !productById.has(id));
+  if (memberIds.length > 0) {
+    for (const [id, data] of await loadRecords("products", memberIds)) {
+      productById.set(id, data);
+    }
+  }
 
   return Promise.all(
     lines.map(async (line) => {
@@ -85,12 +106,25 @@ export async function presentCartLines(
           : "";
       const collectionData = line.collectionId ? collectionById.get(line.collectionId) : null;
       const collectionName = collectionData ? text(collectionData.name) || line.collectionId : line.collectionId;
+      const members = await Promise.all(
+        (combo?.productIds ?? []).map(async (memberId) => {
+          const memberData = productById.get(memberId);
+          const member = memberData ? productFromData(memberId, memberData) : null;
+          return {
+            id: memberId,
+            name: member?.name || memberId,
+            image: member ? await displayImage(catalogPhotoUrl(member.assets, member.ogImageUrl)) : "",
+            pageUrl: storefrontPageUrl(member?.pageSlug ?? "", ""),
+          };
+        }),
+      );
       return {
         ...line,
         name,
         image: await displayImage(stored),
         collectionName,
         pageUrl: storefrontPageUrl(product?.pageSlug ?? "", combo?.pageSlug ?? ""),
+        members,
       };
     }),
   );

@@ -150,6 +150,7 @@ export function ProductForm({
   const [securityDeposit, setSecurityDeposit] = useState(
     initial?.securityDeposit != null ? String(initial.securityDeposit) : "",
   );
+  const [gst, setGst] = useState(initial?.gst != null ? String(initial.gst) : "");
   const [productId] = useState(() => initial?.id ?? newCatalogId());
   const [assetState] = useState(() => {
     const rows = initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()];
@@ -476,6 +477,15 @@ export function ProductForm({
       }
       depositAmount = Math.round(parsedDeposit);
     }
+    let gstAmount: number | null = null;
+    if (gst.trim()) {
+      const parsedGst = Number(gst);
+      if (!Number.isInteger(parsedGst) || parsedGst < 0 || parsedGst > 100) {
+        setError("GST must be an integer percent from 0 to 100.");
+        return;
+      }
+      gstAmount = parsedGst;
+    }
     const oversized = assets.find((asset) => asset.type === "photo" && asset.shareBytes != null && asset.shareBytes > SHARE_PHOTO_MAX_BYTES);
     if (oversized) {
       setError("The share JPEG must stay at most 500 KB.");
@@ -538,6 +548,7 @@ export function ProductForm({
       buyPrice: nextBuyPrice,
       sortPrice: computeSortPrice(dayPrices),
       securityDeposit: depositAmount,
+      gst: gstAmount,
       seo: {
         description: descriptionHtmlFromStored(description),
         features: initial?.seo.features ?? [],
@@ -694,6 +705,16 @@ export function ProductForm({
           inputMode="numeric"
           value={securityDeposit}
           onChange={(event) => setSecurityDeposit(event.target.value)}
+        />
+      </label>
+
+      <label className={styles.label}>
+        GST (%)
+        <input
+          className={styles.input}
+          inputMode="numeric"
+          value={gst}
+          onChange={(event) => setGst(event.target.value)}
         />
       </label>
 

@@ -356,7 +356,10 @@ function cartText(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-function cartLineFromData(docId: string, data: Record<string, unknown>): Omit<CartLineView, "name" | "image" | "collectionName" | "pageUrl"> {
+function cartLineFromData(
+  docId: string,
+  data: Record<string, unknown>,
+): Omit<CartLineView, "name" | "image" | "collectionName" | "pageUrl" | "members"> {
   return {
     docId,
     id: cartText(data.id) || docId,
@@ -391,6 +394,74 @@ function CartThumb({ src, name }: { src: string; name: string }) {
         />
       ) : null}
     </span>
+  );
+}
+
+function CartOpenLink({ href, name }: { href: string; name: string }) {
+  return (
+    <a
+      className={styles.cartOpen}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Open ${name} in a new tab`}
+    >
+      <Icon name="open" size={16} />
+    </a>
+  );
+}
+
+function CartLineRow({ line }: { line: CartLineView }) {
+  const [open, setOpen] = useState(false);
+  const isCombo = Boolean(line.comboId);
+  const expandId = `${line.docId}-members`;
+
+  return (
+    <li className={styles.cartLineStack}>
+      <div className={styles.cartLine}>
+        <CartThumb src={line.image} name={line.name} />
+        <div className={styles.cartBody}>
+          <span className={styles.cartName}>{line.name}</span>
+          <span>Quantity {line.quantity == null ? "—" : line.quantity}</span>
+          {line.size ? <span>Size {line.size}</span> : null}
+          {line.collectionId ? <span>Collection {line.collectionName || line.collectionId}</span> : null}
+        </div>
+        {isCombo ? (
+          <button
+            type="button"
+            className={styles.cartExpand}
+            aria-expanded={open}
+            aria-controls={expandId}
+            onClick={() => setOpen((current) => !current)}
+          >
+            <Icon name={open ? "chevron-down" : "chevron-right"} size={16} />
+            {open ? "Hide products" : "Show products"}
+          </button>
+        ) : null}
+        {line.pageUrl ? <CartOpenLink href={line.pageUrl} name={line.name} /> : null}
+      </div>
+      {isCombo && open ? (
+        <ul id={expandId} className={styles.cartMembers}>
+          {line.members.length === 0 ? (
+            <li className={styles.cartMember}>
+              <div className={styles.cartBody}>
+                <span className={styles.cartName}>No member products on this combo.</span>
+              </div>
+            </li>
+          ) : (
+            line.members.map((member) => (
+              <li key={member.id} className={styles.cartMember}>
+                <CartThumb src={member.image} name={member.name} />
+                <div className={styles.cartBody}>
+                  <span className={styles.cartName}>{member.name}</span>
+                </div>
+                {member.pageUrl ? <CartOpenLink href={member.pageUrl} name={member.name} /> : null}
+              </li>
+            ))
+          )}
+        </ul>
+      ) : null}
+    </li>
   );
 }
 
@@ -983,26 +1054,7 @@ export function CustomerDetail({ id }: { id: string }) {
           {cartStatus === "ready" && cartLines.length > 0 ? (
             <ul className={styles.cartLines}>
               {cartLines.map((line) => (
-                <li key={line.docId} className={styles.cartLine}>
-                  <CartThumb src={line.image} name={line.name} />
-                  <div className={styles.cartBody}>
-                    <span className={styles.cartName}>{line.name}</span>
-                    <span>Quantity {line.quantity == null ? "—" : line.quantity}</span>
-                    {line.size ? <span>Size {line.size}</span> : null}
-                    {line.collectionId ? <span>Collection {line.collectionName || line.collectionId}</span> : null}
-                  </div>
-                  {line.pageUrl ? (
-                    <a
-                      className={styles.cartOpen}
-                      href={line.pageUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Open ${line.name} in a new tab`}
-                    >
-                      <Icon name="open" size={16} />
-                    </a>
-                  ) : null}
-                </li>
+                <CartLineRow key={line.docId} line={line} />
               ))}
             </ul>
           ) : null}
