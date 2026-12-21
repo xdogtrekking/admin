@@ -224,9 +224,3 @@
 .totalRow span:last-child {
   font-weight: var(--font-weight-semibold);
 }
-
-.kindToggle {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-8);
-}

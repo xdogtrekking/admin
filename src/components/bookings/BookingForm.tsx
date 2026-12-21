@@ -91,6 +91,17 @@ function chosenFromData(id: string, data: Record<string, unknown>): ChosenCustom
   };
 }
 
+function catalogHitFrom(kind: "product" | "combo", id: string, data: Record<string, unknown>): CatalogHit {
+  const parsed = kind === "combo" ? comboFromData(id, data) : productFromData(id, data);
+  return {
+    id,
+    name: parsed.name || id,
+    kind,
+    assets: parsed.assets,
+    ogImageUrl: parsed.ogImageUrl,
+  };
+}
+
 async function catalogLine(kind: "product" | "combo", id: string, qty: number, size: string): Promise<DraftLine | null> {
   const snap = await getDoc(doc(getFirebaseFirestore(), kind === "combo" ? "combos" : "products", id));
   if (!snap.exists()) return null;
@@ -125,7 +136,6 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   const [deliveryCostDraft, setDeliveryCostDraft] = useState("0");
   const [pickupCostDraft, setPickupCostDraft] = useState("0");
   const [depositDraft, setDepositDraft] = useState("0");
-  const [catalogKind, setCatalogKind] = useState<"product" | "combo">("product");
   const [catalogQuery, setCatalogQuery] = useState("");
   const [catalogHits, setCatalogHits] = useState<CatalogHit[]>([]);
   const [busy, setBusy] = useState(false);
@@ -231,30 +241,25 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   async function searchCatalog(event?: FormEvent) {
     event?.preventDefault();
     setError("");
-    const prefix = capitaliseFirstLetter(catalogQuery.trim());
-    const collectionName = catalogKind === "combo" ? "combos" : "products";
+    const typed = capitaliseFirstLetter(catalogQuery);
+    if (typed !== catalogQuery) setCatalogQuery(typed);
+    const prefix = typed.trim();
     try {
-      const snap = await getDocs(
-        query(
-          collection(getFirebaseFirestore(), collectionName),
-          orderBy("name"),
-          ...(prefix ? [where("name", ">=", prefix), where("name", "<=", `${prefix}\uf8ff`)] : []),
-          limit(8),
-        ),
-      );
-      setCatalogHits(
-        snap.docs.map((row) => {
-          const data = row.data() as Record<string, unknown>;
-          const parsed = catalogKind === "combo" ? comboFromData(row.id, data) : productFromData(row.id, data);
-          return {
-            id: row.id,
-            name: parsed.name || row.id,
-            kind: catalogKind,
-            assets: parsed.assets,
-            ogImageUrl: parsed.ogImageUrl,
-          };
-        }),
-      );
+      const nameRange = (collectionName: "products" | "combos") =>
+        getDocs(
+          query(
+            collection(getFirebaseFirestore(), collectionName),
+            orderBy("name"),
+            ...(prefix ? [where("name", ">=", prefix), where("name", "<=", `${prefix}\uf8ff`)] : []),
+            limit(8),
+          ),
+        );
+      const [productSnap, comboSnap] = await Promise.all([nameRange("products"), nameRange("combos")]);
+      const hits = [
+        ...productSnap.docs.map((row) => catalogHitFrom("product", row.id, row.data() as Record<string, unknown>)),
+        ...comboSnap.docs.map((row) => catalogHitFrom("combo", row.id, row.data() as Record<string, unknown>)),
+      ].sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
+      setCatalogHits(hits);
     } catch {
       setError("Could not search the catalogue.");
     }
@@ -504,23 +509,15 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
 
       {source === "bookings" ? (
         <div className={styles.picker}>
-          <div className={styles.kindToggle}>
-            <button type="button" className={catalog.ghost} onClick={() => setCatalogKind("product")}>
-              {catalogKind === "product" ? "Products" : "Search products"}
-            </button>
-            <button type="button" className={catalog.ghost} onClick={() => setCatalogKind("combo")}>
-              {catalogKind === "combo" ? "Combos" : "Search combos"}
-            </button>
-          </div>
           <form className={styles.tools} onSubmit={(event) => void searchCatalog(event)}>
             <label className={styles.search} htmlFor="booking-catalog-search">
-              <span className={styles.sr}>{catalogKind === "combo" ? "Combo name" : "Product name"}</span>
+              <span className={styles.sr}>Product or Combo name</span>
               <input
                 id="booking-catalog-search"
                 name="q"
                 type="text"
                 autoComplete="off"
-                placeholder={catalogKind === "combo" ? "Combo name" : "Product name"}
+                placeholder="Product or Combo name"
                 value={catalogQuery}
                 onChange={(event) => setCatalogQuery(capitaliseFirstLetter(event.target.value))}
               />
