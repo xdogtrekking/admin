@@ -41,7 +41,13 @@ import {
 } from "./generateProductDescription";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { MembershipChecks } from "../shared/MembershipChecks";
-import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
+import {
+  ShareImageChoice,
+  assetMatchesShareUrl,
+  resolvedShareKey,
+  shareChoiceReady,
+  shareUrlForAsset,
+} from "../shared/ShareImageChoice";
 import { nowIso, statusOptions } from "../shared/status";
 import styles from "../shared/catalog.module.css";
 const assetTypes: AssetType[] = ["photo", "videoShort", "videoLong", "youtube"];
@@ -147,8 +153,7 @@ export function ProductForm({
   const [productId] = useState(() => initial?.id ?? newCatalogId());
   const [assetState] = useState(() => {
     const rows = initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()];
-    const matched = rows.find((row) => assetMatchesShareUrl(row, initial?.ogImageUrl ?? ""));
-    return { rows, shareKey: matched?.key ?? (initial?.ogImageUrl ? "stored" : "") };
+    return { rows, shareKey: resolvedShareKey(rows, "", initial?.ogImageUrl ?? "") };
   });
   const [assets, setAssets] = useState<AssetDraft[]>(assetState.rows);
   const [shareKey, setShareKey] = useState(assetState.shareKey);
@@ -256,8 +261,9 @@ export function ProductForm({
     if (!row) return;
     revokeAssetPreviews(row);
     const next = assets.filter((_, i) => i !== index);
-    setAssets(next.length > 0 ? next : [emptyAsset()]);
-    if (shareKey === row.key) setShareKey("");
+    const rows = next.length > 0 ? next : [emptyAsset()];
+    setAssets(rows);
+    setShareKey((current) => resolvedShareKey(rows, current === row.key ? "" : current, savedOgImageUrl));
   }
 
   async function deleteAsset(index: number) {
@@ -275,7 +281,9 @@ export function ProductForm({
       setSavedAssets(next.assets);
       setSavedOgImageUrl(next.ogImageUrl);
       dropAssetRow(index);
-      if (!next.ogImageUrl && shareKey === "stored") setShareKey("");
+      if (!next.ogImageUrl && shareKey === "stored") {
+        setShareKey((current) => resolvedShareKey(assetsRef.current, current === "stored" ? "" : current, ""));
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not delete that asset.");
     } finally {
@@ -296,7 +304,9 @@ export function ProductForm({
           ),
         );
       }
-      if (shareKey === key || key === "stored") setShareKey("");
+      if (shareKey === key || key === "stored") {
+        setShareKey((current) => resolvedShareKey(assetsRef.current, current === key || current === "stored" ? "" : current, savedOgImageUrl));
+      }
       return;
     }
     setSavingMedia(true);
@@ -314,7 +324,9 @@ export function ProductForm({
           }),
         );
       }
-      if (shareKey === key || shareKey === "stored") setShareKey("");
+      if (shareKey === key || shareKey === "stored") {
+        setShareKey((current) => resolvedShareKey(assetsRef.current, current === key || current === "stored" ? "" : current, next.ogImageUrl));
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not delete the share image.");
     } finally {
@@ -352,6 +364,7 @@ export function ProductForm({
           shareBytes: shareBlob.size,
           shareUrl: "",
         };
+        setShareKey((current) => resolvedShareKey(next, current, savedOgImageUrl));
         return next;
       });
     } catch (caught) {

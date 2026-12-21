@@ -1,7 +1,7 @@
 "use client";
 
 import { useId } from "react";
-import { shareUrlBesidePhoto } from "@/lib/catalog";
+import { isHttpsUrl, shareUrlBesidePhoto } from "@/lib/catalog";
 import { Icon } from "@/components/Icon";
 import styles from "./catalog.module.css";
 
@@ -102,4 +102,40 @@ export function shareChoiceReady(shareKey: string, photoKeys: string[], storedUr
   if (shareKey === "stored" && storedUrl.trim()) return true;
   if (photoKeys.includes(shareKey)) return true;
   return photoKeys.length === 0 && !storedUrl.trim();
+}
+
+export type ShareableDraft = {
+  key: string;
+  type: string;
+  photoFile?: File | null;
+  listingPreview?: string;
+  pdpPreview?: string;
+  sharePreview?: string;
+  shareBlob?: Blob | null;
+  url?: string;
+  listingUrl?: string;
+  shareUrl?: string;
+};
+
+function isShareablePhoto(asset: ShareableDraft): boolean {
+  if (asset.type !== "photo") return false;
+  const preview = asset.sharePreview || asset.listingPreview || asset.pdpPreview || "";
+  return Boolean(asset.shareBlob || asset.photoFile || isHttpsUrl(preview));
+}
+
+/** First photo that can be a share preview. Empty when there is none. */
+export function firstShareablePhotoKey(assets: ShareableDraft[]): string {
+  return assets.find(isShareablePhoto)?.key ?? "";
+}
+
+/**
+ * Keep a stored or staff-picked share image. Otherwise the first photo is the share preview.
+ */
+export function resolvedShareKey(assets: ShareableDraft[], shareKey: string, storedUrl: string): string {
+  if (shareKey === "stored" && storedUrl.trim()) return "stored";
+  if (shareKey && assets.some((asset) => asset.key === shareKey && isShareablePhoto(asset))) return shareKey;
+  const matched = assets.find((row) => assetMatchesShareUrl(row, storedUrl));
+  if (matched && isShareablePhoto(matched)) return matched.key;
+  if (storedUrl.trim()) return "stored";
+  return firstShareablePhotoKey(assets);
 }
