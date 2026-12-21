@@ -57,7 +57,7 @@ export {
   missingOneDayPrice,
   type DayPriceDraft,
 } from "./dayPrices";
-export { computeSortPrice, payableForDay, type DayPriceInput } from "./pricing";
+export { computeSortPrice, payableForDay, rentalAmountForDays, type DayPriceInput } from "./pricing";
 export { gstDraftFromInput, parseGstPercent } from "./gst";
 export type {
   AssetType,

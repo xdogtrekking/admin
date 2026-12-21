@@ -18,7 +18,7 @@ import {
   type BookingItem,
   type OfflineSource,
 } from "@/lib/bookings";
-import { comboFromData, productFromData, type CatalogAsset } from "@/lib/catalog";
+import { comboFromData, productFromData, rentalAmountForDays, type CatalogAsset, type DayPrice } from "@/lib/catalog";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
@@ -42,6 +42,7 @@ type DraftLine = {
   size: string;
   sizes: string[];
   securityDeposit: number | null;
+  dayPrices: DayPrice[];
   assets: CatalogAsset[];
   ogImageUrl: string;
 };
@@ -60,6 +61,22 @@ function text(value: unknown): string {
 
 function moneyFrom(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
+}
+
+function moneyDraft(amount: number): string {
+  const rounded = Math.round(amount * 100) / 100;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+}
+
+function quotedRental(lines: DraftLine[], days: number): number | null {
+  if (lines.length === 0 || days < 1) return null;
+  let total = 0;
+  for (const line of lines) {
+    const unit = rentalAmountForDays(line.dayPrices, days);
+    if (unit == null) return null;
+    total += unit * line.qty;
+  }
+  return Math.round(total * 100) / 100;
 }
 
 function lineToItem(line: DraftLine): BookingItem | null {
@@ -126,6 +143,7 @@ async function catalogLine(kind: "product" | "combo", id: string, qty: number, s
     size: sizes.includes(size) ? size : (sizes[0] ?? ""),
     sizes,
     securityDeposit: moneyFrom(data.securityDeposit),
+    dayPrices: parsed.dayPrices,
     assets: parsed.assets,
     ogImageUrl: parsed.ogImageUrl,
   };
@@ -217,6 +235,12 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   useEffect(() => {
     setDepositDraft(String(depositSum));
   }, [depositSum]);
+
+  useEffect(() => {
+    const days = Number(daysDraft);
+    const amount = Number.isInteger(days) && days >= 1 ? quotedRental(lines, days) : null;
+    setRentalDraft(amount == null ? "" : moneyDraft(amount));
+  }, [daysDraft, lines]);
 
   async function searchCustomers(event?: FormEvent) {
     event?.preventDefault();
@@ -616,6 +640,9 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           Rental
           <input className={catalog.input} inputMode="decimal" value={rentalDraft} onChange={(event) => setRentalDraft(event.target.value)} />
         </label>
+        {lines.length > 0 && Number.isInteger(Number(daysDraft)) && Number(daysDraft) >= 1 && quotedRental(lines, Number(daysDraft)) == null ? (
+          <p className={`${catalog.note} ${catalog.fieldsWide}`}>No rental price is set for these days.</p>
+        ) : null}
         <label className={catalog.label}>
           Delivery cost
           <input className={catalog.input} inputMode="decimal" value={deliveryCostDraft} onChange={(event) => setDeliveryCostDraft(event.target.value)} />
