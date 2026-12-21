@@ -19,6 +19,7 @@ import {
   storefrontComboUrl,
   validateTaxonomyPageSlug,
   type AssetType,
+  type BuyPrice,
   type ComboDoc,
   type DayPrice,
   type ProductDoc,
@@ -104,6 +105,13 @@ export function ComboForm({
   const [tagId, setTagId] = useState(initial?.tagId ?? "");
   const [description, setDescription] = useState(initial?.seo.description ?? "");
   const [days, setDays] = useState<DayDraft[]>(() => dayPriceDrafts(initial?.dayPrices));
+  const [buyPrice, setBuyPrice] = useState(initial?.buyPrice != null ? String(initial.buyPrice.price) : "");
+  const [buyDiscountedPrice, setBuyDiscountedPrice] = useState(
+    initial?.buyPrice?.discountedPrice != null ? String(initial.buyPrice.discountedPrice) : "",
+  );
+  const [securityDeposit, setSecurityDeposit] = useState(
+    initial?.securityDeposit != null ? String(initial.securityDeposit) : "",
+  );
   const [comboId] = useState(() => initial?.id ?? newCatalogId());
   const [assetState] = useState(() => {
     const rows = initial?.assets.length ? initial.assets.map(assetFromStored) : [emptyAsset()];
@@ -307,6 +315,36 @@ export function ComboForm({
       setError("Add at least one day-to-price row.");
       return;
     }
+    let nextBuyPrice: BuyPrice | null = null;
+    if (buyPrice.trim()) {
+      const buyAmount = Number(buyPrice);
+      if (!Number.isInteger(buyAmount) || buyAmount < 0) {
+        setError("Buy price must be a non-negative INR integer.");
+        return;
+      }
+      nextBuyPrice = { price: buyAmount };
+      if (buyDiscountedPrice.trim()) {
+        const discounted = Number(buyDiscountedPrice);
+        if (!Number.isInteger(discounted) || discounted < 0) {
+          setError("Buy discounted price must be a non-negative INR integer when set.");
+          return;
+        }
+        if (discounted >= buyAmount) {
+          setError("Buy discounted price must be less than the buy price.");
+          return;
+        }
+        nextBuyPrice.discountedPrice = discounted;
+      }
+    }
+    let depositAmount: number | null = null;
+    if (securityDeposit.trim()) {
+      const parsedDeposit = Number(securityDeposit);
+      if (!Number.isFinite(parsedDeposit) || parsedDeposit < 0) {
+        setError("Security deposit must be a non-negative number (INR integer).");
+        return;
+      }
+      depositAmount = Math.round(parsedDeposit);
+    }
     const id = comboId;
     if (!isCatalogId(id)) {
       setError("Combo id must be letters and digits only.");
@@ -362,7 +400,9 @@ export function ComboForm({
         howToRent: initial?.seo.howToRent ?? "",
       },
       dayPrices,
+      buyPrice: nextBuyPrice,
       sortPrice: computeSortPrice(dayPrices),
+      securityDeposit: depositAmount,
       createdAt,
       updatedAt,
       publishedAt: status === "published" ? initial?.publishedAt ?? updatedAt : null,
@@ -483,6 +523,41 @@ export function ComboForm({
           </button>
         </div>
       </div>
+
+      <div className={styles.label}>
+        Buy price (INR)
+        <span className={styles.hint}>Optional. DiscountedPrice is what the customer pays when set, and must be less than price.</span>
+        <div className={styles.fields}>
+          <label className={styles.label}>
+            Price
+            <input
+              className={styles.input}
+              inputMode="numeric"
+              value={buyPrice}
+              onChange={(event) => setBuyPrice(event.target.value)}
+            />
+          </label>
+          <label className={styles.label}>
+            Discounted
+            <input
+              className={styles.input}
+              inputMode="numeric"
+              value={buyDiscountedPrice}
+              onChange={(event) => setBuyDiscountedPrice(event.target.value)}
+            />
+          </label>
+        </div>
+      </div>
+
+      <label className={styles.label}>
+        Security deposit (INR)
+        <input
+          className={styles.input}
+          inputMode="numeric"
+          value={securityDeposit}
+          onChange={(event) => setSecurityDeposit(event.target.value)}
+        />
+      </label>
 
       <div className={styles.label}>
         Assets

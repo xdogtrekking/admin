@@ -112,7 +112,11 @@ export type ComboDoc = {
   ogImageUrl: string;
   seo: CatalogSeo;
   dayPrices: DayPrice[];
+  /** Null when create/edit left buy price empty, or the record has not stored one. */
+  buyPrice: BuyPrice | null;
   sortPrice: number;
+  /** INR integer stored beside the price rows. Null on a record that has not stored an amount yet. Not derived from members. */
+  securityDeposit: number | null;
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;

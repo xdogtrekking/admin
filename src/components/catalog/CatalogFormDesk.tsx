@@ -194,6 +194,14 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
       const body: Record<string, unknown> = { ...rest };
       if (publishedAt) body.publishedAt = publishedAt;
       else if (!isNew) body.publishedAt = null;
+      if (payload.securityDeposit == null) {
+        if (isNew) delete body.securityDeposit;
+        else body.securityDeposit = deleteField();
+      }
+      if (payload.buyPrice == null) {
+        if (isNew) delete body.buyPrice;
+        else body.buyPrice = deleteField();
+      }
       writeTagId(body, payload.tagId, isNew);
       await setDoc(doc(getFirebaseFirestore(), "combos", payload.id), body, { merge: !isNew });
       backToList();
