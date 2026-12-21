@@ -33,8 +33,6 @@ import styles from "./shared/catalog.module.css";
 type FormRoute = Exclude<CatalogRoute, { mode: "list" }>;
 
 function writeTagId(body: Record<string, unknown>, tagId: string, isNew: boolean) {
-  delete body.tagIds;
-  if (!isNew) body.tagIds = deleteField();
   if (tagId) {
     body.tagId = tagId;
     return;

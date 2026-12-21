@@ -30,13 +30,6 @@ function stringList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string" && item.length > 0);
 }
 
-/** Contract field is tagId. Older documents may still have tagIds[0]. */
-function tagIdFrom(data: Record<string, unknown>): string {
-  const direct = text(data.tagId);
-  if (direct) return direct;
-  return stringList(data.tagIds)[0] ?? "";
-}
-
 function numberOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
@@ -163,7 +156,7 @@ export function productFromData(id: string, data: Record<string, unknown>): Prod
     brand: text(data.brand),
     categoryIds: stringList(data.categoryIds),
     collectionIds: stringList(data.collectionIds),
-    tagId: tagIdFrom(data),
+    tagId: text(data.tagId),
     attributes: [],
     assets: assetsFrom(data.assets),
     ogImageUrl: text(data.ogImageUrl),
@@ -185,7 +178,7 @@ export function comboFromData(id: string, data: Record<string, unknown>): ComboD
     pageSlug: text(data.pageSlug),
     status: productStatusOf(data.status),
     productIds: stringList(data.productIds),
-    tagId: tagIdFrom(data),
+    tagId: text(data.tagId),
     assets: assetsFrom(data.assets),
     ogImageUrl: text(data.ogImageUrl),
     seo: seoFrom(data),
