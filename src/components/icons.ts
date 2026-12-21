@@ -9,6 +9,8 @@ export const localGlyphs = {
   /* Not in the docs pack. Same 28 grid and 1.6 stroke as the docs glyphs. */
   "grid": "<rect x=\"4.5\" y=\"4.5\" width=\"8\" height=\"8\" rx=\"1.5\" /><rect x=\"15.5\" y=\"4.5\" width=\"8\" height=\"8\" rx=\"1.5\" /><rect x=\"4.5\" y=\"15.5\" width=\"8\" height=\"8\" rx=\"1.5\" /><rect x=\"15.5\" y=\"15.5\" width=\"8\" height=\"8\" rx=\"1.5\" />",
   "open": "<path d=\"M12.5 7.5H8a2 2 0 0 0-2 2v10.5a2 2 0 0 0 2 2h10.5a2 2 0 0 0 2-2V15.5\" /><path d=\"M15.5 6.5H21.5V12.5\" /><path d=\"M13 15 21.5 6.5\" />",
+  /* Same pencil as the storefront date-picker badge. */
+  "edit": "<path d=\"M5 23h4.8L21.2 11.8 16.2 6.8 5 18V23Z\" /><path d=\"M14.4 8.6l5 5\" />",
 } as const;
 
 /** Docs icon ids used by admin chrome and the committed category picker. */

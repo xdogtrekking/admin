@@ -1,0 +1,371 @@
+.root {
+  width: 100%;
+  min-width: 0;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: var(--space-48);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--text-dark);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background-color var(--duration-emphasized) var(--ease-standard),
+    border-color var(--duration-emphasized) var(--ease-standard);
+}
+
+.trigger:hover {
+  background: var(--color-focus-muted);
+  border-color: var(--text-dark);
+}
+
+.trigger:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.slotLabel {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  color: var(--text-gray);
+  white-space: nowrap;
+}
+
+.slotValue {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--text-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rangeArrow {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--text-dark);
+}
+
+.badge {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  padding: 0;
+  border-radius: var(--radius-circle);
+  border: 1px solid var(--text-dark);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.trigger:hover .badge {
+  background: var(--color-focus-muted);
+}
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50; /* above the sticky header — not a design token */
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: var(--overlay-scrim);
+  cursor: pointer;
+  animation: fadeScrim var(--duration-slow) var(--ease-standard);
+}
+
+@keyframes fadeScrim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-16);
+  width: 100%;
+  max-height: 92svh;
+  overflow: auto;
+  padding: var(--space-16) var(--space-16) 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  animation: sheetUp var(--duration-slow) var(--ease-standard);
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.handle {
+  width: var(--space-32);
+  height: var(--space-4);
+  margin: var(--space-4) auto 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-border-strong);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.title {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--text-dark);
+}
+
+.close {
+  width: var(--space-48);
+  height: var(--space-48);
+  border-radius: var(--radius-circle);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--color-ink-secondary);
+  transition:
+    background-color var(--duration-emphasized) var(--ease-standard),
+    border-color var(--duration-emphasized) var(--ease-standard),
+    color var(--duration-emphasized) var(--ease-standard);
+}
+
+.close:hover {
+  background: var(--color-bg-subtle);
+  border-color: var(--border-hover);
+  color: var(--color-ink-primary);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-height: var(--space-48);
+  padding: var(--space-12) var(--space-12);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-emphasized) var(--ease-standard),
+    border-color var(--duration-emphasized) var(--ease-standard);
+}
+
+.card:hover {
+  border-color: var(--border-hover);
+  background: var(--color-focus-muted);
+}
+
+.card[data-active="true"] {
+  border-color: var(--border-focus);
+  background: var(--color-brand-soft);
+}
+
+.card[data-active="true"]:hover {
+  border-color: var(--border-focus);
+  background: var(--color-brand-soft);
+}
+
+.card:focus-visible,
+.close:focus-visible,
+.confirm:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.cardLabel {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  color: var(--text-gray);
+}
+
+.cardValue {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+}
+
+.hint {
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-body);
+  color: var(--text-gray);
+}
+
+.confirmBar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-inline: calc(-1 * var(--space-16));
+  padding: var(--space-12) var(--space-16) max(var(--space-16), env(safe-area-inset-bottom));
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+}
+
+.clear {
+  flex: none;
+  min-height: var(--space-48);
+  padding: 0 var(--space-16);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-ink-primary);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-emphasized) var(--ease-standard),
+    border-color var(--duration-emphasized) var(--ease-standard);
+}
+
+.clear:hover:not(:disabled) {
+  background: var(--color-bg-subtle);
+}
+
+.clear:disabled {
+  background: var(--color-border-default);
+  color: var(--color-ink-secondary);
+  border-color: var(--color-border-default);
+  cursor: not-allowed;
+}
+
+.clear:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.confirm {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: var(--space-48);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-primary);
+  color: var(--text-on-accent);
+  font: inherit;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
+}
+
+.confirm:hover:not(:disabled) {
+  background: var(--color-brand-hover);
+}
+
+.confirm:disabled {
+  background: var(--color-border-default);
+  color: var(--color-ink-secondary);
+  cursor: not-allowed;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (min-width: 744px) {
+  .layer {
+    align-items: center;
+    padding: var(--space-16);
+  }
+
+  .panel {
+    /* Two-month panel. UNVERIFIED, proposed, pending Avinash's confirmation */
+    width: min(100%, 640px);
+    max-height: min(92svh, 720px);
+    padding: var(--space-24) var(--space-24) 0;
+    border-radius: var(--radius-lg);
+    animation: none;
+  }
+
+  .confirmBar {
+    margin-inline: calc(-1 * var(--space-24));
+    padding: var(--space-16) var(--space-24) var(--space-24);
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .handle {
+    display: none;
+  }
+
+  .title {
+    font-size: var(--font-size-20);
+  }
+
+  .confirm {
+    flex: none;
+    width: auto;
+    min-width: calc(var(--space-48) * 4);
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
 import {
@@ -8,10 +8,11 @@ import {
   calendarDateToBookingIso,
   clearCustomerCart,
   createPendingOffline,
-  daysBetween,
   lockedDepositSum,
   newBookingId,
   parseMoneyInput,
+  rentalDays,
+  rentalWithinLimit,
   rupees,
   sizesFromAttributes,
   type BookingItem,
@@ -19,13 +20,12 @@ import {
 } from "@/lib/bookings";
 import { comboFromData, productFromData } from "@/lib/catalog";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
-import { todayIso } from "@/lib/deskDate";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
-import { DayPicker } from "@/components/DayPicker";
 import { OptionMenu } from "@/components/OptionMenu";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
+import { BookingDates } from "./BookingDates";
 import styles from "./bookings.module.css";
 
 type ChosenCustomer = { id: string; billingName: string; phone: string };
@@ -91,14 +91,12 @@ async function catalogLine(kind: "product" | "combo", id: string, qty: number, s
 
 export function BookingForm({ source, customerId }: { source: OfflineSource; customerId: string }) {
   const { user } = useAuth();
-  const deliveryLabelId = useId();
-  const pickupLabelId = useId();
   const [ready, setReady] = useState(false);
   const [customer, setCustomer] = useState<ChosenCustomer | null>(null);
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerHits, setCustomerHits] = useState<ChosenCustomer[]>([]);
   const [lines, setLines] = useState<DraftLine[]>([]);
-  const [deliveryDate, setDeliveryDate] = useState(todayIso());
+  const [deliveryDate, setDeliveryDate] = useState("");
   const [pickupDate, setPickupDate] = useState("");
   const [daysDraft, setDaysDraft] = useState("");
   const [rentalDraft, setRentalDraft] = useState("");
@@ -112,7 +110,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   const [error, setError] = useState("");
   const [loadMessage, setLoadMessage] = useState("");
 
-  const derivedDays = daysBetween(deliveryDate, pickupDate);
+  const derivedDays = rentalDays(deliveryDate, pickupDate);
   const items = lines.flatMap((line) => {
     const item = lineToItem(line);
     return item ? [item] : [];
@@ -172,7 +170,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   }, [source, customerId]);
 
   useEffect(() => {
-    if (derivedDays != null) setDaysDraft(String(derivedDays));
+    setDaysDraft(derivedDays != null ? String(derivedDays) : "");
   }, [derivedDays]);
 
   useEffect(() => {
@@ -260,8 +258,8 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       setError("Days must be a whole number of at least 1.");
       return;
     }
-    if (!pickupDate) {
-      setError("Choose a pickup date after the delivery date.");
+    if (!deliveryDate || !pickupDate || derivedDays == null || !rentalWithinLimit(deliveryDate, pickupDate)) {
+      setError("Choose delivery and pickup dates.");
       return;
     }
     const rental = parseMoneyInput(rentalDraft);
@@ -491,15 +489,16 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         </>
       ) : null}
 
+      <BookingDates
+        start={deliveryDate}
+        end={pickupDate}
+        onChange={(next) => {
+          setDeliveryDate(next.start);
+          setPickupDate(next.end);
+        }}
+      />
+
       <div className={catalog.fields}>
-        <label className={catalog.label}>
-          <span id={deliveryLabelId}>Delivery date</span>
-          <DayPicker labelledBy={deliveryLabelId} value={deliveryDate} onChange={setDeliveryDate} />
-        </label>
-        <label className={catalog.label}>
-          <span id={pickupLabelId}>Pickup date</span>
-          <DayPicker labelledBy={pickupLabelId} value={pickupDate || null} onChange={setPickupDate} />
-        </label>
         <label className={catalog.label}>
           Days
           <input className={catalog.input} inputMode="numeric" value={daysDraft} onChange={(event) => setDaysDraft(event.target.value)} />

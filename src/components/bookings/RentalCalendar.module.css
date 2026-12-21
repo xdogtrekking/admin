@@ -1,0 +1,183 @@
+.calendar {
+  min-width: 0;
+}
+
+.monthBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+}
+
+.barMonth {
+  display: none;
+  min-width: 0;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--text-dark);
+  text-align: center;
+}
+
+.shift {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-48);
+  height: var(--space-48);
+  padding: 0;
+  border-radius: var(--radius-circle);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--color-ink-secondary);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-emphasized) var(--ease-standard),
+    border-color var(--duration-emphasized) var(--ease-standard),
+    color var(--duration-emphasized) var(--ease-standard);
+}
+
+.shift:hover:not(:disabled) {
+  background: var(--color-bg-subtle);
+  border-color: var(--border-hover);
+  color: var(--color-ink-primary);
+}
+
+.shift:disabled {
+  background: var(--color-border-default);
+  color: var(--color-ink-secondary);
+  border-color: var(--color-border-default);
+  cursor: not-allowed;
+}
+
+.months {
+  display: grid;
+  gap: var(--space-24);
+}
+
+.month {
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--text-dark);
+  margin-bottom: var(--space-12);
+}
+
+.weekdays,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.weekdays {
+  margin-bottom: var(--space-4);
+  color: var(--text-gray);
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+  text-align: center;
+}
+
+.day {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  /* Touch target is --space-48. The --space-32 mark stays inside that cell. */
+  min-height: var(--space-48);
+  padding: var(--space-8);
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-primary);
+  font: inherit;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  cursor: pointer;
+}
+
+.day::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  height: var(--space-32);
+  transform: translateY(-50%);
+  background: transparent;
+  z-index: 0;
+}
+
+.day[data-range="between"]::before {
+  left: 0;
+  right: 0;
+  background: var(--color-brand-soft);
+}
+
+.day[data-range="start"]::before {
+  left: 50%;
+  right: 0;
+  background: var(--color-brand-soft);
+}
+
+.day[data-range="end"]::before {
+  left: 0;
+  right: 50%;
+  background: var(--color-brand-soft);
+}
+
+.day[data-range="between"] {
+  color: var(--color-ink-primary);
+}
+
+.mark {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: var(--space-32);
+  height: var(--space-32);
+  border-radius: var(--radius-circle);
+}
+
+.day[data-edge="true"] .mark {
+  background: var(--color-brand-primary);
+  color: var(--text-on-accent);
+}
+
+.day:disabled {
+  color: var(--color-ink-secondary);
+  cursor: not-allowed;
+  background: transparent;
+}
+
+.day:disabled .mark {
+  text-decoration: line-through;
+  opacity: 0.4;
+}
+
+.day:focus-visible,
+.shift:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+@media (min-width: 744px) {
+  .monthBar {
+    display: grid;
+    grid-template-columns: var(--space-48) minmax(0, 1fr) minmax(0, 1fr) var(--space-48);
+    margin-bottom: var(--space-16);
+  }
+
+  .barMonth {
+    display: block;
+  }
+
+  .month {
+    display: none;
+  }
+
+  .months {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-16);
+  }
+}
