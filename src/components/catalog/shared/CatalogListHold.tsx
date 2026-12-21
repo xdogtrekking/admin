@@ -10,23 +10,24 @@ const heads: Record<CatalogListKind, readonly string[]> = {
   products: ["Image", "Name", "Page slug", "Status", "Actions"],
   categories: ["Icon", "Name", "Path", "Status", "Actions"],
   tags: ["Name", "Path", "Colours", "Status", "Actions"],
-  combos: ["Name", "Path", "Status", "Actions"],
+  combos: ["Image", "Name", "Path", "Status", "Actions"],
   collections: ["Name", "Path", "Status", "Actions"],
 };
 
 function tableClass(kind: CatalogListKind): string {
   if (kind === "categories") return `${styles.table} ${styles.compactTable} ${styles.categoryTable}`;
-  if (kind === "products") return `${styles.table} ${styles.compactTable} ${styles.productTable}`;
+  if (kind === "products" || kind === "combos") return `${styles.table} ${styles.compactTable} ${styles.productTable}`;
   if (kind === "tags") return `${styles.table} ${styles.compactTable} ${styles.taxonomyTable}`;
   return `${styles.table} ${styles.compactTable}`;
 }
 
 function HoldCells({ kind }: { kind: CatalogListKind }) {
+  const hasThumb = kind === "products" || kind === "combos";
   return (
     <>
       {kind === "categories" ? <Shimmer className={shimmerClass.photo} /> : null}
-      {kind === "products" ? <Shimmer className={styles.productThumbHold} /> : null}
-      {kind === "products" ? (
+      {hasThumb ? <Shimmer className={styles.productThumbHold} /> : null}
+      {hasThumb ? (
         <span>
           <Shimmer width="72%" />
         </span>

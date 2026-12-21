@@ -6,8 +6,8 @@ import { storageDownloadUrl } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
 import styles from "./catalog.module.css";
 
-/** Square listing thumbnail. Empty frame when the product has no primary image. */
-export function ProductThumb({ product }: { product: ProductDoc }) {
+/** Square listing thumbnail. Empty frame when the item has no primary image. */
+export function ProductThumb({ product }: { product: Pick<ProductDoc, "assets" | "ogImageUrl"> }) {
   const stored = catalogPhotoUrl(product.assets, product.ogImageUrl);
   const [src, setSrc] = useState("");
   const [status, setStatus] = useState<"loading" | "ready" | "empty">(stored ? "loading" : "empty");

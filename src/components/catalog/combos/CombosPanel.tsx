@@ -8,6 +8,7 @@ import { getFirebaseFirestore } from "@/lib/firebase";
 import { CatalogListFrame } from "../shared/CatalogListFrame";
 import { CatalogListHold } from "../shared/CatalogListHold";
 import { CatalogOpenLink } from "../shared/CatalogOpenLink";
+import { ProductThumb } from "../shared/ProductThumb";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { nowIso, readError, visibleInList } from "../shared/status";
 import styles from "../shared/catalog.module.css";
@@ -75,8 +76,9 @@ export function CombosPanel() {
         <p className={styles.note}>No current combos. Turn on Show deleted to see deleted records.</p>
       ) : null}
       {status === "ready" && visible.length > 0 ? (
-        <div className={`${styles.table} ${styles.compactTable}`}>
+        <div className={`${styles.table} ${styles.compactTable} ${styles.productTable}`}>
           <div className={styles.head}>
+            <span>Image</span>
             <span>Name</span>
             <span>Path</span>
             <span>Status</span>
@@ -86,6 +88,7 @@ export function CombosPanel() {
             {visible.map((row) => (
               <li key={row.id}>
                 <div className={row.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
+                  <ProductThumb product={row} />
                   <span className={styles.rowName}>{row.name || "Untitled"}</span>
                   <span className={styles.meta}>{storefrontComboUrl(row.pageSlug)}</span>
                   <span className={styles.meta}>{row.status}</span>
