@@ -48,6 +48,14 @@ export type BookingRefund = {
   auditId?: string;
 };
 
+export type BookingTotalPrices = {
+  amount: number;
+  delivery: number;
+  pickup: number;
+  rental: number;
+  security: number;
+};
+
 export type BookingDoc = {
   id: string;
   type: BookingType;
@@ -57,11 +65,7 @@ export type BookingDoc = {
   deliveryDate: string;
   pickupDate: string;
   days: number;
-  totalRentalCost: number;
-  totalDeliveryCost: number;
-  totalPickupCost: number;
-  totalSecurityDeposit: number;
-  total: number;
+  totalPrices: BookingTotalPrices;
   payment?: BookingPayment;
   refund?: BookingRefund;
   status: BookingStatus;
@@ -78,9 +82,6 @@ export type PendingOfflineWrite = {
   deliveryDate: string;
   pickupDate: string;
   days: number;
-  totalRentalCost: number;
-  totalDeliveryCost: number;
-  totalPickupCost: number;
-  totalSecurityDeposit: number;
+  totalPrices: Omit<BookingTotalPrices, "amount">;
   createdBy: string;
 };

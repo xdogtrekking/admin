@@ -95,7 +95,7 @@ export function BookingsPanel() {
                   <span className={catalog.meta}>
                     {shortDay(row.deliveryDate)} → {shortDay(row.pickupDate)} · {row.days} days
                   </span>
-                  <span className={catalog.meta}>{rupees(row.total)}</span>
+                  <span className={catalog.meta}>{rupees(row.totalPrices.amount)}</span>
                 </div>
               </li>
             ))}

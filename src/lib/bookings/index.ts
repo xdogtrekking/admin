@@ -9,7 +9,7 @@ export {
   rentalWithinLimit,
   MAX_RENTAL_DAYS,
 } from "./dates";
-export { bookingFromData, bookingTotal, lockedDepositSum, parseMoneyInput, rupees } from "./parse";
+export { bookingFromData, bookingTotalPrices, lockedDepositSum, parseMoneyInput, rupees } from "./parse";
 export { sizesFromAttributes } from "./sizes";
 export { newBookingId, createPendingOffline, clearCustomerCart, pendingOfflineBody } from "./write";
 export type {
@@ -18,6 +18,7 @@ export type {
   BookingItem,
   BookingPayment,
   BookingRefund,
+  BookingTotalPrices,
   BookingSource,
   BookingStatus,
   BookingType,

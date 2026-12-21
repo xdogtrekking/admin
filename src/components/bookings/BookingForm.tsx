@@ -383,10 +383,12 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         deliveryDate: calendarDateToBookingIso(deliveryDate),
         pickupDate: calendarDateToBookingIso(pickupDate),
         days,
-        totalRentalCost: rental.value,
-        totalDeliveryCost: deliveryCost.value,
-        totalPickupCost: pickupCost.value,
-        totalSecurityDeposit: deposit.value,
+        totalPrices: {
+          rental: rental.value,
+          delivery: deliveryCost.value,
+          pickup: pickupCost.value,
+          security: deposit.value,
+        },
         createdBy,
       });
       if (source === "cart") {

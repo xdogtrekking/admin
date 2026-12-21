@@ -1,7 +1,7 @@
 import { deleteDoc, doc, setDoc } from "firebase/firestore";
 import { newCatalogId } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
-import { bookingTotal } from "./parse";
+import { bookingTotalPrices } from "./parse";
 import type { BookingDayPrice, BookingItem, PendingOfflineWrite } from "./types";
 
 export function newBookingId(): string {
@@ -28,7 +28,6 @@ function itemWrite(item: BookingItem): Record<string, unknown> {
 
 export function pendingOfflineBody(input: PendingOfflineWrite): Record<string, unknown> {
   const now = new Date().toISOString();
-  const total = bookingTotal(input);
   return {
     id: input.id,
     type: "offline",
@@ -38,11 +37,7 @@ export function pendingOfflineBody(input: PendingOfflineWrite): Record<string, u
     deliveryDate: input.deliveryDate,
     pickupDate: input.pickupDate,
     days: input.days,
-    totalRentalCost: input.totalRentalCost,
-    totalDeliveryCost: input.totalDeliveryCost,
-    totalPickupCost: input.totalPickupCost,
-    totalSecurityDeposit: input.totalSecurityDeposit,
-    total,
+    totalPrices: bookingTotalPrices(input.totalPrices),
     status: "pending",
     createdBy: input.createdBy,
     createdAt: now,
