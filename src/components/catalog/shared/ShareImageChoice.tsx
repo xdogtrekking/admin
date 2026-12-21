@@ -83,18 +83,18 @@ export function ShareImageChoice({
   );
 }
 
-export function shareUrlForAsset(asset: { url: string; listingUrl?: string; shareUrl?: string }): string {
+export function shareUrlForAsset(asset: { url?: string; listingUrl?: string; shareUrl?: string }): string {
   return asset.shareUrl || asset.url || asset.listingUrl || "";
 }
 
 export function assetMatchesShareUrl(
-  asset: { url: string; listingUrl?: string; shareUrl?: string },
+  asset: { url?: string; listingUrl?: string; shareUrl?: string },
   ogImageUrl: string,
 ): boolean {
   const chosen = ogImageUrl.trim();
   if (!chosen) return false;
   if (asset.shareUrl === chosen || asset.url === chosen || asset.listingUrl === chosen) return true;
-  return shareUrlBesidePhoto(asset.url, chosen);
+  return shareUrlBesidePhoto(asset.url ?? "", chosen);
 }
 
 /** True when staff already chose a photo, or the stored share image is still selected. */
