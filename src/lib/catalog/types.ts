@@ -78,6 +78,8 @@ export type TagDoc = {
   name: string;
   pageSlug: string;
   status: PublishStatus;
+  /** Optional landing-section heading. Omitted when empty. */
+  sectionTitle?: string;
   backgroundColor?: string;
   textColor?: string;
   /** Integer display order. Lower first. Omitted on older documents; those sort last. */

@@ -259,6 +259,7 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
     name: string;
     pageSlug: string;
     status: ProductStatus;
+    sectionTitle: string | null;
     backgroundColor: string | null;
     textColor: string | null;
   }) {
@@ -273,6 +274,8 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
         status: draft.status,
         updatedAt: nowIso(),
       };
+      if (draft.sectionTitle) body.sectionTitle = draft.sectionTitle;
+      else if (draft.id) body.sectionTitle = deleteField();
       if (draft.backgroundColor) body.backgroundColor = draft.backgroundColor;
       else if (draft.id) body.backgroundColor = deleteField();
       if (draft.textColor) body.textColor = draft.textColor;

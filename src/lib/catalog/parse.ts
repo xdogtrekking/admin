@@ -57,12 +57,14 @@ export function categoryFromData(id: string, data: Record<string, unknown>): Cat
 export function tagFromData(id: string, data: Record<string, unknown>): TagDoc {
   const backgroundColor = text(data.backgroundColor);
   const textColor = text(data.textColor);
+  const sectionTitle = text(data.sectionTitle);
   const sortOrder = data.sortOrder;
   return {
     id: text(data.id) || id,
     name: text(data.name),
     pageSlug: text(data.pageSlug),
     status: statusOf(data.status),
+    ...(sectionTitle ? { sectionTitle } : {}),
     ...(backgroundColor ? { backgroundColor } : {}),
     ...(textColor ? { textColor } : {}),
     ...(typeof sortOrder === "number" && Number.isInteger(sortOrder) ? { sortOrder } : {}),

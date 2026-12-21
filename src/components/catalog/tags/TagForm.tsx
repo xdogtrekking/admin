@@ -31,11 +31,14 @@ export function TagForm({
     name: string;
     pageSlug: string;
     status: ProductStatus;
+    sectionTitle: string | null;
     backgroundColor: string | null;
     textColor: string | null;
   }) => void;
 }) {
   const [name, setName] = useState(initial?.name ?? "");
+  const [sectionTitle, setSectionTitle] = useState(initial?.sectionTitle ?? initial?.name ?? "");
+  const [sectionTitleTouched, setSectionTitleTouched] = useState(Boolean(initial));
   const [pageSlug, setPageSlug] = useState(initial?.pageSlug ?? "");
   const [slugTouched, setSlugTouched] = useState(Boolean(initial));
   const [status, setStatus] = useState<ProductStatus>(initial?.status ?? "published");
@@ -70,6 +73,7 @@ export function TagForm({
       name: name.trim(),
       pageSlug: slugCheck.pageSlug,
       status,
+      sectionTitle: sectionTitle.trim() || null,
       backgroundColor: bg.value,
       textColor: fg.value,
     });
@@ -87,8 +91,20 @@ export function TagForm({
             onChange={(event) => {
               setName(event.target.value);
               if (!slugTouched) setPageSlug(slugifyPageSlug(event.target.value));
+              if (!sectionTitleTouched) setSectionTitle(event.target.value);
             }}
             required
+          />
+        </label>
+        <label className={styles.label}>
+          section title
+          <input
+            className={styles.input}
+            value={sectionTitle}
+            onChange={(event) => {
+              setSectionTitleTouched(true);
+              setSectionTitle(event.target.value);
+            }}
           />
         </label>
         <label className={styles.label}>
