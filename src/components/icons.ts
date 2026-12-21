@@ -11,6 +11,8 @@ export const localGlyphs = {
   "open": "<path d=\"M12.5 7.5H8a2 2 0 0 0-2 2v10.5a2 2 0 0 0 2 2h10.5a2 2 0 0 0 2-2V15.5\" /><path d=\"M15.5 6.5H21.5V12.5\" /><path d=\"M13 15 21.5 6.5\" />",
   /* Same pencil as the storefront date-picker badge. */
   "edit": "<path d=\"M5 23h4.8L21.2 11.8 16.2 6.8 5 18V23Z\" /><path d=\"M14.4 8.6l5 5\" />",
+  /* Not in the docs pack. Same trash as the storefront cart. UNVERIFIED, proposed, pending Avinash's confirmation. */
+  "delete": "<path d=\"M6 9h16\" /><path d=\"M11 9V6.5h6V9\" /><path d=\"M8.5 9l1 13.5h9L19.5 9\" /><path d=\"M12 12.5v7M16 12.5v7\" />",
 } as const;
 
 /** Docs icon ids used by admin chrome and the committed category picker. */
@@ -37,6 +39,8 @@ export const docsIconNames = [
   "search",
   "close",
   "menu",
+  "plus",
+  "minus",
   "ai-generate-text",
 ] as const;
 

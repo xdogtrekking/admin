@@ -189,6 +189,83 @@
   gap: var(--space-4);
 }
 
+.itemActions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-8);
+  flex: 0 0 auto;
+}
+
+.qty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-8);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Smaller than the 36px admin control so plus and minus match the storefront cart. --space-24 is an existing spacing step. UNVERIFIED, proposed, pending Avinash's confirmation. */
+  width: var(--space-24);
+  height: var(--space-24);
+  padding: 0;
+  border: 1px solid var(--color-ink-primary);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.step:hover {
+  background: var(--bg-main);
+}
+
+.step:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.qtyValue {
+  min-width: var(--space-16);
+  text-align: center;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-dark);
+}
+
+.remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Smaller than the 36px admin control so delete matches the storefront cart. --space-32 is an existing spacing step. UNVERIFIED, proposed, pending Avinash's confirmation. */
+  width: var(--space-32);
+  height: var(--space-32);
+  padding: 0;
+  border: 1px solid var(--color-ink-primary);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: var(--bg-main);
+}
+
+.remove:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
 .hitRow {
   flex-direction: row;
   align-items: center;

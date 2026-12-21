@@ -485,30 +485,49 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
                   {line.securityDeposit != null ? ` · deposit ${rupees(line.securityDeposit)}` : ""}
                 </p>
               </div>
-              <button
-                type="button"
-                className={catalog.ghost}
-                onClick={() => setLines((current) => current.filter((row) => row.key !== line.key))}
-              >
-                Remove
-              </button>
+              <div className={styles.itemActions}>
+                <button
+                  type="button"
+                  className={styles.remove}
+                  aria-label="Delete"
+                  onClick={() => setLines((current) => current.filter((row) => row.key !== line.key))}
+                >
+                  <Icon name="delete" size={16} />
+                </button>
+                <div className={styles.qty}>
+                  <span id={`${line.key}-qty`} className={styles.sr}>
+                    Quantity
+                  </span>
+                  <div className={styles.stepper} role="group" aria-labelledby={`${line.key}-qty`}>
+                    <button
+                      type="button"
+                      className={styles.step}
+                      aria-label="Decrease quantity"
+                      onClick={() => {
+                        const next = Math.max(1, line.qty - 1);
+                        if (next === line.qty) return;
+                        setLines((current) => current.map((row) => (row.key === line.key ? { ...row, qty: next } : row)));
+                      }}
+                    >
+                      <Icon name="minus" size={12} />
+                    </button>
+                    <span className={styles.qtyValue}>{line.qty}</span>
+                    <button
+                      type="button"
+                      className={styles.step}
+                      aria-label="Increase quantity"
+                      onClick={() =>
+                        setLines((current) => current.map((row) => (row.key === line.key ? { ...row, qty: row.qty + 1 } : row)))
+                      }
+                    >
+                      <Icon name="plus" size={12} />
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className={styles.itemFields}>
-              <label className={catalog.label}>
-                Qty
-                <input
-                  className={catalog.input}
-                  inputMode="numeric"
-                  value={String(line.qty)}
-                  onChange={(event) => {
-                    const qty = Number(event.target.value);
-                    setLines((current) =>
-                      current.map((row) => (row.key === line.key ? { ...row, qty: Number.isInteger(qty) && qty >= 1 ? qty : row.qty } : row)),
-                    );
-                  }}
-                />
-              </label>
-              {line.sizes.length > 0 ? (
+            {line.sizes.length > 0 ? (
+              <div className={styles.itemFields}>
                 <label className={catalog.label}>
                   <span id={`${line.key}-size`}>Size</span>
                   <OptionMenu
@@ -518,8 +537,8 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
                     onChange={(size) => setLines((current) => current.map((row) => (row.key === line.key ? { ...row, size } : row)))}
                   />
                 </label>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
           </li>
         ))}
       </ul>
