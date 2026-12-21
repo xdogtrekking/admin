@@ -8,7 +8,6 @@ import { useStaffWatch } from "@/components/StaffSession";
 import { signOutUser } from "@/lib/phoneAuth";
 import { displayPhone, nationalNumber } from "@/lib/phone";
 import { Icon } from "./Icon";
-import { Shimmer, shimmerClass } from "./Shimmer";
 import styles from "./SiteHeader.module.css";
 
 type SiteHeaderProps = {
@@ -151,12 +150,15 @@ export function SiteHeader({
           <span>OG Admins</span>
         </Link>
         <div className={styles.auth}>
-          <Link href="/" className={styles.login}>
+          <Link href="/" className={`${styles.login} header-auth-login`}>
+            <span className={styles.iconWrap} aria-hidden>
+              <Icon name="user" size={16} />
+            </span>
             Log in
           </Link>
           <div
             ref={accountRef}
-            className={styles.account}
+            className={`${styles.account} header-auth-account`}
             data-open={open ? "true" : "false"}
             onMouseEnter={showFromHover}
             onMouseLeave={pointerLeft}
@@ -168,11 +170,14 @@ export function SiteHeader({
               className={styles.profile}
               aria-expanded={open}
               aria-controls={menuId}
-              aria-label={open ? "Close account" : name ? `${name}, account` : "Account"}
+              aria-label={open ? "Close account" : undefined}
               onPointerDown={onProfilePointerDown}
               onClick={onProfileClick}
             >
-              <Icon name={open ? "close" : "user"} size={16} />
+              <span className={styles.iconWrap} aria-hidden>
+                <Icon name={open ? "close" : "user"} size={16} />
+              </span>
+              Profile
             </button>
             <div
               id={menuId}
@@ -201,9 +206,6 @@ export function SiteHeader({
               </div>
             </div>
           </div>
-          <span className={styles.hold} aria-hidden>
-            <Shimmer className={shimmerClass.photo} />
-          </span>
         </div>
       </div>
     </header>

@@ -32,8 +32,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
+      <head>
         <script dangerouslySetInnerHTML={{ __html: AUTH_HINT_SCRIPT }} />
+      </head>
+      <body>
         <AuthProvider>
           <StaffSessionProvider>
             <PortalChrome>{children}</PortalChrome>

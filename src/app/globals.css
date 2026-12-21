@@ -36,3 +36,22 @@ a {
     scroll-behavior: auto;
   }
 }
+
+/*
+ * Header auth slot. Unhashed so the blocking hint script can swap Log in / Profile
+ * before CSS modules load. Default is Log in (signed out).
+ */
+.header-auth-account {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html[data-signed-in="1"] .header-auth-login {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html[data-signed-in="1"] .header-auth-account {
+  visibility: visible;
+  pointer-events: auto;
+}
