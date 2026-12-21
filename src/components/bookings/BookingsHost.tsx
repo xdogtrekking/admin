@@ -2,18 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useAppPath } from "@/lib/appPath";
-import { readBookingsRoute, type BookingsRoute } from "@/lib/bookings/route";
+import { readBookingsRoute } from "@/lib/bookings/route";
 import { ShimmerBlock } from "@/components/Shimmer";
 import { UntilReady } from "@/components/StaffShell";
 import { BookingForm } from "./BookingForm";
 import { BookingsPanel } from "./BookingsPanel";
 
-function useBookingsRoute(): BookingsRoute | null {
-  const path = useAppPath();
-  const [route, setRoute] = useState<BookingsRoute | null>(null);
+/** One bookings surface. The URL chooses the list or the pending-create form. */
+export function BookingsHost({ path: pathProp }: { path?: string } = {}) {
+  const hookedPath = useAppPath();
+  const path = pathProp ?? hookedPath;
+  const [search, setSearch] = useState<string | null>(() =>
+    typeof window === "undefined" ? null : window.location.search,
+  );
 
   useEffect(() => {
-    const read = () => setRoute(readBookingsRoute(path, window.location.search));
+    const read = () => setSearch(window.location.search);
     read();
     window.addEventListener("popstate", read);
     window.addEventListener("xdog-route", read);
@@ -23,12 +27,8 @@ function useBookingsRoute(): BookingsRoute | null {
     };
   }, [path]);
 
-  return route;
-}
+  const route = search == null ? null : readBookingsRoute(path, search);
 
-/** One bookings surface. The URL chooses the list or the pending-create form. */
-export function BookingsHost() {
-  const route = useBookingsRoute();
   return (
     <UntilReady>
       {!route ? (

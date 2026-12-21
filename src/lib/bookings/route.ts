@@ -22,6 +22,10 @@ export function readBookingsRoute(pathname: string, search = ""): BookingsRoute 
   return { mode: "new", source, customerId: isCatalogId(raw) ? raw : "" };
 }
 
+export function bookingsListPath(): string {
+  return "/bookings/";
+}
+
 export function bookingsCreatePath(source: OfflineSource, customerId?: string): string {
   const params = new URLSearchParams({ source });
   if (source === "cart" && customerId) params.set("customerId", customerId);

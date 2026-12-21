@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
 import {
+  bookingsListPath,
   calendarDateToBookingIso,
   clearCustomerCart,
   createPendingOffline,
@@ -317,7 +318,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           /* Booking is written. Confirm-clear is UI-only. */
         }
       }
-      openAppPath("/bookings/");
+      openAppPath(bookingsListPath());
     } catch {
       setError("Could not create this booking.");
       setBusy(false);
@@ -537,7 +538,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         <button type="button" className={catalog.primary} disabled={busy || !customer || items.length === 0} onClick={() => void onSubmit()}>
           {busy ? "Saving…" : "Create pending"}
         </button>
-        <button type="button" className={catalog.ghost} disabled={busy} onClick={() => openAppPath("/bookings/")}>
+        <button type="button" className={catalog.ghost} disabled={busy} onClick={() => openAppPath(bookingsListPath())}>
           Cancel
         </button>
       </div>

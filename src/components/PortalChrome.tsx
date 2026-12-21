@@ -8,6 +8,7 @@ import { CatalogListPending } from "@/components/catalog/shared/CatalogListPendi
 import { StaffShell, useStaffGate } from "@/components/StaffShell";
 import { ShimmerBlock } from "@/components/Shimmer";
 import { openAppPath, useAppPath } from "@/lib/appPath";
+import { bookingsListPath } from "@/lib/bookings";
 import { openCustomerList, recordIdInPath } from "@/lib/customerRoute";
 import { catalogFormTitle, catalogTitles, openCatalogList, readCatalogRoute } from "@/lib/catalog/routes";
 
@@ -25,7 +26,7 @@ function ChromeBody({ path, children }: { path: string; children: ReactNode }) {
 
   if (path === "/bookings" || path.startsWith("/bookings/")) {
     if (pending) return <ShimmerBlock />;
-    return <BookingsHost />;
+    return <BookingsHost path={path} />;
   }
 
   if (!catalog) {
@@ -104,12 +105,13 @@ export function PortalChrome({ children }: { children: ReactNode }) {
   }
 
   const bookingNew = path === "/bookings/new";
+  const bookingDesk = path === "/bookings" || path.startsWith("/bookings/");
   const title =
     path === "/analytics"
       ? "Analytics"
       : path === "/today"
         ? "Today"
-        : path === "/bookings" || path.startsWith("/bookings/")
+        : bookingDesk
           ? bookingNew
             ? "New booking"
             : "Bookings"
@@ -117,8 +119,8 @@ export function PortalChrome({ children }: { children: ReactNode }) {
   return (
     <StaffShell
       title={title}
-      back={path !== "/dashboard"}
-      onBack={bookingNew ? () => openAppPath("/bookings/") : undefined}
+      back={bookingDesk ? !bookingNew : path !== "/dashboard"}
+      onBack={bookingNew ? () => openAppPath(bookingsListPath()) : undefined}
       backLabel={bookingNew ? "Bookings" : undefined}
       staffOnly={path !== "/dashboard"}
     >
