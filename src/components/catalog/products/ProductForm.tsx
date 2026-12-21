@@ -433,27 +433,26 @@ export function ProductForm({
       setError("Add at least one day-to-price row.");
       return;
     }
-    if (!buyPrice.trim()) {
-      setError("A buy price is required.");
-      return;
-    }
-    const buyAmount = Number(buyPrice);
-    if (!Number.isInteger(buyAmount) || buyAmount < 0) {
-      setError("Buy price must be a non-negative INR integer.");
-      return;
-    }
-    const nextBuyPrice: BuyPrice = { price: buyAmount };
-    if (buyDiscountedPrice.trim()) {
-      const discounted = Number(buyDiscountedPrice);
-      if (!Number.isInteger(discounted) || discounted < 0) {
-        setError("Buy discounted price must be a non-negative INR integer when set.");
+    let nextBuyPrice: BuyPrice | null = null;
+    if (buyPrice.trim()) {
+      const buyAmount = Number(buyPrice);
+      if (!Number.isInteger(buyAmount) || buyAmount < 0) {
+        setError("Buy price must be a non-negative INR integer.");
         return;
       }
-      if (discounted >= buyAmount) {
-        setError("Buy discounted price must be less than the buy price.");
-        return;
+      nextBuyPrice = { price: buyAmount };
+      if (buyDiscountedPrice.trim()) {
+        const discounted = Number(buyDiscountedPrice);
+        if (!Number.isInteger(discounted) || discounted < 0) {
+          setError("Buy discounted price must be a non-negative INR integer when set.");
+          return;
+        }
+        if (discounted >= buyAmount) {
+          setError("Buy discounted price must be less than the buy price.");
+          return;
+        }
+        nextBuyPrice.discountedPrice = discounted;
       }
-      nextBuyPrice.discountedPrice = discounted;
     }
     let depositAmount: number | null = null;
     if (securityDeposit.trim()) {
@@ -652,7 +651,7 @@ export function ProductForm({
 
       <div className={styles.label}>
         Buy price (INR)
-        <span className={styles.hint}>Price is required. Optional discountedPrice is what the customer pays when set, and must be less than price.</span>
+        <span className={styles.hint}>Optional. DiscountedPrice is what the customer pays when set, and must be less than price.</span>
         <div className={styles.fields}>
           <label className={styles.label}>
             Price
@@ -661,7 +660,6 @@ export function ProductForm({
               inputMode="numeric"
               value={buyPrice}
               onChange={(event) => setBuyPrice(event.target.value)}
-              required
             />
           </label>
           <label className={styles.label}>

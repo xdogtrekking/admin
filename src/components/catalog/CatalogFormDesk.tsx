@@ -160,6 +160,10 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
         if (isNew) delete body.securityDeposit;
         else body.securityDeposit = deleteField();
       }
+      if (payload.buyPrice == null) {
+        if (isNew) delete body.buyPrice;
+        else body.buyPrice = deleteField();
+      }
       writeTagId(body, payload.tagId, isNew);
       await setDoc(doc(getFirebaseFirestore(), "products", payload.id), body, { merge: !isNew });
       backToList();

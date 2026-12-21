@@ -52,7 +52,7 @@ export type ProductDoc = {
   /** Staff-chosen share image. Empty when none is selected. */
   ogImageUrl: string;
   dayPrices: DayPrice[];
-  /** Null on a record that has not stored a buy price yet. Create and edit require buyPrice.price. */
+  /** Null when create/edit left buy price empty, or the record has not stored one. */
   buyPrice: BuyPrice | null;
   sortPrice: number;
   /** INR integer stored beside the price rows. Null on a record that has not stored an amount yet. */
