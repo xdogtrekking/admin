@@ -12,6 +12,7 @@ import {
   listingPhotoFromFile,
   keptAssetDrafts,
   newCatalogId,
+  parseGstPercent,
   prepareComboMedia,
   removeComboAsset,
   removeComboShareImage,
@@ -39,6 +40,7 @@ import {
   selectedCatalogNames,
 } from "../products/generateProductDescription";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
+import { GstPercentField } from "../shared/GstPercentField";
 import { MembershipChecks } from "../shared/MembershipChecks";
 import { ShareImageChoice, assetMatchesShareUrl, shareChoiceReady, shareUrlForAsset } from "../shared/ShareImageChoice";
 import { nowIso, statusOptions } from "../shared/status";
@@ -361,15 +363,12 @@ export function ComboForm({
       }
       depositAmount = Math.round(parsedDeposit);
     }
-    let gstAmount: number | null = null;
-    if (gst.trim()) {
-      const parsedGst = Number(gst);
-      if (!Number.isInteger(parsedGst) || parsedGst < 0 || parsedGst > 100) {
-        setError("GST must be an integer percent from 0 to 100.");
-        return;
-      }
-      gstAmount = parsedGst;
+    const parsedGst = parseGstPercent(gst);
+    if (!parsedGst.ok) {
+      setError(parsedGst.error);
+      return;
     }
+    const gstAmount = parsedGst.value;
     const id = comboId;
     if (!isCatalogId(id)) {
       setError("Combo id must be letters and digits only.");
@@ -609,15 +608,7 @@ export function ComboForm({
         />
       </label>
 
-      <label className={styles.label}>
-        GST (%)
-        <input
-          className={styles.input}
-          inputMode="numeric"
-          value={gst}
-          onChange={(event) => setGst(event.target.value)}
-        />
-      </label>
+      <GstPercentField value={gst} onChange={setGst} />
 
       <div className={styles.label}>
         Assets

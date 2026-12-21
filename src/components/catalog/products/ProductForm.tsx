@@ -12,6 +12,7 @@ import {
   listingPhotoFromFile,
   keptAssetDrafts,
   newCatalogId,
+  parseGstPercent,
   prepareProductMedia,
   removeProductAsset,
   removeProductShareImage,
@@ -40,6 +41,7 @@ import {
   selectedCatalogNames,
 } from "./generateProductDescription";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
+import { GstPercentField } from "../shared/GstPercentField";
 import { MembershipChecks } from "../shared/MembershipChecks";
 import {
   ShareImageChoice,
@@ -477,15 +479,12 @@ export function ProductForm({
       }
       depositAmount = Math.round(parsedDeposit);
     }
-    let gstAmount: number | null = null;
-    if (gst.trim()) {
-      const parsedGst = Number(gst);
-      if (!Number.isInteger(parsedGst) || parsedGst < 0 || parsedGst > 100) {
-        setError("GST must be an integer percent from 0 to 100.");
-        return;
-      }
-      gstAmount = parsedGst;
+    const parsedGst = parseGstPercent(gst);
+    if (!parsedGst.ok) {
+      setError(parsedGst.error);
+      return;
     }
+    const gstAmount = parsedGst.value;
     const oversized = assets.find((asset) => asset.type === "photo" && asset.shareBytes != null && asset.shareBytes > SHARE_PHOTO_MAX_BYTES);
     if (oversized) {
       setError("The share JPEG must stay at most 500 KB.");
@@ -708,15 +707,7 @@ export function ProductForm({
         />
       </label>
 
-      <label className={styles.label}>
-        GST (%)
-        <input
-          className={styles.input}
-          inputMode="numeric"
-          value={gst}
-          onChange={(event) => setGst(event.target.value)}
-        />
-      </label>
+      <GstPercentField value={gst} onChange={setGst} />
 
       <div className={styles.label}>
         Assets
