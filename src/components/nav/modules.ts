@@ -6,8 +6,8 @@ export type AdminModule = {
 };
 
 /**
- * Right-hand rail on /dashboard. Customers, Roles, and Products are live.
- * Bookings and Analytics are routes only until those desks exist.
+ * Right-hand rail on /dashboard. Customers, Roles, Products, and Analytics are live.
+ * Bookings is a route only until that desk exists.
  * The day board lives on /dashboard, so Today is not a module.
  * Riders see deliveries and returns, not this rail.
  */

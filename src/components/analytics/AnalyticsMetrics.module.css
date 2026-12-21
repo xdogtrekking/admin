@@ -14,8 +14,7 @@
   min-width: 0;
   padding: var(--space-12);
   border: 1px solid var(--border-color);
-  /* Same --radius-pill as catalogue nav tabs. */
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-md);
   background: var(--bg-card);
 }
 

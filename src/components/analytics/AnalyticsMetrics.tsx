@@ -3,27 +3,26 @@
 import { useEffect, useState } from "react";
 import { Shimmer } from "@/components/Shimmer";
 import {
-  dashboardMetricQueries,
-  loadDashboardMetrics,
+  analyticsMetricQueries,
+  loadAnalyticsMetrics,
   metricLabel,
-  type DashboardMetricId,
-  type DashboardMetricValue,
-} from "@/lib/dashboard/metrics";
-import styles from "./DashboardMetrics.module.css";
+  type AnalyticsMetricId,
+  type AnalyticsMetricValue,
+} from "@/lib/analytics/metrics";
+import styles from "./AnalyticsMetrics.module.css";
 
 type LoadState =
   | { status: "loading" }
-  | { status: "ready"; metrics: DashboardMetricValue[] }
+  | { status: "ready"; metrics: AnalyticsMetricValue[] }
   | { status: "error" };
 
-export function DashboardMetrics({ pending = false }: { pending?: boolean }) {
+export function AnalyticsMetrics() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
-    if (pending) return;
     let cancelled = false;
     setState({ status: "loading" });
-    void loadDashboardMetrics().then(
+    void loadAnalyticsMetrics().then(
       (metrics) => {
         if (!cancelled) setState({ status: "ready", metrics });
       },
@@ -34,15 +33,15 @@ export function DashboardMetrics({ pending = false }: { pending?: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [pending]);
+  }, []);
 
-  const holding = pending || state.status === "loading";
-  const failed = !pending && state.status === "error";
+  const holding = state.status === "loading";
+  const failed = state.status === "error";
   const byId = new Map((state.status === "ready" ? state.metrics : []).map((row) => [row.id, row.value]));
 
   return (
     <ul className={styles.metrics} aria-label="Counts" aria-busy={holding ? "true" : undefined}>
-      {dashboardMetricQueries.map((query) => (
+      {analyticsMetricQueries.map((query) => (
         <li key={query.id} className={styles.card}>
           {holding ? (
             <>
@@ -63,7 +62,7 @@ export function DashboardMetrics({ pending = false }: { pending?: boolean }) {
   );
 }
 
-function MetricFace({ id, value }: { id: DashboardMetricId; value: number }) {
+function MetricFace({ id, value }: { id: AnalyticsMetricId; value: number }) {
   return (
     <>
       <p className={styles.label}>{metricLabel(id)}</p>

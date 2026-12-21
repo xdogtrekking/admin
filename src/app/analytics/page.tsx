@@ -1,12 +1,12 @@
 "use client";
 
+import { AnalyticsMetrics } from "@/components/analytics/AnalyticsMetrics";
 import { UntilReady } from "@/components/StaffShell";
-import styles from "@/components/StaffShell.module.css";
 
 export default function AnalyticsPage() {
   return (
     <UntilReady>
-      <p className={styles.note}>Analytics is not in this demo yet.</p>
+      <AnalyticsMetrics />
     </UntilReady>
   );
 }

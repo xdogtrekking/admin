@@ -5,11 +5,10 @@ import { DayPicker } from "@/components/DayPicker";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
-import { DashboardMetrics } from "@/components/dashboard/DashboardMetrics";
 import { ModuleRail } from "@/components/nav";
 import { Shimmer } from "@/components/Shimmer";
 import { useStaffGate } from "@/components/StaffShell";
-import { isRiderRole, isStaffRole } from "@/lib/staffAccess";
+import { isRiderRole } from "@/lib/staffAccess";
 import { dayHeading, shiftIso, todayIso } from "@/lib/deskDate";
 import styles from "./page.module.css";
 
@@ -71,25 +70,19 @@ function DashboardDesk() {
             </div>
           </div>
           {role === null ? (
-            <>
-              <DashboardMetrics pending />
-              <div className={styles.boards} aria-busy="true">
-                <BoardHold />
-                <BoardHold />
-              </div>
-            </>
+            <div className={styles.boards} aria-busy="true">
+              <BoardHold />
+              <BoardHold />
+            </div>
           ) : (
-            <>
-              {isStaffRole(role) ? <DashboardMetrics /> : null}
-              <div className={styles.boards}>
-                <DayColumn title="Deliveries" icon="truck" count={0} empty="No deliveries on this day." />
-                {rider ? (
-                  <DayColumn title="Returns" icon="package" count={0} empty="No returns on this day." />
-                ) : (
-                  <DayColumn title="Pickups" icon="package" count={0} empty="No pickups on this day." />
-                )}
-              </div>
-            </>
+            <div className={styles.boards}>
+              <DayColumn title="Deliveries" icon="truck" count={0} empty="No deliveries on this day." />
+              {rider ? (
+                <DayColumn title="Returns" icon="package" count={0} empty="No returns on this day." />
+              ) : (
+                <DayColumn title="Pickups" icon="package" count={0} empty="No pickups on this day." />
+              )}
+            </div>
           )}
         </div>
         {role === null ? <ModuleRail pending /> : !rider ? <ModuleRail /> : null}
