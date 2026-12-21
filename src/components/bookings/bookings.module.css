@@ -101,9 +101,21 @@
 
 .itemHead {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-8);
+}
+
+.itemCopy {
+  flex: 1 1 8rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.hitRow {
+  flex-direction: row;
+  align-items: center;
   gap: var(--space-8);
 }
 

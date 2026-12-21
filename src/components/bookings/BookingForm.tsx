@@ -18,11 +18,12 @@ import {
   type BookingItem,
   type OfflineSource,
 } from "@/lib/bookings";
-import { comboFromData, productFromData } from "@/lib/catalog";
+import { comboFromData, productFromData, type CatalogAsset } from "@/lib/catalog";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { OptionMenu } from "@/components/OptionMenu";
+import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingDates } from "./BookingDates";
@@ -39,9 +40,17 @@ type DraftLine = {
   size: string;
   sizes: string[];
   securityDeposit: number | null;
+  assets: CatalogAsset[];
+  ogImageUrl: string;
 };
 
-type CatalogHit = { id: string; name: string; kind: "product" | "combo" };
+type CatalogHit = {
+  id: string;
+  name: string;
+  kind: "product" | "combo";
+  assets: CatalogAsset[];
+  ogImageUrl: string;
+};
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -86,6 +95,8 @@ async function catalogLine(kind: "product" | "combo", id: string, qty: number, s
     size: sizes.includes(size) ? size : (sizes[0] ?? ""),
     sizes,
     securityDeposit: moneyFrom(data.securityDeposit),
+    assets: parsed.assets,
+    ogImageUrl: parsed.ogImageUrl,
   };
 }
 
@@ -228,7 +239,19 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           limit(8),
         ),
       );
-      setCatalogHits(snap.docs.map((row) => ({ id: row.id, name: text(row.data().name) || row.id, kind: catalogKind })));
+      setCatalogHits(
+        snap.docs.map((row) => {
+          const data = row.data() as Record<string, unknown>;
+          const parsed = catalogKind === "combo" ? comboFromData(row.id, data) : productFromData(row.id, data);
+          return {
+            id: row.id,
+            name: parsed.name || row.id,
+            kind: catalogKind,
+            assets: parsed.assets,
+            ogImageUrl: parsed.ogImageUrl,
+          };
+        }),
+      );
     } catch {
       setError("Could not search the catalogue.");
     }
@@ -404,7 +427,14 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         {lines.map((line) => (
           <li key={line.key} className={styles.item}>
             <div className={styles.itemHead}>
-              <span className={styles.hitName}>{line.name}</span>
+              <ProductThumb product={line} />
+              <div className={styles.itemCopy}>
+                <span className={styles.hitName}>{line.name}</span>
+                <p className={styles.hitMeta}>
+                  {line.kind} · {line.catalogId}
+                  {line.securityDeposit != null ? ` · deposit ${rupees(line.securityDeposit)}` : ""}
+                </p>
+              </div>
               <button
                 type="button"
                 className={catalog.ghost}
@@ -413,10 +443,6 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
                 Remove
               </button>
             </div>
-            <p className={styles.hitMeta}>
-              {line.kind} · {line.catalogId}
-              {line.securityDeposit != null ? ` · deposit ${rupees(line.securityDeposit)}` : ""}
-            </p>
             <div className={styles.itemFields}>
               <label className={catalog.label}>
                 Qty
@@ -476,10 +502,13 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             <ul className={styles.hits}>
               {catalogHits.map((hit) => (
                 <li key={`${hit.kind}:${hit.id}`}>
-                  <button type="button" className={styles.hit} onClick={() => void addHit(hit)}>
-                    <span className={styles.hitName}>{hit.name}</span>
-                    <span className={styles.hitMeta}>
-                      {hit.kind} · {hit.id}
+                  <button type="button" className={`${styles.hit} ${styles.hitRow}`} onClick={() => void addHit(hit)}>
+                    <ProductThumb product={hit} />
+                    <span className={styles.itemCopy}>
+                      <span className={styles.hitName}>{hit.name}</span>
+                      <span className={styles.hitMeta}>
+                        {hit.kind} · {hit.id}
+                      </span>
                     </span>
                   </button>
                 </li>
