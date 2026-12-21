@@ -119,7 +119,7 @@ export function bookingFromData(id: string, data: Record<string, unknown>): Book
     return item ? [item] : [];
   }) : [];
   const days = data.days;
-  const totalPrices = totalPricesFrom(data);
+  const totalPrices = totalPricesFrom(data.totalPrices);
   const createdBy = text(data.createdBy);
   const createdAt = text(data.createdAt);
   const updatedAt = text(data.updatedAt);
@@ -146,20 +146,7 @@ export function bookingFromData(id: string, data: Record<string, unknown>): Book
   };
 }
 
-function totalPricesFrom(data: Record<string, unknown>): BookingTotalPrices | null {
-  const nested = pricesFrom(data.totalPrices);
-  if (nested) return nested;
-  const rental = money(data.totalRentalCost);
-  const delivery = money(data.totalDeliveryCost);
-  const pickup = money(data.totalPickupCost);
-  const security = money(data.totalSecurityDeposit);
-  const amount = money(data.total);
-  if (rental == null || delivery == null || pickup == null || security == null || amount == null) return null;
-  if (amount !== rental + delivery + pickup + security) return null;
-  return { amount, delivery, pickup, rental, security };
-}
-
-function pricesFrom(value: unknown): BookingTotalPrices | null {
+function totalPricesFrom(value: unknown): BookingTotalPrices | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
   const amount = money(row.amount);
