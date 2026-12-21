@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { collection, doc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { collection, deleteField, doc, getDocs, updateDoc, writeBatch } from "firebase/firestore";
 import {
+  compareTagsBySortOrder,
+  neighborSwapSortOrders,
   storefrontTagUrl,
   tagBackgroundColor,
   tagFromData,
@@ -19,6 +21,15 @@ import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { nowIso, readError, visibleInList } from "../shared/status";
 import styles from "../shared/catalog.module.css";
 
+const swapThreshold = 40;
+
+function withSortOrder(tag: TagDoc, sortOrder: number | undefined, updatedAt: string): TagDoc {
+  const next = { ...tag, updatedAt };
+  if (sortOrder === undefined) delete next.sortOrder;
+  else next.sortOrder = sortOrder;
+  return next;
+}
+
 export function TagsPanel() {
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [message, setMessage] = useState("");
@@ -26,12 +37,18 @@ export function TagsPanel() {
   const [confirmDelete, setConfirmDelete] = useState<TagDoc | null>(null);
   const [busy, setBusy] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
+  const [swipingIndex, setSwipingIndex] = useState<number | null>(null);
+  const [swipeDy, setSwipeDy] = useState(0);
+  const swipe = useRef<{ index: number; y: number; pointerId: number } | null>(null);
 
   async function reload() {
     setStatus("loading");
     try {
-      const snap = await getDocs(query(collection(getFirebaseFirestore(), "tags"), orderBy("name", "asc")));
-      setRows(snap.docs.map((row) => tagFromData(row.id, row.data() as Record<string, unknown>)));
+      const snap = await getDocs(collection(getFirebaseFirestore(), "tags"));
+      const next = snap.docs
+        .map((row) => tagFromData(row.id, row.data() as Record<string, unknown>))
+        .sort(compareTagsBySortOrder);
+      setRows(next);
       setMessage(snap.empty ? "No tags yet." : "");
       setStatus("ready");
     } catch (error) {
@@ -43,6 +60,81 @@ export function TagsPanel() {
   useEffect(() => {
     void reload();
   }, []);
+
+  const visible = rows.filter((row) => visibleInList(row.status, showDeleted));
+
+  async function persistNeighborSwap(fromIndex: number, toIndex: number) {
+    const lo = Math.min(fromIndex, toIndex);
+    const hi = Math.max(fromIndex, toIndex);
+    if (hi !== lo + 1) return;
+    const upper = visible[lo];
+    const lower = visible[hi];
+    if (!upper || !lower || busy) return;
+    const writes = neighborSwapSortOrders(upper, lower, rows);
+    const updatedAt = nowIso();
+    setBusy(true);
+    setRows((current) =>
+      current
+        .map((tag) => {
+          if (tag.id === upper.id) return withSortOrder(tag, writes.upper, updatedAt);
+          if (tag.id === lower.id) return withSortOrder(tag, writes.lower, updatedAt);
+          return tag;
+        })
+        .sort(compareTagsBySortOrder),
+    );
+    try {
+      const db = getFirebaseFirestore();
+      const batch = writeBatch(db);
+      const patch = (order: number | undefined) =>
+        order === undefined ? { sortOrder: deleteField(), updatedAt } : { sortOrder: order, updatedAt };
+      batch.update(doc(db, "tags", upper.id), patch(writes.upper));
+      batch.update(doc(db, "tags", lower.id), patch(writes.lower));
+      await batch.commit();
+    } catch (error) {
+      setMessage(readError(error) === "denied" ? "Staff cannot update tag order yet." : "Could not save tag order.");
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function beginSwipe(event: PointerEvent<HTMLLIElement>, index: number) {
+    if (busy || event.button !== 0) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("button, a")) return;
+    swipe.current = { index, y: event.clientY, pointerId: event.pointerId };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setSwipingIndex(index);
+    setSwipeDy(0);
+  }
+
+  function moveSwipe(event: PointerEvent<HTMLLIElement>) {
+    const start = swipe.current;
+    if (!start || event.pointerId !== start.pointerId) return;
+    setSwipeDy(event.clientY - start.y);
+  }
+
+  function endSwipe(event: PointerEvent<HTMLLIElement>) {
+    const start = swipe.current;
+    if (!start || event.pointerId !== start.pointerId) return;
+    const dy = event.clientY - start.y;
+    swipe.current = null;
+    setSwipingIndex(null);
+    setSwipeDy(0);
+    if (dy <= -swapThreshold && start.index > 0) void persistNeighborSwap(start.index, start.index - 1);
+    else if (dy >= swapThreshold && start.index < visible.length - 1) void persistNeighborSwap(start.index, start.index + 1);
+  }
+
+  function onRowKey(event: KeyboardEvent<HTMLLIElement>, index: number) {
+    if (busy || event.target !== event.currentTarget) return;
+    if (event.key === "ArrowUp" && index > 0) {
+      event.preventDefault();
+      void persistNeighborSwap(index, index - 1);
+    } else if (event.key === "ArrowDown" && index < visible.length - 1) {
+      event.preventDefault();
+      void persistNeighborSwap(index, index + 1);
+    }
+  }
 
   async function setTagStatus(tag: TagDoc, next: ProductStatus) {
     setBusy(true);
@@ -62,8 +154,6 @@ export function TagsPanel() {
     setConfirmDelete(null);
     await setTagStatus(target, "deleted");
   }
-
-  const visible = rows.filter((row) => visibleInList(row.status, showDeleted));
 
   return (
     <CatalogListFrame
@@ -88,9 +178,29 @@ export function TagsPanel() {
             <span>Actions</span>
           </div>
           <ul className={styles.rows}>
-            {visible.map((row) => (
-              <li key={row.id}>
-                <div className={row.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
+            {visible.map((row, index) => (
+              <li
+                key={row.id}
+                className={styles.tagItem}
+                tabIndex={0}
+                aria-label={`${row.name}. Swipe or press arrow keys to swap order.`}
+                onPointerDown={(event) => beginSwipe(event, index)}
+                onPointerMove={moveSwipe}
+                onPointerUp={endSwipe}
+                onPointerCancel={endSwipe}
+                onKeyDown={(event) => onRowKey(event, index)}
+              >
+                <div
+                  className={[
+                    styles.row,
+                    row.status === "deleted" ? styles.deletedRow : "",
+                    styles.tagRow,
+                    swipingIndex === index ? styles.tagRowSwiping : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                  style={swipingIndex === index && swipeDy ? { transform: `translateY(${swipeDy}px)` } : undefined}
+                >
                   <span className={styles.rowName}>{row.name}</span>
                   <span className={styles.meta}>{storefrontTagUrl(row.pageSlug)}</span>
                   <span

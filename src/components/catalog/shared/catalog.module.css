@@ -207,6 +207,36 @@
   border-bottom: 0;
 }
 
+.tagItem {
+  touch-action: none;
+  user-select: none;
+}
+
+.tagItem:focus-visible {
+  outline: none;
+}
+
+.tagItem:focus-visible .tagRow {
+  box-shadow: var(--shadow-focus);
+}
+
+.tagRow {
+  transition: transform var(--duration-quick) var(--ease-standard);
+}
+
+.tagItem:focus-visible .tagRow,
+.tagRowSwiping {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tagRow {
+    transform: none !important;
+    transition: none;
+  }
+}
+
 .rowName {
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-semibold);

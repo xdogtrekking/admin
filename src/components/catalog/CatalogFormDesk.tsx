@@ -7,7 +7,9 @@ import {
   categoryFromData,
   collectionFromData,
   comboFromData,
+  compareTagsBySortOrder,
   newCatalogId,
+  nextTagSortOrder,
   productFromData,
   tagFromData,
   type CategoryDoc,
@@ -73,7 +75,11 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
           ]);
           if (cancelled) return;
           setCategories(categorySnap.docs.map((row) => categoryFromData(row.id, row.data() as Record<string, unknown>)));
-          setTags(tagSnap.docs.map((row) => tagFromData(row.id, row.data() as Record<string, unknown>)));
+          setTags(
+            tagSnap.docs
+              .map((row) => tagFromData(row.id, row.data() as Record<string, unknown>))
+              .sort(compareTagsBySortOrder),
+          );
           setCollections(collectionSnap.docs.map((row) => collectionFromData(row.id, row.data() as Record<string, unknown>)));
           if (id && (!record || !record.exists())) {
             setStatus("missing");
@@ -88,7 +94,11 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
           ]);
           if (cancelled) return;
           setProducts(productSnap.docs.map((row) => productFromData(row.id, row.data() as Record<string, unknown>)));
-          setTags(tagSnap.docs.map((row) => tagFromData(row.id, row.data() as Record<string, unknown>)));
+          setTags(
+            tagSnap.docs
+              .map((row) => tagFromData(row.id, row.data() as Record<string, unknown>))
+              .sort(compareTagsBySortOrder),
+          );
           if (id && (!record || !record.exists())) {
             setStatus("missing");
             return;
@@ -267,7 +277,13 @@ export function CatalogFormDesk({ route }: { route: FormRoute }) {
       else if (draft.id) body.backgroundColor = deleteField();
       if (draft.textColor) body.textColor = draft.textColor;
       else if (draft.id) body.textColor = deleteField();
-      await setDoc(doc(getFirebaseFirestore(), "tags", id), body, { merge: Boolean(draft.id) });
+      const db = getFirebaseFirestore();
+      if (!draft.id) {
+        const snap = await getDocs(collection(db, "tags"));
+        const existing = snap.docs.map((row) => tagFromData(row.id, row.data() as Record<string, unknown>));
+        body.sortOrder = nextTagSortOrder(existing);
+      }
+      await setDoc(doc(db, "tags", id), body, { merge: Boolean(draft.id) });
       backToList();
     } catch (error) {
       setMessage(readError(error) === "denied" ? "Staff write to tags is denied by Firestore rules." : "Could not save this tag.");

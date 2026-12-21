@@ -10,6 +10,7 @@ export {
   type CategoryIconId,
 } from "./defaults";
 export { cascadeRemoveMembership } from "./cascade";
+export { compareTagsBySortOrder, nextTagSortOrder, neighborSwapSortOrders, tagSortOrder } from "./tagSort";
 export { normalizeCategoryIcon, normalizeHexColor } from "./hex";
 export { isCatalogId, newCatalogId } from "./ids";
 export {

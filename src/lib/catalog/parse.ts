@@ -57,6 +57,7 @@ export function categoryFromData(id: string, data: Record<string, unknown>): Cat
 export function tagFromData(id: string, data: Record<string, unknown>): TagDoc {
   const backgroundColor = text(data.backgroundColor);
   const textColor = text(data.textColor);
+  const sortOrder = data.sortOrder;
   return {
     id: text(data.id) || id,
     name: text(data.name),
@@ -64,6 +65,7 @@ export function tagFromData(id: string, data: Record<string, unknown>): TagDoc {
     status: statusOf(data.status),
     ...(backgroundColor ? { backgroundColor } : {}),
     ...(textColor ? { textColor } : {}),
+    ...(typeof sortOrder === "number" && Number.isInteger(sortOrder) ? { sortOrder } : {}),
     updatedAt: text(data.updatedAt),
   };
 }

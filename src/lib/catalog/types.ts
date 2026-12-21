@@ -80,6 +80,8 @@ export type TagDoc = {
   status: PublishStatus;
   backgroundColor?: string;
   textColor?: string;
+  /** Integer display order. Lower first. Omitted on older documents; those sort last. */
+  sortOrder?: number;
   updatedAt: string;
 };
 
