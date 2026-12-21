@@ -16,6 +16,7 @@ import {
 } from "firebase/firestore";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { openAppPath } from "@/lib/appPath";
+import { bookingsCreatePath } from "@/lib/bookings";
 import { customerDetailPath, openCustomer, type RecordSection } from "@/lib/customerRoute";
 import { presentCartLines, type CartLineView } from "@/lib/customers/cartView";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
@@ -1034,7 +1035,7 @@ export function CustomerDetail({ id }: { id: string }) {
         <button
           type="button"
           className={styles.cartButton}
-          onClick={() => openAppPath(`/bookings/new/?source=cart&customerId=${encodeURIComponent(customer.docId)}`)}
+          onClick={() => openAppPath(bookingsCreatePath("cart", customer.docId))}
         >
           New booking
         </button>

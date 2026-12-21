@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
-import { bookingFromData, rupees, type BookingDoc } from "@/lib/bookings";
+import { bookingFromData, bookingsCreatePath, rupees, type BookingDoc } from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
@@ -65,7 +65,7 @@ export function BookingsPanel() {
       <p className={styles.intro}>Create an offline booking as pending. Payment is recorded later, when a human confirms.</p>
       <div className={styles.toolbar}>
         <p className={catalog.note}>Offline bookings skip the payment gateway.</p>
-        <button type="button" className={catalog.primary} onClick={() => openAppPath("/bookings/new/?source=bookings")}>
+        <button type="button" className={catalog.primary} onClick={() => openAppPath(bookingsCreatePath("bookings"))}>
           New booking
         </button>
       </div>

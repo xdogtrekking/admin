@@ -16,7 +16,7 @@ import {
   type BookingItem,
   type OfflineSource,
 } from "@/lib/bookings";
-import { comboFromData, isCatalogId, productFromData } from "@/lib/catalog";
+import { comboFromData, productFromData } from "@/lib/catalog";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { todayIso } from "@/lib/deskDate";
 import { getFirebaseFirestore } from "@/lib/firebase";
@@ -48,13 +48,6 @@ function text(value: unknown): string {
 
 function moneyFrom(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
-}
-
-function sourceFromSearch(): { source: OfflineSource; customerId: string } {
-  const params = new URLSearchParams(window.location.search);
-  const source = params.get("source") === "cart" ? "cart" : "bookings";
-  const customerId = params.get("customerId") ?? "";
-  return { source, customerId: isCatalogId(customerId) ? customerId : "" };
 }
 
 function lineToItem(line: DraftLine): BookingItem | null {
@@ -95,12 +88,11 @@ async function catalogLine(kind: "product" | "combo", id: string, qty: number, s
   };
 }
 
-export function BookingForm() {
+export function BookingForm({ source, customerId }: { source: OfflineSource; customerId: string }) {
   const { user } = useAuth();
   const deliveryLabelId = useId();
   const pickupLabelId = useId();
   const [ready, setReady] = useState(false);
-  const [source, setSource] = useState<OfflineSource>("bookings");
   const [customer, setCustomer] = useState<ChosenCustomer | null>(null);
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerHits, setCustomerHits] = useState<ChosenCustomer[]>([]);
@@ -129,14 +121,17 @@ export function BookingForm() {
   useEffect(() => {
     let cancelled = false;
     async function boot() {
-      const start = sourceFromSearch();
-      setSource(start.source);
-      if (start.source !== "cart" || !start.customerId) {
+      if (source !== "cart") {
+        setReady(true);
+        return;
+      }
+      if (!customerId) {
+        setLoadMessage("This cart booking needs a customer.");
         setReady(true);
         return;
       }
       try {
-        const chosen = await loadCustomer(start.customerId);
+        const chosen = await loadCustomer(customerId);
         if (cancelled) return;
         if (!chosen) {
           setLoadMessage("That customer was not found.");
@@ -173,7 +168,7 @@ export function BookingForm() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [source, customerId]);
 
   useEffect(() => {
     if (derivedDays != null) setDaysDraft(String(derivedDays));
@@ -368,7 +363,7 @@ export function BookingForm() {
                 </button>
               ) : null}
             </div>
-          ) : (
+          ) : source === "cart" ? null : (
             <div className={catalog.fields}>
               <label className={`${catalog.label} ${catalog.fieldsWide}`}>
                 Customer
@@ -385,7 +380,7 @@ export function BookingForm() {
               </button>
             </div>
           )}
-          {!customer && customerHits.length > 0 ? (
+          {source !== "cart" && !customer && customerHits.length > 0 ? (
             <ul className={styles.hits}>
               {customerHits.map((hit) => (
                 <li key={hit.id}>

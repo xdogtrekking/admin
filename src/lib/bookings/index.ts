@@ -1,3 +1,5 @@
+export { bookingsCreatePath, readBookingsRoute } from "./route";
+export type { BookingsRoute } from "./route";
 export { calendarDateToBookingIso, bookingIsoToCalendarDate, daysBetween } from "./dates";
 export { bookingFromData, bookingTotal, lockedDepositSum, parseMoneyInput, rupees } from "./parse";
 export { sizesFromAttributes } from "./sizes";

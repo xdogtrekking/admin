@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { BookingsHost } from "@/components/bookings/BookingsHost";
 import { CatalogNav, CatalogNavMain, CatalogNavShell } from "@/components/catalog/CatalogNav";
 import { CatalogFormHold } from "@/components/catalog/shared/CatalogFormHold";
 import { CatalogListPending } from "@/components/catalog/shared/CatalogListPending";
@@ -21,6 +22,11 @@ function ChromeBody({ path, children }: { path: string; children: ReactNode }) {
   const gate = useStaffGate();
   const catalog = readCatalogRoute(path);
   const pending = gate === "pending";
+
+  if (path === "/bookings" || path.startsWith("/bookings/")) {
+    if (pending) return <ShimmerBlock />;
+    return <BookingsHost />;
+  }
 
   if (!catalog) {
     if (pending) return <ShimmerBlock />;

@@ -1,12 +1,7 @@
 "use client";
 
-import { BookingForm } from "@/components/bookings/BookingForm";
-import { UntilReady } from "@/components/StaffShell";
+import { BookingsHost } from "@/components/bookings/BookingsHost";
 
 export default function NewBookingPage() {
-  return (
-    <UntilReady>
-      <BookingForm />
-    </UntilReady>
-  );
+  return <BookingsHost />;
 }
