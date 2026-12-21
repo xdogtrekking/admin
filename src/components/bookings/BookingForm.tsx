@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
 import {
@@ -100,6 +100,15 @@ function catalogHitFrom(kind: "product" | "combo", id: string, data: Record<stri
     assets: parsed.assets,
     ogImageUrl: parsed.ogImageUrl,
   };
+}
+
+function BookingSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className={styles.section}>
+      <h3 className={styles.sectionTitle}>{title}</h3>
+      {children}
+    </section>
+  );
 }
 
 async function catalogLine(kind: "product" | "combo", id: string, qty: number, size: string): Promise<DraftLine | null> {
@@ -377,6 +386,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       <h2 className={catalog.formTitle}>{source === "cart" ? "New booking from cart" : "New offline booking"}</h2>
       {loadMessage ? <p className={catalog.note}>{loadMessage}</p> : null}
 
+      <BookingSection title="Customer">
       <div className={catalog.fields}>
         <div className={`${catalog.fieldsWide} ${styles.picker}`}>
           {customer ? (
@@ -455,7 +465,9 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           ) : null}
         </div>
       </div>
+      </BookingSection>
 
+      <BookingSection title="Dates">
       <div className={styles.picker}>
         <BookingDates
           start={deliveryDate}
@@ -472,6 +484,60 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           </label>
         </div>
       </div>
+      </BookingSection>
+
+      <BookingSection title="Products">
+      {source === "bookings" ? (
+        <div className={styles.picker}>
+          <form className={styles.tools} onSubmit={(event) => void searchCatalog(event)}>
+            <label className={styles.search} htmlFor="booking-catalog-search">
+              <span className={styles.sr}>Product or Combo name</span>
+              <input
+                id="booking-catalog-search"
+                name="q"
+                type="text"
+                autoComplete="off"
+                placeholder="Product or Combo name"
+                value={catalogQuery}
+                onChange={(event) => setCatalogQuery(capitaliseFirstLetter(event.target.value))}
+              />
+            </label>
+            <button type="submit" className={styles.toolButton} aria-label="Search">
+              <Icon name="search" size={16} />
+            </button>
+            {catalogQuery || catalogHits.length > 0 ? (
+              <button
+                type="button"
+                className={styles.toolButton}
+                aria-label="Cancel search"
+                onClick={() => {
+                  setCatalogQuery("");
+                  setCatalogHits([]);
+                }}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            ) : null}
+          </form>
+          {catalogHits.length > 0 ? (
+            <ul className={styles.hits}>
+              {catalogHits.map((hit) => (
+                <li key={`${hit.kind}:${hit.id}`}>
+                  <button type="button" className={`${styles.hit} ${styles.hitRow}`} onClick={() => void addHit(hit)}>
+                    <ProductThumb product={hit} />
+                    <span className={styles.itemCopy}>
+                      <span className={styles.hitName}>{hit.name}</span>
+                      <span className={styles.hitMeta}>
+                        {hit.kind} · {hit.id}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
 
       <ul className={styles.items}>
         {lines.map((line) => (
@@ -542,59 +608,9 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           </li>
         ))}
       </ul>
+      </BookingSection>
 
-      {source === "bookings" ? (
-        <div className={styles.picker}>
-          <form className={styles.tools} onSubmit={(event) => void searchCatalog(event)}>
-            <label className={styles.search} htmlFor="booking-catalog-search">
-              <span className={styles.sr}>Product or Combo name</span>
-              <input
-                id="booking-catalog-search"
-                name="q"
-                type="text"
-                autoComplete="off"
-                placeholder="Product or Combo name"
-                value={catalogQuery}
-                onChange={(event) => setCatalogQuery(capitaliseFirstLetter(event.target.value))}
-              />
-            </label>
-            <button type="submit" className={styles.toolButton} aria-label="Search">
-              <Icon name="search" size={16} />
-            </button>
-            {catalogQuery || catalogHits.length > 0 ? (
-              <button
-                type="button"
-                className={styles.toolButton}
-                aria-label="Cancel search"
-                onClick={() => {
-                  setCatalogQuery("");
-                  setCatalogHits([]);
-                }}
-              >
-                <Icon name="close" size={16} />
-              </button>
-            ) : null}
-          </form>
-          {catalogHits.length > 0 ? (
-            <ul className={styles.hits}>
-              {catalogHits.map((hit) => (
-                <li key={`${hit.kind}:${hit.id}`}>
-                  <button type="button" className={`${styles.hit} ${styles.hitRow}`} onClick={() => void addHit(hit)}>
-                    <ProductThumb product={hit} />
-                    <span className={styles.itemCopy}>
-                      <span className={styles.hitName}>{hit.name}</span>
-                      <span className={styles.hitMeta}>
-                        {hit.kind} · {hit.id}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </div>
-      ) : null}
-
+      <BookingSection title="Prices & Total">
       <div className={catalog.fields}>
         <label className={catalog.label}>
           Rental
@@ -620,6 +636,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           <span>{totalPreview == null ? "—" : rupees(totalPreview)}</span>
         </p>
       </div>
+      </BookingSection>
 
       {error ? (
         <p className={catalog.error} role="alert">
