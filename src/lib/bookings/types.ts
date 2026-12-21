@@ -17,12 +17,20 @@ export type BookingSource = (typeof BOOKING_SOURCES)[number];
 export type OfflineSource = (typeof OFFLINE_SOURCES)[number];
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
+/** Snapshot of that product or combo’s catalogue dayPrices at pending write. */
+export type BookingDayPrice = {
+  days: number;
+  price: number;
+  discountedPrice?: number;
+};
+
 export type BookingItem = {
   productId?: string;
   comboId?: string;
   qty: number;
   size?: string;
   securityDeposit?: number;
+  dayPrices?: BookingDayPrice[];
 };
 
 export type BookingPayment = {

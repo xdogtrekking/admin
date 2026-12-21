@@ -2,18 +2,27 @@ import { deleteDoc, doc, setDoc } from "firebase/firestore";
 import { newCatalogId } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { bookingTotal } from "./parse";
-import type { BookingItem, PendingOfflineWrite } from "./types";
+import type { BookingDayPrice, BookingItem, PendingOfflineWrite } from "./types";
 
 export function newBookingId(): string {
   return newCatalogId();
 }
 
-function itemWrite(item: BookingItem): Record<string, string | number> {
-  const row: Record<string, string | number> = { qty: item.qty };
+function dayPriceWrite(row: BookingDayPrice): Record<string, number> {
+  const out: Record<string, number> = { days: row.days, price: row.price };
+  if (row.discountedPrice != null) out.discountedPrice = row.discountedPrice;
+  return out;
+}
+
+function itemWrite(item: BookingItem): Record<string, unknown> {
+  const row: Record<string, unknown> = { qty: item.qty };
   if (item.productId) row.productId = item.productId;
   if (item.comboId) row.comboId = item.comboId;
   if (item.size) row.size = item.size;
   if (item.securityDeposit != null) row.securityDeposit = item.securityDeposit;
+  if (item.dayPrices && item.dayPrices.length > 0) {
+    row.dayPrices = item.dayPrices.map(dayPriceWrite);
+  }
   return row;
 }
 

@@ -13,6 +13,7 @@ export { bookingFromData, bookingTotal, lockedDepositSum, parseMoneyInput, rupee
 export { sizesFromAttributes } from "./sizes";
 export { newBookingId, createPendingOffline, clearCustomerCart, pendingOfflineBody } from "./write";
 export type {
+  BookingDayPrice,
   BookingDoc,
   BookingItem,
   BookingPayment,

@@ -107,6 +107,7 @@ function lineToItem(line: DraftLine): BookingItem | null {
     if (line.size) item.size = line.size;
   }
   if (line.securityDeposit != null) item.securityDeposit = line.securityDeposit;
+  if (line.dayPrices.length > 0) item.dayPrices = line.dayPrices;
   return item;
 }
 
