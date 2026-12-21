@@ -18,7 +18,7 @@ import {
   type BookingItem,
   type OfflineSource,
 } from "@/lib/bookings";
-import { comboFromData, productFromData, rentalAmountForDays, type CatalogAsset, type DayPrice } from "@/lib/catalog";
+import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset, type DayPrice } from "@/lib/catalog";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
@@ -42,6 +42,7 @@ type DraftLine = {
   size: string;
   sizes: string[];
   securityDeposit: number | null;
+  gst: number | null;
   dayPrices: DayPrice[];
   assets: CatalogAsset[];
   ogImageUrl: string;
@@ -77,6 +78,23 @@ function quotedRental(lines: DraftLine[], days: number): number | null {
     total += unit * line.qty;
   }
   return Math.round(total * 100) / 100;
+}
+
+function quotedGst(lines: DraftLine[], days: number): number | null {
+  if (lines.length === 0 || days < 1) return null;
+  let total = 0;
+  for (const line of lines) {
+    const unit = rentalAmountForDays(line.dayPrices, days);
+    if (unit == null) return null;
+    total += gstOnAmount(unit * line.qty, line.gst);
+  }
+  return Math.round(total * 100) / 100;
+}
+
+function lineRental(line: DraftLine, days: number): number | null {
+  const unit = rentalAmountForDays(line.dayPrices, days);
+  if (unit == null) return null;
+  return Math.round(unit * line.qty * 100) / 100;
 }
 
 function lineToItem(line: DraftLine): BookingItem | null {
@@ -143,6 +161,7 @@ async function catalogLine(kind: "product" | "combo", id: string, qty: number, s
     size: sizes.includes(size) ? size : (sizes[0] ?? ""),
     sizes,
     securityDeposit: moneyFrom(data.securityDeposit),
+    gst: parsed.gst,
     dayPrices: parsed.dayPrices,
     assets: parsed.assets,
     ogImageUrl: parsed.ogImageUrl,
@@ -387,14 +406,17 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
     }
   }
 
-  const totalPreview = (() => {
-    const rental = parseMoneyInput(rentalDraft);
-    const deliveryCost = parseMoneyInput(deliveryCostDraft);
-    const pickupCost = parseMoneyInput(pickupCostDraft);
-    const deposit = parseMoneyInput(depositDraft);
-    if (!rental.ok || !deliveryCost.ok || !pickupCost.ok || !deposit.ok) return null;
-    return rental.value + deliveryCost.value + pickupCost.value + deposit.value;
-  })();
+  const rentalParsed = parseMoneyInput(rentalDraft);
+  const deliveryParsed = parseMoneyInput(deliveryCostDraft);
+  const pickupParsed = parseMoneyInput(pickupCostDraft);
+  const depositParsed = parseMoneyInput(depositDraft);
+  const totalPreview =
+    rentalParsed.ok && deliveryParsed.ok && pickupParsed.ok && depositParsed.ok
+      ? rentalParsed.value + deliveryParsed.value + pickupParsed.value + depositParsed.value
+      : null;
+  const daysCount = Number(daysDraft);
+  const daysOk = Number.isInteger(daysCount) && daysCount >= 1;
+  const gstPreview = daysOk ? quotedGst(lines, daysCount) : null;
 
   if (!ready) {
     return (
@@ -657,8 +679,54 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         </label>
       </div>
 
-      <div className={styles.totals}>
-        <p className={styles.totalRow}>
+      <div className={styles.breakdown}>
+        <p className={styles.breakdownDays}>
+          {daysOk ? `${daysCount} ${daysCount === 1 ? "day" : "days"}` : "Choose delivery and pickup dates."}
+        </p>
+        {lines.length > 0 ? (
+          <ul className={styles.breakdownList}>
+            {lines.map((line) => {
+              const amount = daysOk ? lineRental(line, daysCount) : null;
+              const perDay = amount != null && line.qty > 0 ? amount / daysCount / line.qty : null;
+              return (
+                <li key={line.key} className={styles.breakdownLine}>
+                  <p className={styles.breakdownName}>{line.name}</p>
+                  {perDay != null && amount != null ? (
+                    <>
+                      <p className={styles.hitMeta}>{rupees(perDay)} per day</p>
+                      <p className={styles.hitMeta}>
+                        {rupees(perDay)} × {daysCount} days × {line.qty} = {rupees(amount)}
+                      </p>
+                    </>
+                  ) : (
+                    <p className={styles.hitMeta}>Line total shows when the dates have a price.</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+        <p className={styles.breakdownRow}>
+          <span>Rental</span>
+          <span>{rentalParsed.ok ? rupees(rentalParsed.value) : "—"}</span>
+        </p>
+        <p className={styles.breakdownRow}>
+          <span>Delivery</span>
+          <span>{deliveryParsed.ok ? rupees(deliveryParsed.value) : "—"}</span>
+        </p>
+        <p className={styles.breakdownRow}>
+          <span>Pickup</span>
+          <span>{pickupParsed.ok ? rupees(pickupParsed.value) : "—"}</span>
+        </p>
+        <p className={styles.breakdownRow}>
+          <span>Security deposit</span>
+          <span>{depositParsed.ok ? rupees(depositParsed.value) : "—"}</span>
+        </p>
+        <p className={styles.breakdownRow}>
+          <span>GST</span>
+          <span>{gstPreview != null ? rupees(gstPreview) : "—"}</span>
+        </p>
+        <p className={styles.breakdownTotal}>
           <span>Total</span>
           <span>{totalPreview == null ? "—" : rupees(totalPreview)}</span>
         </p>

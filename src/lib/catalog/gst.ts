@@ -9,6 +9,12 @@ export function gstDraftFromInput(raw: string): string | null {
   return raw;
 }
 
+/** GST on a rental amount. Stored `gst` is an integer percent 0–100. Missing or 0 adds nothing. */
+export function gstOnAmount(amount: number, gstPercent: number | null | undefined): number {
+  if (typeof gstPercent !== "number" || gstPercent <= 0) return 0;
+  return Math.round(((amount * gstPercent) / 100) * 100) / 100;
+}
+
 /** Empty is unset. Otherwise an integer percent from 0 to 100. */
 export function parseGstPercent(raw: string): { ok: true; value: number | null } | { ok: false; error: string } {
   const trimmed = raw.trim();
