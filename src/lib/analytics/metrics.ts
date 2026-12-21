@@ -1,4 +1,4 @@
-import { collection, getCountFromServer } from "firebase/firestore";
+import { collection, count, getAggregateFromServer } from "firebase/firestore";
 import { getFirebaseFirestore } from "@/lib/firebase";
 
 /** v1 ids. Add later metrics here. Docs: features/admin-analytics.md */
@@ -26,13 +26,15 @@ export function metricLabel(id: AnalyticsMetricId): string {
   return id;
 }
 
-/** Collection count via getCountFromServer. No aggregation doc, no full scan. */
+/** Collection count via Firestore aggregate count(). No list, no full scan. */
 export async function loadAnalyticsMetrics(): Promise<AnalyticsMetricValue[]> {
   const db = getFirebaseFirestore();
   return Promise.all(
-    analyticsMetricQueries.map(async (query) => {
-      const snap = await getCountFromServer(collection(db, query.collection));
-      return { id: query.id, value: snap.data().count };
+    analyticsMetricQueries.map(async (metric) => {
+      const snap = await getAggregateFromServer(collection(db, metric.collection), {
+        count: count(),
+      });
+      return { id: metric.id, value: snap.data().count };
     }),
   );
 }
