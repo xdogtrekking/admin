@@ -10,6 +10,8 @@ import {
   confirmOfflineBooking,
   evidencePhotoError,
   invoiceDownloadUrl,
+  latLngFrom,
+  mapsGoogleUrl,
   offlineInvoicePdf,
   rupees,
   uploadOfflineInvoice,
@@ -28,7 +30,16 @@ import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import styles from "./bookings.module.css";
 
-type ChosenCustomer = { id: string; billingName: string; phone: string; photo: string; address: string };
+type ChosenCustomer = {
+  id: string;
+  billingName: string;
+  phone: string;
+  alternatePhone: string;
+  email: string;
+  photo: string;
+  address: string;
+  mapUrl: string;
+};
 
 type LineView = {
   key: string;
@@ -60,12 +71,16 @@ async function loadCustomer(id: string): Promise<ChosenCustomer | null> {
   const snap = await getDoc(doc(getFirebaseFirestore(), "customers", id));
   if (!snap.exists()) return null;
   const data = snap.data() as Record<string, unknown>;
+  const pin = latLngFrom(data.location);
   return {
     id: snap.id,
     billingName: text(data.billingName) || snap.id,
     phone: text(data.phone),
+    alternatePhone: text(data.alternatePhone),
+    email: text(data.email),
     photo: text(data.photo),
     address: text(data.address),
+    mapUrl: pin ? mapsGoogleUrl(pin) : "",
   };
 }
 
@@ -259,7 +274,10 @@ export function BookingDetail({ id }: { id: string }) {
         billedAt: booking.payment?.recordedAt || booking.updatedAt,
         billingName: customer?.billingName || "",
         phone: customer?.phone || "",
+        alternatePhone: customer?.alternatePhone || "",
+        email: customer?.email || "",
         address: customer?.address || "",
+        mapUrl: customer?.mapUrl || "",
         lineNames: names,
       });
       await uploadOfflineInvoice(booking.id, pdf);
@@ -302,6 +320,16 @@ export function BookingDetail({ id }: { id: string }) {
                 <span className={styles.hitMeta}>
                   {customer.id} · {customer.phone}
                 </span>
+                {customer.alternatePhone ? (
+                  <span className={styles.hitMeta}>Alt {customer.alternatePhone}</span>
+                ) : null}
+                {customer.email ? <span className={styles.hitMeta}>{customer.email}</span> : null}
+                {customer.address ? <span className={styles.hitMeta}>{customer.address}</span> : null}
+                {customer.mapUrl ? (
+                  <a className={styles.hitMeta} href={customer.mapUrl} target="_blank" rel="noopener noreferrer">
+                    Open map
+                  </a>
+                ) : null}
               </span>
             </div>
           </div>

@@ -11,7 +11,7 @@ export {
   MAX_RENTAL_DAYS,
 } from "./dates";
 export { auditFromData, bookingFromData, bookingTotalPrices, lockedDepositSum, parseMoneyInput, rupees } from "./parse";
-export { bookingInvoicePath, offlineInvoicePdf } from "./invoice";
+export { bookingInvoicePath, latLngFrom, mapsGoogleUrl, offlineInvoicePdf } from "./invoice";
 export { sizesFromAttributes } from "./sizes";
 export {
   newAuditId,
