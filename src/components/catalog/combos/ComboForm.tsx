@@ -554,12 +554,12 @@ export function ComboForm({
               </label>
               <button
                 type="button"
-                className={styles.ghost}
+                className={styles.assetRemove}
                 aria-label="Remove day row"
                 onClick={() => setDays(days.filter((_, i) => i !== index))}
                 disabled={days.length <= 1}
               >
-                <Icon name="close" size={14} />
+                <Icon name="close" size={16} />
               </button>
             </div>
           ))}
@@ -619,13 +619,15 @@ export function ComboForm({
           {assets.map((asset, index) => (
             <div key={asset.key} className={styles.assetBlock}>
               <div className={styles.assetRow}>
-                <label className={styles.label}>
-                  Type
-                  <select
-                    className={styles.input}
+                <div className={styles.label}>
+                  <span id={`${statusLabelId}-asset-type-${asset.key}`}>Type</span>
+                  <OptionMenu
+                    labelledBy={`${statusLabelId}-asset-type-${asset.key}`}
                     value={asset.type}
-                    onChange={(event) => {
-                      const nextType = event.target.value as AssetType;
+                    options={assetTypes}
+                    disabled={formBusy}
+                    onChange={(value) => {
+                      const nextType = value as AssetType;
                       const next = [...assets];
                       const row = next[index];
                       revokePreview(row.listingPreview);
@@ -640,14 +642,8 @@ export function ComboForm({
                       };
                       setAssets(next);
                     }}
-                  >
-                    {assetTypes.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  />
+                </div>
                 {asset.type === "photo" ? (
                   <label className={styles.label}>
                     Photo file

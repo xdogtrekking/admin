@@ -341,13 +341,15 @@ export function CollectionForm({
           {assets.map((asset, index) => (
             <div key={asset.key} className={styles.assetBlock}>
               <div className={styles.assetRow}>
-                <label className={styles.label}>
-                  Type
-                  <select
-                    className={styles.input}
+                <div className={styles.label}>
+                  <span id={`${statusLabelId}-asset-type-${asset.key}`}>Type</span>
+                  <OptionMenu
+                    labelledBy={`${statusLabelId}-asset-type-${asset.key}`}
                     value={asset.type}
-                    onChange={(event) => {
-                      const nextType = event.target.value as AssetType;
+                    options={assetTypes}
+                    disabled={formBusy}
+                    onChange={(value) => {
+                      const nextType = value as AssetType;
                       const next = [...assets];
                       const row = next[index];
                       revokePreview(row.listingPreview);
@@ -362,14 +364,8 @@ export function CollectionForm({
                       };
                       setAssets(next);
                     }}
-                  >
-                    {assetTypes.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  />
+                </div>
                 {asset.type === "photo" ? (
                   <label className={styles.label}>
                     Photo file

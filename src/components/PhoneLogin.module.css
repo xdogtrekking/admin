@@ -125,6 +125,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
   min-height: var(--space-48);
   padding: 0 var(--space-16);
   border: 0;
@@ -189,9 +190,9 @@
   clip: rect(0, 0, 0, 0);
 }
 
-/* full-width primary below --bp-md (744) */
-@media (max-width: 743px) {
+/* auto-width primary from --bp-md (744) */
+@media (min-width: 744px) {
   .primary {
-    width: 100%;
+    width: auto;
   }
 }

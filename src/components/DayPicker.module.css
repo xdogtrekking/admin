@@ -23,6 +23,7 @@
   font: inherit;
   font-size: var(--font-size-14);
   cursor: pointer;
+  transition: border-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .trigger:hover {
@@ -54,7 +55,6 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sheet);
 }
 
 .month {
@@ -84,6 +84,7 @@
   background: var(--bg-card);
   color: var(--text-dark);
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .step:hover {
@@ -123,6 +124,7 @@
   font: inherit;
   font-size: var(--font-size-14);
   cursor: pointer;
+  transition: border-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .day[data-outside="true"] {

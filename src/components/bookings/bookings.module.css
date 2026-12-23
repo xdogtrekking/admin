@@ -87,6 +87,7 @@
   background: var(--bg-card);
   color: var(--text-dark);
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .toolButton:hover {
@@ -138,6 +139,7 @@
   color: var(--text-dark);
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .hits li:last-child .hit {
@@ -242,6 +244,7 @@
   background: var(--bg-card);
   color: var(--text-dark);
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .step:hover {
@@ -274,6 +277,7 @@
   background: var(--bg-card);
   color: var(--text-dark);
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .remove:hover {

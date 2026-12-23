@@ -500,7 +500,6 @@
   height: calc(32px - var(--space-4) * 2);
   border-radius: var(--radius-circle);
   background: var(--bg-card);
-  box-shadow: var(--shadow-card);
   transform: translateX(0);
   transition: transform var(--duration-quick) var(--ease-standard);
 }
@@ -610,8 +609,7 @@
   background: var(--bg-card);
   transition:
     border-color var(--duration-emphasized) var(--ease-standard),
-    background-color var(--duration-emphasized) var(--ease-standard),
-    box-shadow var(--duration-emphasized) var(--ease-standard);
+    background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .docBox:hover {
@@ -698,14 +696,11 @@ button.docHead {
   display: grid;
   place-items: center;
   color: var(--text-dark);
-  transition:
-    background-color var(--duration-emphasized) var(--ease-standard),
-    box-shadow var(--duration-emphasized) var(--ease-standard);
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .docBox[data-selected="true"] .docIcon {
   background: var(--bg-card);
-  box-shadow: var(--shadow-card);
 }
 
 .previewWrap {
@@ -790,7 +785,6 @@ button.docHead {
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sheet);
 }
 
 .confirmTitle {

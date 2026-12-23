@@ -62,7 +62,6 @@
   height: calc(32px - var(--space-4) * 2);
   border-radius: var(--radius-circle);
   background: var(--bg-card);
-  box-shadow: var(--shadow-card);
   transform: translateX(0);
   transition: transform var(--duration-quick) var(--ease-standard);
 }
@@ -91,6 +90,7 @@
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-bold);
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .primary:hover {
@@ -119,6 +119,7 @@
   color: var(--text-dark);
   font-size: var(--font-size-14);
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .ghost:hover {
@@ -742,9 +743,19 @@
 
 .dayRow {
   display: grid;
-  grid-template-columns: 4.5rem 1fr 1fr auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-8);
   align-items: end;
+}
+
+.dayRow > .assetRemove {
+  justify-self: end;
+}
+
+@media (min-width: 744px) {
+  .dayRow {
+    grid-template-columns: 4.5rem 1fr 1fr auto;
+  }
 }
 
 .assetRows {
@@ -782,7 +793,7 @@
 
 @media (min-width: 744px) {
   .assetRow {
-    grid-template-columns: 7.5rem 1fr auto;
+    grid-template-columns: minmax(8.5rem, auto) minmax(0, 1fr) auto;
   }
 
   .assetPhotoFields {
@@ -822,6 +833,7 @@
   background: var(--bg-card);
   color: var(--text-dark);
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
 }
 
 .assetRemove:hover {
@@ -946,7 +958,6 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-card);
-  box-shadow: var(--shadow-sheet);
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
@@ -975,12 +986,18 @@
   justify-content: center;
   min-height: 36px;
   padding: 0 var(--space-12);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--color-ink-primary);
   border-radius: var(--radius-pill);
   background: var(--bg-card);
   color: var(--text-dark);
   font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
+}
+
+.confirmCancel:hover {
+  background: var(--color-focus-muted);
 }
 
 .confirmGo {
@@ -996,4 +1013,9 @@
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-bold);
   cursor: pointer;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
+}
+
+.confirmGo:hover {
+  background: var(--color-brand-hover);
 }

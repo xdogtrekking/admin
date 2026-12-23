@@ -4,7 +4,7 @@
  * @see https://github.com/xdogtrekking/docs/blob/main/design/README.md
  */
 export const DOCS_REPO = "xdogtrekking/docs";
-export const DOCS_COMMIT = "5ba277079a9dfc67a746a58c08a374d9f652c2e7";
+export const DOCS_COMMIT = "695e7e8530f8964818bb25b8701122b489cdd87b";
 export const DOCS_COMMON_CSS_PATH = "design/common.css";
 export const LOCAL_COMMON_CSS = "src/styles/xdog-common.css";
 
