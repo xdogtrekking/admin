@@ -1,7 +1,11 @@
 import {
+  AUDIT_EVENT_TYPES,
   BOOKING_SOURCES,
   BOOKING_STATUSES,
   BOOKING_TYPES,
+  type AuditEventType,
+  type BookingAudit,
+  type BookingAuditAsset,
   type BookingDayPrice,
   type BookingDoc,
   type BookingItem,
@@ -180,6 +184,54 @@ export function lockedDepositSum(items: BookingItem[]): number {
 
 export function rupees(amount: number): string {
   return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+function asEventType(value: unknown): AuditEventType | null {
+  return AUDIT_EVENT_TYPES.includes(value as AuditEventType) ? (value as AuditEventType) : null;
+}
+
+function audienceFrom(value: unknown): Array<"customer" | "admin"> | null {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 2) return null;
+  const rows: Array<"customer" | "admin"> = [];
+  for (const item of value) {
+    if (item !== "customer" && item !== "admin") return null;
+    rows.push(item);
+  }
+  return rows;
+}
+
+function auditAssetFrom(value: unknown): BookingAuditAsset | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  if (text(row.type) !== "photo") return null;
+  const url = text(row.url);
+  if (!url) return null;
+  return { type: "photo", url };
+}
+
+export function auditFromData(id: string, data: Record<string, unknown>): BookingAudit | null {
+  const eventType = asEventType(data.eventType);
+  const audience = audienceFrom(data.audience);
+  const customerId = text(data.customerId);
+  const at = text(data.at);
+  if (!eventType || !audience || !customerId || !at) return null;
+  const audit: BookingAudit = {
+    id: text(data.id) || id,
+    eventType,
+    audience,
+    customerId,
+    at,
+  };
+  const notes = text(data.notes);
+  if (notes) audit.notes = notes;
+  if (Array.isArray(data.assets) && data.assets.length > 0) {
+    const assets = data.assets.flatMap((row) => {
+      const asset = auditAssetFrom(row);
+      return asset ? [asset] : [];
+    });
+    if (assets.length > 0) audit.assets = assets;
+  }
+  return audit;
 }
 
 export function parseMoneyInput(raw: string): { ok: true; value: number } | { ok: false; error: string } {

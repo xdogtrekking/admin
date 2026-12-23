@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
 import {
+  bookingsDetailPath,
   bookingsListPath,
   calendarDateToBookingIso,
   clearCustomerCart,
@@ -402,7 +403,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           /* Booking is written. Confirm-clear is UI-only. */
         }
       }
-      openAppPath(bookingsListPath());
+      openAppPath(bookingsDetailPath(id));
     } catch {
       setError("Could not create this booking.");
       setBusy(false);

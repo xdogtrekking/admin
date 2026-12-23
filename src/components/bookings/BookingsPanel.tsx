@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
-import { bookingFromData, bookingsCreatePath, rupees, type BookingDoc } from "@/lib/bookings";
+import { bookingFromData, bookingsCreatePath, bookingsDetailPath, rupees, type BookingDoc } from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
@@ -62,7 +62,7 @@ export function BookingsPanel() {
 
   return (
     <div className={styles.desk}>
-      <p className={styles.intro}>Create an offline booking as pending. Payment is recorded later, when a human confirms.</p>
+      <p className={styles.intro}>Create an offline booking as pending. Open a row to attach a txn photo, confirm payment, and generate the invoice.</p>
       <div className={styles.toolbar}>
         <p className={catalog.note}>Offline bookings skip the payment gateway.</p>
         <button type="button" className={catalog.primary} onClick={() => openAppPath(bookingsCreatePath("bookings"))}>
@@ -87,7 +87,7 @@ export function BookingsPanel() {
           <ul className={catalog.rows}>
             {rows.map((row) => (
               <li key={row.id}>
-                <div className={catalog.row}>
+                <button type="button" className={`${catalog.row} ${styles.rowButton}`} onClick={() => openAppPath(bookingsDetailPath(row.id))}>
                   <span className={catalog.rowName}>{row.id}</span>
                   <span className={catalog.meta}>
                     {row.type} · {row.status}
@@ -96,7 +96,7 @@ export function BookingsPanel() {
                     {shortDay(row.deliveryDate)} → {shortDay(row.pickupDate)} · {row.days} days
                   </span>
                   <span className={catalog.meta}>{rupees(row.totalPrices.amount)}</span>
-                </div>
+                </button>
               </li>
             ))}
           </ul>

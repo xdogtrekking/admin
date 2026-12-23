@@ -346,3 +346,29 @@
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
 }
+
+.rowButton {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowButton:hover {
+  background: var(--bg-main);
+}
+
+.rowButton:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.evidenceImg {
+  display: block;
+  width: 100%;
+  max-width: 20rem;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-main);
+}

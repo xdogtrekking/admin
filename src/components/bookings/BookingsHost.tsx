@@ -5,6 +5,7 @@ import { useAppPath } from "@/lib/appPath";
 import { readBookingsRoute } from "@/lib/bookings/route";
 import { ShimmerBlock } from "@/components/Shimmer";
 import { UntilReady } from "@/components/StaffShell";
+import { BookingDetail } from "./BookingDetail";
 import { BookingForm } from "./BookingForm";
 import { BookingsPanel } from "./BookingsPanel";
 
@@ -35,6 +36,8 @@ export function BookingsHost({ path: pathProp }: { path?: string } = {}) {
         <ShimmerBlock />
       ) : route.mode === "new" ? (
         <BookingForm key={`${route.source}:${route.customerId}`} source={route.source} customerId={route.customerId} />
+      ) : route.mode === "detail" ? (
+        <BookingDetail key={route.id} id={route.id} />
       ) : (
         <BookingsPanel />
       )}

@@ -3,7 +3,8 @@ import type { OfflineSource } from "./types";
 
 export type BookingsRoute =
   | { mode: "list" }
-  | { mode: "new"; source: OfflineSource; customerId: string };
+  | { mode: "new"; source: OfflineSource; customerId: string }
+  | { mode: "detail"; id: string };
 
 function pathOnly(pathname: string): string {
   let path = pathname.split("?")[0] ?? pathname;
@@ -12,18 +13,28 @@ function pathOnly(pathname: string): string {
   return path || "/";
 }
 
-/** List vs new-booking. `source` and `customerId` come from the query string. */
+/** List vs new-booking vs one booking. `source` and `customerId` come from the query string. */
 export function readBookingsRoute(pathname: string, search = ""): BookingsRoute {
   const path = pathOnly(pathname);
-  if (path !== "/bookings/new") return { mode: "list" };
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const source: OfflineSource = params.get("source") === "cart" ? "cart" : "bookings";
-  const raw = params.get("customerId") ?? "";
-  return { mode: "new", source, customerId: isCatalogId(raw) ? raw : "" };
+  if (path === "/bookings/new") {
+    const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+    const source: OfflineSource = params.get("source") === "cart" ? "cart" : "bookings";
+    const raw = params.get("customerId") ?? "";
+    return { mode: "new", source, customerId: isCatalogId(raw) ? raw : "" };
+  }
+  if (path.startsWith("/bookings/")) {
+    const id = path.slice("/bookings/".length);
+    if (id && !id.includes("/") && isCatalogId(id)) return { mode: "detail", id };
+  }
+  return { mode: "list" };
 }
 
 export function bookingsListPath(): string {
   return "/bookings/";
+}
+
+export function bookingsDetailPath(id: string): string {
+  return `/bookings/${encodeURIComponent(id)}/`;
 }
 
 export function bookingsCreatePath(source: OfflineSource, customerId?: string): string {

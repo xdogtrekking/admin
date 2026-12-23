@@ -11,11 +11,15 @@ export const BOOKING_STATUSES = [
   "cancelled",
   "refunded",
 ] as const;
+export const OFFLINE_PAYMENT_METHODS = ["offline", "upi", "credit_card", "debit_card"] as const;
+export const AUDIT_EVENT_TYPES = ["confirmed", "cancelled", "returned", "others"] as const;
 
 export type BookingType = (typeof BOOKING_TYPES)[number];
 export type BookingSource = (typeof BOOKING_SOURCES)[number];
 export type OfflineSource = (typeof OFFLINE_SOURCES)[number];
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
+export type OfflinePaymentMethod = (typeof OFFLINE_PAYMENT_METHODS)[number];
+export type AuditEventType = (typeof AUDIT_EVENT_TYPES)[number];
 
 /** Snapshot of that product or combo’s catalogue dayPrices at pending write. */
 export type BookingDayPrice = {
@@ -31,6 +35,21 @@ export type BookingItem = {
   size?: string;
   securityDeposit?: number;
   dayPrices?: BookingDayPrice[];
+};
+
+export type BookingAuditAsset = {
+  type: "photo";
+  url: string;
+};
+
+export type BookingAudit = {
+  id: string;
+  eventType: AuditEventType;
+  audience: Array<"customer" | "admin">;
+  customerId: string;
+  at: string;
+  notes?: string;
+  assets?: BookingAuditAsset[];
 };
 
 export type BookingPayment = {

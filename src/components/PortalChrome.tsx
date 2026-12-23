@@ -106,6 +106,8 @@ export function PortalChrome({ children }: { children: ReactNode }) {
 
   const bookingNew = path === "/bookings/new";
   const bookingDesk = path === "/bookings" || path.startsWith("/bookings/");
+  const bookingDetail = bookingDesk && !bookingNew && path !== "/bookings";
+  const bookingLeaf = bookingNew || bookingDetail;
   const title =
     path === "/analytics"
       ? "Analytics"
@@ -114,14 +116,16 @@ export function PortalChrome({ children }: { children: ReactNode }) {
         : bookingDesk
           ? bookingNew
             ? "New booking"
-            : "Bookings"
+            : bookingDetail
+              ? "Booking"
+              : "Bookings"
           : "Dashboard";
   return (
     <StaffShell
       title={title}
-      back={bookingDesk ? !bookingNew : path !== "/dashboard"}
-      onBack={bookingNew ? () => openAppPath(bookingsListPath()) : undefined}
-      backLabel={bookingNew ? "Bookings" : undefined}
+      back={bookingDesk ? !bookingLeaf : path !== "/dashboard"}
+      onBack={bookingLeaf ? () => openAppPath(bookingsListPath()) : undefined}
+      backLabel={bookingLeaf ? "Bookings" : undefined}
       staffOnly={path !== "/dashboard"}
     >
       <ChromeBody path={path}>{children}</ChromeBody>

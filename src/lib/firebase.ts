@@ -71,14 +71,15 @@ function storageObjectPath(file: string): string | null {
   }
 }
 
-/** ID scans, profile photos, and catalogue listing / PDP / OG files. */
+/** ID scans, profile photos, catalogue listing / PDP / OG files, booking evidence and invoices. */
 const customerMediaPath = /^customers\/[A-Za-z0-9]+\/(?:id-document|photo)\//;
 const catalogMediaPath = /^(?:products|combos)\/[A-Za-z0-9]+\//;
+const bookingMediaPath = /^bookings\/[A-Za-z0-9]+\/(?:audits\/[A-Za-z0-9]+\/|invoice\.pdf$)/;
 
 /** Fresh Storage download URL. `file` is a download URL, a gs:// URL, or an object path. */
 export async function storageDownloadUrl(file: string): Promise<string> {
   const path = storageObjectPath(file);
-  if (path && (customerMediaPath.test(path) || catalogMediaPath.test(path))) {
+  if (path && (customerMediaPath.test(path) || catalogMediaPath.test(path) || bookingMediaPath.test(path))) {
     try {
       return await getDownloadURL(ref(getFirebaseStorage(), path));
     } catch (error) {

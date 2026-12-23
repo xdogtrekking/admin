@@ -9,6 +9,10 @@ export function bookingIsoToCalendarDate(iso: string): string {
   return iso.slice(0, 10);
 }
 
+export function bookingDay(iso: string): string {
+  return iso ? iso.slice(0, 10) : "—";
+}
+
 export function daysBetween(start: string, end: string): number | null {
   return rentalDays(start, end);
 }
