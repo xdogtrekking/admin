@@ -4,6 +4,7 @@ import type { OfflineSource } from "./types";
 export type BookingsRoute =
   | { mode: "list" }
   | { mode: "new"; source: OfflineSource; customerId: string }
+  | { mode: "statuses" }
   | { mode: "detail"; id: string };
 
 function pathOnly(pathname: string): string {
@@ -22,6 +23,7 @@ export function readBookingsRoute(pathname: string, search = ""): BookingsRoute 
     const raw = params.get("customerId") ?? "";
     return { mode: "new", source, customerId: isCatalogId(raw) ? raw : "" };
   }
+  if (path === "/bookings/statuses") return { mode: "statuses" };
   if (path.startsWith("/bookings/")) {
     const id = path.slice("/bookings/".length);
     if (id && !id.includes("/") && isCatalogId(id)) return { mode: "detail", id };
@@ -41,4 +43,8 @@ export function bookingsCreatePath(source: OfflineSource, customerId?: string): 
   const params = new URLSearchParams({ source });
   if (source === "cart" && customerId) params.set("customerId", customerId);
   return `/bookings/new/?${params.toString()}`;
+}
+
+export function bookingsStatusesPath(): string {
+  return "/bookings/statuses/";
 }

@@ -7,6 +7,7 @@ import { ShimmerBlock } from "@/components/Shimmer";
 import { UntilReady } from "@/components/StaffShell";
 import { BookingDetail } from "./BookingDetail";
 import { BookingForm } from "./BookingForm";
+import { BookingStatusGuide } from "./BookingStatusGuide";
 import { BookingsPanel } from "./BookingsPanel";
 
 /** One bookings surface. The URL chooses the list or the pending-create form. */
@@ -38,6 +39,8 @@ export function BookingsHost({ path: pathProp }: { path?: string } = {}) {
         <BookingForm key={`${route.source}:${route.customerId}`} source={route.source} customerId={route.customerId} />
       ) : route.mode === "detail" ? (
         <BookingDetail key={route.id} id={route.id} />
+      ) : route.mode === "statuses" ? (
+        <BookingStatusGuide />
       ) : (
         <BookingsPanel />
       )}

@@ -105,9 +105,10 @@ export function PortalChrome({ children }: { children: ReactNode }) {
   }
 
   const bookingNew = path === "/bookings/new";
+  const bookingStatuses = path === "/bookings/statuses";
   const bookingDesk = path === "/bookings" || path.startsWith("/bookings/");
-  const bookingDetail = bookingDesk && !bookingNew && path !== "/bookings";
-  const bookingLeaf = bookingNew || bookingDetail;
+  const bookingDetail = bookingDesk && !bookingNew && !bookingStatuses && path !== "/bookings";
+  const bookingLeaf = bookingNew || bookingDetail || bookingStatuses;
   const title =
     path === "/analytics"
       ? "Analytics"
@@ -116,9 +117,11 @@ export function PortalChrome({ children }: { children: ReactNode }) {
         : bookingDesk
           ? bookingNew
             ? "New booking"
-            : bookingDetail
-              ? "Booking"
-              : "Bookings"
+            : bookingStatuses
+              ? "Booking statuses"
+              : bookingDetail
+                ? "Booking"
+                : "Bookings"
           : "Dashboard";
   return (
     <StaffShell
