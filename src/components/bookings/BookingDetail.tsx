@@ -241,7 +241,14 @@ export function BookingDetail({ id }: { id: string }) {
   }, [user]);
 
   async function onConfirm() {
-    if (!booking || !photo) return;
+    if (!booking) return;
+    if (photo) {
+      const photoError = evidencePhotoError(photo);
+      if (photoError) {
+        setMessage(photoError);
+        return;
+      }
+    }
     const recordedBy = await staffId();
     if (!recordedBy) {
       setMessage("This phone cannot confirm a booking.");
@@ -328,6 +335,76 @@ export function BookingDetail({ id }: { id: string }) {
         </p>
         <p className={styles.hitMeta}>{booking.id}</p>
       </BookingSection>
+
+      {pendingOffline ? (
+        <BookingSection title="Confirm">
+          <p className={catalog.note}>Check overlapping dates before confirm. The product does not block confirm.</p>
+          <div className={catalog.formActions}>
+            <button
+              type="button"
+              className={catalog.primary}
+              disabled={busy !== null || Boolean(photo && evidencePhotoError(photo))}
+              onClick={() => setAskConfirm(true)}
+            >
+              {busy === "confirm" ? "Saving…" : "Confirm"}
+            </button>
+          </div>
+          <div className={catalog.fields}>
+            <label className={catalog.label}>
+              <span id={methodLabelId}>Payment method</span>
+              <OptionMenu
+                labelledBy={methodLabelId}
+                value={method}
+                options={OFFLINE_PAYMENT_METHODS}
+                disabled={busy !== null}
+                onChange={(value) => setMethod(value as OfflinePaymentMethod)}
+              />
+            </label>
+            <label className={catalog.label}>
+              Payment screenshot (optional)
+              <input
+                className={catalog.fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                disabled={busy !== null}
+                onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
+              />
+            </label>
+            <label className={catalog.label}>
+              Txn id (optional)
+              <input
+                className={catalog.input}
+                value={notes}
+                disabled={busy !== null}
+                onChange={(event) => setNotes(event.target.value)}
+              />
+            </label>
+          </div>
+          {photoPreview ? <img className={styles.evidenceImg} src={photoPreview} alt="" /> : null}
+          {evidenceAudits.length > 0 ? (
+            <ul className={styles.items}>
+              {evidenceAudits.map((audit) => (
+                <li key={audit.id} className={styles.item}>
+                  <p className={styles.hitMeta}>{audit.notes || "Payment screenshot"}</p>
+                  {audit.assets?.map((asset) => (
+                    <EvidenceThumb key={asset.url} stored={asset.url} />
+                  ))}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </BookingSection>
+      ) : null}
+
+      {booking.type === "offline" && booking.status !== "pending" ? (
+        <BookingLifecycle
+          booking={booking}
+          recordedBy={staffId}
+          isAdmin={isAdmin}
+          onDone={reload}
+          onError={setMessage}
+        />
+      ) : null}
 
       <BookingSection title="Customer">
         {customer ? (
@@ -427,66 +504,6 @@ export function BookingDetail({ id }: { id: string }) {
         </div>
       </BookingSection>
 
-      {pendingOffline ? (
-        <BookingSection title="Evidence & Confirm">
-          <p className={catalog.note}>Check overlapping dates before confirm. The product does not block confirm.</p>
-          {evidenceAudits.length > 0 ? (
-            <ul className={styles.items}>
-              {evidenceAudits.map((audit) => (
-                <li key={audit.id} className={styles.item}>
-                  <p className={styles.hitMeta}>{audit.notes || "Payment screenshot"}</p>
-                  {audit.assets?.map((asset) => (
-                    <EvidenceThumb key={asset.url} stored={asset.url} />
-                  ))}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <div className={catalog.fields}>
-            <label className={catalog.label}>
-              Payment screenshot
-              <input
-                className={catalog.fileInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                disabled={busy !== null}
-                onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
-              />
-            </label>
-            <label className={catalog.label}>
-              Txn id
-              <input
-                className={catalog.input}
-                value={notes}
-                disabled={busy !== null}
-                onChange={(event) => setNotes(event.target.value)}
-              />
-            </label>
-            <label className={catalog.label}>
-              <span id={methodLabelId}>Payment method</span>
-              <OptionMenu
-                labelledBy={methodLabelId}
-                value={method}
-                options={OFFLINE_PAYMENT_METHODS}
-                disabled={busy !== null}
-                onChange={(value) => setMethod(value as OfflinePaymentMethod)}
-              />
-            </label>
-          </div>
-          {photoPreview ? <img className={styles.evidenceImg} src={photoPreview} alt="" /> : null}
-          <div className={catalog.formActions}>
-            <button
-              type="button"
-              className={catalog.primary}
-              disabled={busy !== null || Boolean(evidencePhotoError(photo))}
-              onClick={() => setAskConfirm(true)}
-            >
-              {busy === "confirm" ? "Saving…" : "Confirm"}
-            </button>
-          </div>
-        </BookingSection>
-      ) : null}
-
       {booking.payment ? (
         <BookingSection title="Payment">
           <p className={styles.hitMeta}>
@@ -494,16 +511,6 @@ export function BookingDetail({ id }: { id: string }) {
           </p>
           {booking.payment.externalId ? <p className={styles.hitMeta}>{booking.payment.externalId}</p> : null}
         </BookingSection>
-      ) : null}
-
-      {booking.type === "offline" && booking.status !== "pending" ? (
-        <BookingLifecycle
-          booking={booking}
-          recordedBy={staffId}
-          isAdmin={isAdmin}
-          onDone={reload}
-          onError={setMessage}
-        />
       ) : null}
 
       {audits.length > 0 ? (

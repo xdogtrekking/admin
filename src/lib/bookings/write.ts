@@ -124,46 +124,53 @@ export type ConfirmOfflineWrite = {
   booking: BookingDoc;
   recordedBy: string;
   method: OfflinePaymentMethod;
-  photo: File;
+  photo?: File | null;
   notes?: string;
   externalId?: string;
 };
 
-/** Evidence audit (txn-photo), then status confirmed with one payment, then a confirmed audit. */
+/** Optional txn-photo evidence, then status confirmed with one payment, then a confirmed audit. */
 export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise<void> {
   const booking = input.booking;
   if (booking.type !== "offline" || booking.status !== "pending") {
     throw new Error("Only a pending offline booking can be confirmed here.");
   }
-  const photoError = evidencePhotoError(input.photo);
-  if (photoError) throw new Error(photoError);
+  const photo = input.photo ?? null;
+  if (photo) {
+    const photoError = evidencePhotoError(photo);
+    if (photoError) throw new Error(photoError);
+  }
   const at = new Date().toISOString();
   const notes = input.notes?.trim().slice(0, 3999) || undefined;
   const externalId = input.externalId?.trim().slice(0, 3999) || undefined;
-  const evidenceId = newAuditId();
   const confirmedId = newAuditId();
-  const ext = catalogImageExtension(input.photo);
-  const assetPath = `bookings/${booking.id}/audits/${evidenceId}/photo.${ext}`;
-  const storage = getFirebaseStorage();
-  await uploadBytes(ref(storage, assetPath), input.photo, { contentType: input.photo.type || "image/jpeg" });
   const firestore = getFirebaseFirestore();
-  await setDoc(
-    auditPath(booking.id, evidenceId),
-    evidenceBody({
-      id: evidenceId,
-      recordedBy: input.recordedBy,
-      at,
-      notes,
-      assetUrl: assetPath,
-    }),
-  );
+  let paymentAuditId: string | undefined;
+  if (photo) {
+    const evidenceId = newAuditId();
+    const ext = catalogImageExtension(photo);
+    const assetPath = `bookings/${booking.id}/audits/${evidenceId}/photo.${ext}`;
+    const storage = getFirebaseStorage();
+    await uploadBytes(ref(storage, assetPath), photo, { contentType: photo.type || "image/jpeg" });
+    await setDoc(
+      auditPath(booking.id, evidenceId),
+      evidenceBody({
+        id: evidenceId,
+        recordedBy: input.recordedBy,
+        at,
+        notes,
+        assetUrl: assetPath,
+      }),
+    );
+    paymentAuditId = evidenceId;
+  }
   const payment: Record<string, unknown> = {
     method: input.method,
     amount: booking.totalPrices.amount,
     recordedBy: input.recordedBy,
     recordedAt: at,
-    auditId: evidenceId,
   };
+  if (paymentAuditId) payment.auditId = paymentAuditId;
   if (externalId) payment.externalId = externalId;
   await updateDoc(doc(firestore, "bookings", booking.id), {
     status: "confirmed",

@@ -90,46 +90,21 @@ export function BookingLifecycle({
         </section>
       ) : null}
 
-      {canPickup ? (
-        <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>Pickup</h3>
-          <div className={catalog.fields}>
-            <label className={catalog.label}>
-              Notes
-              <input className={catalog.input} value={pickupNotes} disabled={busy !== null} onChange={(event) => setPickupNotes(event.target.value)} />
-            </label>
-            <label className={catalog.label}>
-              Photos
-              <input
-                className={catalog.fileInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                multiple
-                disabled={busy !== null}
-                onChange={(event) => setPickupPhotos(Array.from(event.target.files ?? []).slice(0, 4))}
-              />
-            </label>
-          </div>
-          <div className={catalog.formActions}>
-            <button
-              type="button"
-              className={catalog.primary}
-              disabled={busy !== null}
-              onClick={() =>
-                void run("pickup", (staffId) =>
-                  recordOfflinePickup({ booking, recordedBy: staffId, notes: pickupNotes, photos: pickupPhotos }),
-                )
-              }
-            >
-              {busy === "pickup" ? "Saving…" : "Record pickup"}
-            </button>
-          </div>
-        </section>
-      ) : null}
-
       {canDeliver || (canOverride && booking.status !== "delivered") ? (
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>{canDeliver ? "Delivery" : "Admin override"}</h3>
+          <div className={catalog.formActions}>
+            {canDeliver ? (
+              <button type="button" className={catalog.primary} disabled={busy !== null} onClick={() => setAsk("deliver")}>
+                {busy === "deliver" ? "Saving…" : "Mark delivered"}
+              </button>
+            ) : null}
+            {canOverride && booking.status !== "delivered" ? (
+              <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAsk("override")}>
+                Override to delivered
+              </button>
+            ) : null}
+          </div>
           <p className={catalog.note}>Link a delivery person before delivered. Asset tags stay on this audit; the booking schema has no tag field.</p>
           <div className={catalog.fields}>
             <label className={catalog.label}>
@@ -155,24 +130,24 @@ export function BookingLifecycle({
               />
             </label>
           </div>
-          <div className={catalog.formActions}>
-            {canDeliver ? (
-              <button type="button" className={catalog.primary} disabled={busy !== null} onClick={() => setAsk("deliver")}>
-                {busy === "deliver" ? "Saving…" : "Mark delivered"}
-              </button>
-            ) : null}
-            {canOverride && booking.status !== "delivered" ? (
-              <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAsk("override")}>
-                Override to delivered
-              </button>
-            ) : null}
-          </div>
         </section>
       ) : null}
 
       {canReturn || (canOverride && (booking.status === "delivered" || booking.status === "confirmed")) ? (
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>Return</h3>
+          <div className={catalog.formActions}>
+            {canReturn ? (
+              <button type="button" className={catalog.primary} disabled={busy !== null} onClick={() => setAsk("return")}>
+                {busy === "return" ? "Saving…" : "Mark returned"}
+              </button>
+            ) : null}
+            {canOverride && booking.status === "confirmed" ? (
+              <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAsk("return")}>
+                Override to returned
+              </button>
+            ) : null}
+          </div>
           <p className={catalog.note}>Balance is the deposit collected at confirm. Late fee is parked and is not charged here.</p>
           <p className={styles.hitMeta}>
             Rental {rupees(booking.totalPrices.rental)} · Delivery {rupees(booking.totalPrices.delivery)} · Pickup{" "}
@@ -209,17 +184,42 @@ export function BookingLifecycle({
               />
             </label>
           </div>
+        </section>
+      ) : null}
+
+      {canPickup ? (
+        <section className={styles.section}>
+          <h3 className={styles.sectionTitle}>Pickup</h3>
           <div className={catalog.formActions}>
-            {canReturn ? (
-              <button type="button" className={catalog.primary} disabled={busy !== null} onClick={() => setAsk("return")}>
-                {busy === "return" ? "Saving…" : "Mark returned"}
-              </button>
-            ) : null}
-            {canOverride && booking.status === "confirmed" ? (
-              <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAsk("return")}>
-                Override to returned
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className={canDeliver || canReturn ? catalog.ghost : catalog.primary}
+              disabled={busy !== null}
+              onClick={() =>
+                void run("pickup", (staffId) =>
+                  recordOfflinePickup({ booking, recordedBy: staffId, notes: pickupNotes, photos: pickupPhotos }),
+                )
+              }
+            >
+              {busy === "pickup" ? "Saving…" : "Record pickup"}
+            </button>
+          </div>
+          <div className={catalog.fields}>
+            <label className={catalog.label}>
+              Notes
+              <input className={catalog.input} value={pickupNotes} disabled={busy !== null} onChange={(event) => setPickupNotes(event.target.value)} />
+            </label>
+            <label className={catalog.label}>
+              Photos
+              <input
+                className={catalog.fileInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                multiple
+                disabled={busy !== null}
+                onChange={(event) => setPickupPhotos(Array.from(event.target.files ?? []).slice(0, 4))}
+              />
+            </label>
           </div>
         </section>
       ) : null}
@@ -227,16 +227,6 @@ export function BookingLifecycle({
       {canCancel || canRefund ? (
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>Cancel or cannot fulfil</h3>
-          <p className={catalog.note}>Cancel refund percent is parked. Record the reason; do not invent a refund amount.</p>
-          <div className={catalog.fields}>
-            <label className={catalog.label} htmlFor={pickupId}>
-              Notes
-              <input id={pickupId} className={catalog.input} value={cancelNotes || refundNotes} disabled={busy !== null} onChange={(event) => {
-                setCancelNotes(event.target.value);
-                setRefundNotes(event.target.value);
-              }} />
-            </label>
-          </div>
           <div className={catalog.formActions}>
             {canCancel ? (
               <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAsk("cancel")}>
@@ -248,6 +238,16 @@ export function BookingLifecycle({
                 {busy === "refund" ? "Saving…" : "Mark refunded"}
               </button>
             ) : null}
+          </div>
+          <p className={catalog.note}>Cancel refund percent is parked. Record the reason; do not invent a refund amount.</p>
+          <div className={catalog.fields}>
+            <label className={catalog.label} htmlFor={pickupId}>
+              Notes
+              <input id={pickupId} className={catalog.input} value={cancelNotes || refundNotes} disabled={busy !== null} onChange={(event) => {
+                setCancelNotes(event.target.value);
+                setRefundNotes(event.target.value);
+              }} />
+            </label>
           </div>
         </section>
       ) : null}
