@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BOOKING_STATUSES, type BookingStatus } from "@/lib/bookings";
+import { BOOKING_STATUSES, type BookingStatus, type BookingType } from "@/lib/bookings";
 import { Icon } from "@/components/Icon";
 import { BookingStatusIcon } from "./BookingStatus";
 import styles from "./bookings.module.css";
@@ -111,47 +111,53 @@ function StatusTrail({
 }
 
 /** Display-only status map. Does not change booking transitions. */
-export function BookingStatusGuide() {
-  const [selected, setSelected] = useState<BookingStatus>("pending");
+export function BookingStatusGuide({ status, type }: { status: BookingStatus | ""; type: BookingType | "" }) {
+  const [selected, setSelected] = useState<BookingStatus>(status || "pending");
   const detail = STATUS_GUIDE[selected];
+  const showOnline = type !== "offline";
+  const showOffline = type !== "online";
 
   return (
     <div className={styles.desk}>
       <p className={styles.intro}>Statuses in locked order. Offline bookings skip ready and failed.</p>
 
-      <section className={styles.section}>
-        <h3 className={styles.sectionTitle}>Online</h3>
-        <StatusTrail
-          label="Online booking status trail"
-          steps={["pending", "ready", "confirmed", "delivered", "returned"]}
-          selected={selected}
-          onSelect={setSelected}
-        />
-        <StatusTrail label="Online payment failure" steps={["ready", "failed"]} selected={selected} onSelect={setSelected} />
-        <StatusTrail
-          label="Online cancel and refund"
-          steps={["confirmed", "cancelled", "refunded"]}
-          selected={selected}
-          onSelect={setSelected}
-        />
-      </section>
+      {showOnline ? (
+        <section className={styles.section}>
+          <h3 className={styles.sectionTitle}>Online</h3>
+          <StatusTrail
+            label="Online booking status trail"
+            steps={["pending", "ready", "confirmed", "delivered", "returned"]}
+            selected={selected}
+            onSelect={setSelected}
+          />
+          <StatusTrail label="Online payment failure" steps={["ready", "failed"]} selected={selected} onSelect={setSelected} />
+          <StatusTrail
+            label="Online cancel and refund"
+            steps={["confirmed", "cancelled", "refunded"]}
+            selected={selected}
+            onSelect={setSelected}
+          />
+        </section>
+      ) : null}
 
-      <section className={styles.section}>
-        <h3 className={styles.sectionTitle}>Offline</h3>
-        <p className={styles.hitMeta}>Offline bookings skip ready and failed. pending goes to confirmed.</p>
-        <StatusTrail
-          label="Offline booking status trail"
-          steps={["pending", "confirmed", "delivered", "returned"]}
-          selected={selected}
-          onSelect={setSelected}
-        />
-        <StatusTrail
-          label="Offline cancel and refund"
-          steps={["confirmed", "cancelled", "refunded"]}
-          selected={selected}
-          onSelect={setSelected}
-        />
-      </section>
+      {showOffline ? (
+        <section className={styles.section}>
+          <h3 className={styles.sectionTitle}>Offline</h3>
+          <p className={styles.hitMeta}>Offline bookings skip ready and failed. pending goes to confirmed.</p>
+          <StatusTrail
+            label="Offline booking status trail"
+            steps={["pending", "confirmed", "delivered", "returned"]}
+            selected={selected}
+            onSelect={setSelected}
+          />
+          <StatusTrail
+            label="Offline cancel and refund"
+            steps={["confirmed", "cancelled", "refunded"]}
+            selected={selected}
+            onSelect={setSelected}
+          />
+        </section>
+      ) : null}
 
       <section className={styles.section} aria-live="polite">
         <h3 className={styles.sectionTitle}>

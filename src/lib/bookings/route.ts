@@ -1,11 +1,23 @@
 import { isCatalogId } from "@/lib/catalog";
-import type { OfflineSource } from "./types";
+import { BOOKING_STATUSES, BOOKING_TYPES, type BookingStatus, type BookingType, type OfflineSource } from "./types";
 
 export type BookingsRoute =
   | { mode: "list" }
   | { mode: "new"; source: OfflineSource; customerId: string }
-  | { mode: "statuses" }
+  | { mode: "statuses"; status: BookingStatus | ""; type: BookingType | "" }
   | { mode: "detail"; id: string };
+
+function queryParams(search: string): URLSearchParams {
+  return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+}
+
+function asBookingStatus(value: string | null): BookingStatus | "" {
+  return BOOKING_STATUSES.includes(value as BookingStatus) ? (value as BookingStatus) : "";
+}
+
+function asBookingType(value: string | null): BookingType | "" {
+  return BOOKING_TYPES.includes(value as BookingType) ? (value as BookingType) : "";
+}
 
 function pathOnly(pathname: string): string {
   let path = pathname.split("?")[0] ?? pathname;
@@ -18,12 +30,15 @@ function pathOnly(pathname: string): string {
 export function readBookingsRoute(pathname: string, search = ""): BookingsRoute {
   const path = pathOnly(pathname);
   if (path === "/bookings/new") {
-    const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+    const params = queryParams(search);
     const source: OfflineSource = params.get("source") === "cart" ? "cart" : "bookings";
     const raw = params.get("customerId") ?? "";
     return { mode: "new", source, customerId: isCatalogId(raw) ? raw : "" };
   }
-  if (path === "/bookings/statuses") return { mode: "statuses" };
+  if (path === "/bookings/statuses") {
+    const params = queryParams(search);
+    return { mode: "statuses", status: asBookingStatus(params.get("status")), type: asBookingType(params.get("type")) };
+  }
   if (path.startsWith("/bookings/")) {
     const id = path.slice("/bookings/".length);
     if (id && !id.includes("/") && isCatalogId(id)) return { mode: "detail", id };
@@ -45,6 +60,10 @@ export function bookingsCreatePath(source: OfflineSource, customerId?: string): 
   return `/bookings/new/?${params.toString()}`;
 }
 
-export function bookingsStatusesPath(): string {
-  return "/bookings/statuses/";
+export function bookingsStatusesPath(status?: BookingStatus, type?: BookingType): string {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (type) params.set("type", type);
+  const query = params.toString();
+  return query ? `/bookings/statuses/?${query}` : "/bookings/statuses/";
 }

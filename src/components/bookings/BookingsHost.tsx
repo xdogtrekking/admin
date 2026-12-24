@@ -40,7 +40,7 @@ export function BookingsHost({ path: pathProp }: { path?: string } = {}) {
       ) : route.mode === "detail" ? (
         <BookingDetail key={route.id} id={route.id} />
       ) : route.mode === "statuses" ? (
-        <BookingStatusGuide />
+        <BookingStatusGuide key={`${route.status}:${route.type}`} status={route.status} type={route.type} />
       ) : (
         <BookingsPanel />
       )}

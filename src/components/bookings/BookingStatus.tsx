@@ -62,7 +62,7 @@ export function BookingStatusStepper({ type, status }: { type: BookingType; stat
         type="button"
         className={styles.statusInfo}
         aria-label="Booking statuses"
-        onClick={() => openAppPath(bookingsStatusesPath())}
+        onClick={() => openAppPath(bookingsStatusesPath(status, type))}
       >
         i
       </button>
