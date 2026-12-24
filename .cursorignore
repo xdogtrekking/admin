@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+migration/
+*.map
+*.tsbuildinfo
+package-lock.json
+dembrandt/*.raw.json
