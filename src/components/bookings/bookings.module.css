@@ -4,6 +4,59 @@
   gap: var(--space-12);
 }
 
+/* Arrow segments. Notch uses --space-12. Shape is the requested stepper; docs has no stepper token. */
+.stepper {
+  display: flex;
+  align-items: stretch;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  background: var(--border-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 1 0 auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 var(--space-16) 0 calc(var(--space-12) + var(--space-12));
+  background: var(--bg-card);
+  color: var(--text-gray);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--space-12)) 0,
+    100% 50%,
+    calc(100% - var(--space-12)) 100%,
+    0 100%,
+    var(--space-12) 50%
+  );
+}
+
+.step[data-place="start"] {
+  padding-left: var(--space-12);
+  clip-path: polygon(0 0, calc(100% - var(--space-12)) 0, 100% 50%, calc(100% - var(--space-12)) 100%, 0 100%);
+}
+
+.step[data-current="true"] {
+  background: var(--color-brand-soft);
+  color: var(--text-dark);
+  font-weight: var(--font-weight-semibold);
+}
+
+.statusMark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
 .intro {
   margin: 0;
   color: var(--text-gray);

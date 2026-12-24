@@ -29,6 +29,7 @@ import { ConfirmDialog } from "@/components/catalog/shared/ConfirmDialog";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingLifecycle } from "./BookingLifecycle";
+import { BookingStatusStepper } from "./BookingStatus";
 import styles from "./bookings.module.css";
 
 type ChosenCustomer = {
@@ -317,6 +318,7 @@ export function BookingDetail({ id }: { id: string }) {
 
   return (
     <div className={styles.desk}>
+      <BookingStatusStepper type={booking.type} status={booking.status} />
       <BookingSection title="Customer">
         {customer ? (
           <div className={styles.chosen}>

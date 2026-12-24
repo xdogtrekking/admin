@@ -8,6 +8,7 @@ import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
+import { BookingStatusIcon } from "./BookingStatus";
 import styles from "./bookings.module.css";
 
 function readError(error: unknown): "denied" | "index" | "error" {
@@ -160,7 +161,10 @@ export function BookingsPanel() {
                   <button type="button" className={styles.rowOpen} onClick={() => openAppPath(bookingsDetailPath(row.id))}>
                     <span className={catalog.rowName}>{row.id}</span>
                     <span className={catalog.meta}>{row.type}</span>
-                    <span className={catalog.meta}>{row.status}</span>
+                    <span className={`${catalog.meta} ${styles.statusMark}`}>
+                      <BookingStatusIcon status={row.status} />
+                      <span>{row.status}</span>
+                    </span>
                     <span className={catalog.meta}>
                       {shortDay(row.deliveryDate)} → {shortDay(row.pickupDate)} · {row.days} days
                     </span>
