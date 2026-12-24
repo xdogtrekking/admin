@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BOOKING_STATUSES, type BookingStatus } from "@/lib/bookings";
+import { Icon } from "@/components/Icon";
 import { BookingStatusIcon } from "./BookingStatus";
 import styles from "./bookings.module.css";
 
@@ -54,31 +55,59 @@ const STATUS_GUIDE: Record<BookingStatus, StatusGuide> = {
   },
 };
 
-function FlowNode({
+function CrumbSep() {
+  return (
+    <span className={styles.crumbSep} aria-hidden="true">
+      <Icon name="chevron-right" size={14} />
+    </span>
+  );
+}
+
+function TrailCrumb({
   status,
   selected,
   onSelect,
+  separated,
 }: {
   status: BookingStatus;
   selected: BookingStatus;
   onSelect: (status: BookingStatus) => void;
+  separated: boolean;
 }) {
   return (
-    <button
-      type="button"
-      className={styles.flowNode}
-      data-current={status === selected ? "true" : "false"}
-      aria-pressed={status === selected}
-      onClick={() => onSelect(status)}
-    >
-      <BookingStatusIcon status={status} />
-      <span>{status}</span>
-    </button>
+    <li className={styles.crumb} data-current={status === selected ? "true" : "false"}>
+      {separated ? <CrumbSep /> : null}
+      <button
+        type="button"
+        className={`${styles.crumbLabel} ${styles.crumbButton}`}
+        aria-pressed={status === selected}
+        onClick={() => onSelect(status)}
+      >
+        <BookingStatusIcon status={status} />
+        <span>{status}</span>
+      </button>
+    </li>
   );
 }
 
-function FlowLine() {
-  return <span className={styles.flowLine} aria-hidden="true" />;
+function StatusTrail({
+  label,
+  steps,
+  selected,
+  onSelect,
+}: {
+  label: string;
+  steps: BookingStatus[];
+  selected: BookingStatus;
+  onSelect: (status: BookingStatus) => void;
+}) {
+  return (
+    <ol className={styles.breadcrumb} aria-label={label}>
+      {steps.map((status, index) => (
+        <TrailCrumb key={status} status={status} selected={selected} onSelect={onSelect} separated={index > 0} />
+      ))}
+    </ol>
+  );
 }
 
 /** Display-only status map. Does not change booking transitions. */
@@ -92,54 +121,36 @@ export function BookingStatusGuide() {
 
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>Online</h3>
-        <div className={styles.flow} aria-label="Online booking status flow">
-          <div className={styles.flowRow}>
-            <FlowNode status="pending" selected={selected} onSelect={setSelected} />
-            <FlowLine />
-            <FlowNode status="ready" selected={selected} onSelect={setSelected} />
-            <FlowLine />
-            <FlowNode status="confirmed" selected={selected} onSelect={setSelected} />
-            <FlowLine />
-            <FlowNode status="delivered" selected={selected} onSelect={setSelected} />
-            <FlowLine />
-            <FlowNode status="returned" selected={selected} onSelect={setSelected} />
-          </div>
-          <div className={styles.flowBranch}>
-            <span className={styles.flowHint}>ready</span>
-            <FlowLine />
-            <FlowNode status="failed" selected={selected} onSelect={setSelected} />
-          </div>
-          <div className={styles.flowBranch}>
-            <span className={styles.flowHint}>confirmed</span>
-            <FlowLine />
-            <FlowNode status="cancelled" selected={selected} onSelect={setSelected} />
-            <FlowLine />
-            <FlowNode status="refunded" selected={selected} onSelect={setSelected} />
-          </div>
-        </div>
+        <StatusTrail
+          label="Online booking status trail"
+          steps={["pending", "ready", "confirmed", "delivered", "returned"]}
+          selected={selected}
+          onSelect={setSelected}
+        />
+        <StatusTrail label="Online payment failure" steps={["ready", "failed"]} selected={selected} onSelect={setSelected} />
+        <StatusTrail
+          label="Online cancel and refund"
+          steps={["confirmed", "cancelled", "refunded"]}
+          selected={selected}
+          onSelect={setSelected}
+        />
       </section>
 
       <section className={styles.section}>
         <h3 className={styles.sectionTitle}>Offline</h3>
         <p className={styles.hitMeta}>Offline bookings skip ready and failed. pending goes to confirmed.</p>
-        <div className={styles.flow} aria-label="Offline booking status flow">
-          <div className={styles.flowRow}>
-            <FlowNode status="pending" selected={selected} onSelect={setSelected} />
-            <FlowLine />
-            <FlowNode status="confirmed" selected={selected} onSelect={setSelected} />
-            <FlowLine />
-            <FlowNode status="delivered" selected={selected} onSelect={setSelected} />
-            <FlowLine />
-            <FlowNode status="returned" selected={selected} onSelect={setSelected} />
-          </div>
-          <div className={styles.flowBranch}>
-            <span className={styles.flowHint}>confirmed</span>
-            <FlowLine />
-            <FlowNode status="cancelled" selected={selected} onSelect={setSelected} />
-            <FlowLine />
-            <FlowNode status="refunded" selected={selected} onSelect={setSelected} />
-          </div>
-        </div>
+        <StatusTrail
+          label="Offline booking status trail"
+          steps={["pending", "confirmed", "delivered", "returned"]}
+          selected={selected}
+          onSelect={setSelected}
+        />
+        <StatusTrail
+          label="Offline cancel and refund"
+          steps={["confirmed", "cancelled", "refunded"]}
+          selected={selected}
+          onSelect={setSelected}
+        />
       </section>
 
       <section className={styles.section} aria-live="polite">

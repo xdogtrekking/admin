@@ -51,13 +51,75 @@
   font-weight: var(--font-weight-semibold);
 }
 
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--text-gray);
+  font-size: var(--font-size-12);
+}
+
+.crumbSep {
+  display: inline-flex;
+  color: var(--text-gray);
+}
+
+.crumbLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 36px;
+  padding: 0 var(--space-8);
+  border-radius: var(--radius-md);
+}
+
+.crumb[data-current="true"] {
+  color: var(--text-dark);
+}
+
+.crumb[data-current="true"] .crumbLabel {
+  background: var(--color-brand-soft);
+  font-weight: var(--font-weight-semibold);
+}
+
+.crumbButton {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.crumbButton:hover {
+  background: var(--bg-main);
+}
+
+.crumb[data-current="true"] .crumbButton:hover {
+  background: var(--color-brand-soft);
+}
+
+.crumbButton:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
 .statusTrack {
   display: flex;
   align-items: center;
   gap: var(--space-8);
 }
 
-.statusTrack .stepper {
+.statusTrack nav {
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -87,61 +149,6 @@
 .statusInfo:focus-visible {
   outline: none;
   box-shadow: var(--shadow-focus);
-}
-
-.flow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-}
-
-.flowRow,
-.flowBranch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8);
-}
-
-.flowNode {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 36px;
-  padding: 0 var(--space-12);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--text-dark);
-  font-size: var(--font-size-12);
-  cursor: pointer;
-  transition: background-color var(--duration-emphasized) var(--ease-standard);
-}
-
-.flowNode[data-current="true"] {
-  background: var(--color-brand-soft);
-  font-weight: var(--font-weight-semibold);
-}
-
-.flowNode:hover {
-  background: var(--bg-main);
-}
-
-.flowNode:focus-visible {
-  outline: none;
-  box-shadow: var(--shadow-focus);
-}
-
-.flowLine {
-  display: block;
-  width: var(--space-16);
-  height: 1px;
-  background: var(--border-color);
-}
-
-.flowHint {
-  color: var(--text-gray);
-  font-size: var(--font-size-12);
 }
 
 .statusMark {

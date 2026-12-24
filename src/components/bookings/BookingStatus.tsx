@@ -39,24 +39,25 @@ export function BookingStatusIcon({ status, size = 16 }: { status: BookingStatus
 
 export function BookingStatusStepper({ type, status }: { type: BookingType; status: BookingStatus }) {
   const steps = statusSteps(type, status);
-  const current = steps.indexOf(status);
   return (
     <div className={styles.statusTrack}>
-      <ol className={styles.stepper} aria-label="Booking status">
-        {steps.map((step, index) => (
-          <li
-            key={step}
-            className={styles.step}
-            data-current={step === status ? "true" : "false"}
-            data-place={index === 0 ? "start" : index === steps.length - 1 ? "end" : "mid"}
-            aria-current={step === status ? "step" : undefined}
-          >
-            <BookingStatusIcon status={step} />
-            <span>{step}</span>
-            {current >= 0 && index < current ? <span className={styles.sr}>done</span> : null}
-          </li>
-        ))}
-      </ol>
+      <nav aria-label="Booking status">
+        <ol className={styles.breadcrumb}>
+          {steps.map((step, index) => (
+            <li key={step} className={styles.crumb} data-current={step === status ? "true" : "false"}>
+              {index > 0 ? (
+                <span className={styles.crumbSep} aria-hidden="true">
+                  <Icon name="chevron-right" size={14} />
+                </span>
+              ) : null}
+              <span className={styles.crumbLabel} aria-current={step === status ? "page" : undefined}>
+                <BookingStatusIcon status={step} />
+                <span>{step}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </nav>
       <button
         type="button"
         className={styles.statusInfo}
