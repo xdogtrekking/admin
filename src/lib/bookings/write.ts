@@ -1,13 +1,15 @@
-import { deleteDoc, doc, setDoc, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDocs, setDoc, updateDoc } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { catalogImageExtension, isCatalogImageFile, newCatalogId } from "@/lib/catalog";
 import { getFirebaseFirestore, getFirebaseStorage } from "@/lib/firebase";
 import { bookingInvoicePath } from "./invoice";
 import { bookingTotalPrices } from "./parse";
 import type {
+  AuditEventType,
   BookingDayPrice,
   BookingDoc,
   BookingItem,
+  BookingStatus,
   OfflinePaymentMethod,
   PendingOfflineWrite,
 } from "./types";
@@ -63,6 +65,16 @@ export async function createPendingOffline(input: PendingOfflineWrite): Promise<
 
 export async function clearCustomerCart(customerId: string, lineIds: string[]): Promise<void> {
   await Promise.all(lineIds.map((lineId) => deleteDoc(doc(getFirebaseFirestore(), "customers", customerId, "cart", lineId))));
+}
+
+/** Confirm-clear is UI-only. Only `source=cart` clears, and only after confirmed. */
+export async function clearCartAfterConfirm(booking: BookingDoc): Promise<void> {
+  if (booking.source !== "cart") return;
+  const snap = await getDocs(collection(getFirebaseFirestore(), "customers", booking.customerId, "cart"));
+  await clearCustomerCart(
+    booking.customerId,
+    snap.docs.map((row) => row.id),
+  );
 }
 
 const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
@@ -159,6 +171,215 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
     updatedAt: at,
   });
   await setDoc(auditPath(booking.id, confirmedId), confirmedBody({ id: confirmedId, recordedBy: input.recordedBy, at }));
+  try {
+    await clearCartAfterConfirm(booking);
+  } catch {
+    /* Booking is confirmed. Confirm-clear is UI-only. */
+  }
+}
+
+async function uploadAuditPhotos(bookingId: string, auditId: string, photos: File[]): Promise<Array<{ type: "photo"; url: string }>> {
+  const storage = getFirebaseStorage();
+  const assets: Array<{ type: "photo"; url: string }> = [];
+  for (const [index, photo] of photos.slice(0, 4).entries()) {
+    const photoError = evidencePhotoError(photo);
+    if (photoError && photoError !== "Attach a payment screenshot.") throw new Error(photoError);
+    const ext = catalogImageExtension(photo);
+    const assetPath = `bookings/${bookingId}/audits/${auditId}/photo-${index + 1}.${ext}`;
+    await uploadBytes(ref(storage, assetPath), photo, { contentType: photo.type || "image/jpeg" });
+    assets.push({ type: "photo", url: assetPath });
+  }
+  return assets;
+}
+
+function statusAuditBody(input: {
+  id: string;
+  eventType: AuditEventType;
+  recordedBy: string;
+  at: string;
+  notes?: string;
+  assets?: Array<{ type: "photo"; url: string }>;
+}): Record<string, unknown> {
+  const row: Record<string, unknown> = {
+    id: input.id,
+    eventType: input.eventType,
+    audience: ["customer", "admin"],
+    customerId: input.recordedBy,
+    at: input.at,
+  };
+  if (input.notes) row.notes = input.notes;
+  if (input.assets && input.assets.length > 0) row.assets = input.assets;
+  return row;
+}
+
+async function writeStatusAudit(input: {
+  bookingId: string;
+  eventType: AuditEventType;
+  recordedBy: string;
+  notes?: string;
+  photos?: File[];
+}): Promise<string> {
+  const id = newAuditId();
+  const at = new Date().toISOString();
+  const notes = input.notes?.trim().slice(0, 3999) || undefined;
+  const assets = input.photos && input.photos.length > 0 ? await uploadAuditPhotos(input.bookingId, id, input.photos) : undefined;
+  await setDoc(
+    auditPath(input.bookingId, id),
+    statusAuditBody({
+      id,
+      eventType: input.eventType,
+      recordedBy: input.recordedBy,
+      at,
+      notes,
+      assets,
+    }),
+  );
+  return id;
+}
+
+async function patchBooking(bookingId: string, patch: Record<string, unknown>): Promise<void> {
+  await updateDoc(doc(getFirebaseFirestore(), "bookings", bookingId), {
+    ...patch,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export type DeliveryPerson = {
+  name: string;
+  phone: string;
+  alternate: string;
+};
+
+function deliveryNotes(person: DeliveryPerson, assetTags: string, extra?: string): string {
+  const tags = assetTags.trim();
+  const lines = [
+    "delivered",
+    `delivery person ${person.name.trim()} · ${person.phone.trim()}${person.alternate.trim() ? ` · alt ${person.alternate.trim()}` : ""}`,
+    tags ? `asset tags ${tags}` : "",
+    extra?.trim() || "",
+  ].filter(Boolean);
+  return lines.join(". ").slice(0, 3999);
+}
+
+/** Pickup stays `others`. Status does not change. */
+export async function recordOfflinePickup(input: {
+  booking: BookingDoc;
+  recordedBy: string;
+  notes?: string;
+  photos?: File[];
+}): Promise<void> {
+  if (input.booking.type !== "offline" || (input.booking.status !== "confirmed" && input.booking.status !== "delivered")) {
+    throw new Error("Pickup can be recorded on a confirmed or delivered offline booking.");
+  }
+  await writeStatusAudit({
+    bookingId: input.booking.id,
+    eventType: "others",
+    recordedBy: input.recordedBy,
+    notes: input.notes?.trim() || "pickup",
+    photos: input.photos,
+  });
+}
+
+export async function markOfflineDelivered(input: {
+  booking: BookingDoc;
+  recordedBy: string;
+  person: DeliveryPerson;
+  assetTags: string;
+  override?: boolean;
+}): Promise<void> {
+  if (input.booking.type !== "offline") throw new Error("Only an offline booking can be marked delivered here.");
+  if (!input.override && input.booking.status !== "confirmed") {
+    throw new Error("Mark delivered from confirmed, or use an admin override.");
+  }
+  if (input.override && input.booking.status !== "confirmed" && input.booking.status !== "returned") {
+    throw new Error("Override to delivered from confirmed or returned.");
+  }
+  if (!input.person.name.trim() || !input.person.phone.trim()) {
+    throw new Error("Link a delivery person name and phone before delivered.");
+  }
+  await patchBooking(input.booking.id, { status: "delivered" satisfies BookingStatus });
+  await writeStatusAudit({
+    bookingId: input.booking.id,
+    eventType: "others",
+    recordedBy: input.recordedBy,
+    notes: deliveryNotes(input.person, input.assetTags, input.override ? "admin override" : undefined),
+  });
+}
+
+export async function markOfflineReturned(input: {
+  booking: BookingDoc;
+  recordedBy: string;
+  refundAmount: number | null;
+  refundExternalId?: string;
+  notes: string;
+  photos?: File[];
+  override?: boolean;
+}): Promise<void> {
+  if (input.booking.type !== "offline") throw new Error("Only an offline booking can be returned here.");
+  if (!input.override && input.booking.status !== "delivered") {
+    throw new Error("Return a delivered booking, or use an admin override.");
+  }
+  const notes = input.notes.trim();
+  if (!notes) throw new Error("Return notes are required.");
+  const auditId = await writeStatusAudit({
+    bookingId: input.booking.id,
+    eventType: "returned",
+    recordedBy: input.recordedBy,
+    notes: input.override ? `${notes} (admin override)` : notes,
+    photos: input.photos,
+  });
+  const patch: Record<string, unknown> = { status: "returned" satisfies BookingStatus };
+  if (input.booking.totalPrices.security > 0) {
+    if (input.refundAmount == null || !Number.isFinite(input.refundAmount) || input.refundAmount < 0) {
+      throw new Error("Enter the deposit refund amount. Use 0 to withhold the full deposit.");
+    }
+    const refund: Record<string, unknown> = { amount: input.refundAmount, auditId };
+    const externalId = input.refundExternalId?.trim();
+    if (externalId) refund.externalId = externalId;
+    patch.refund = refund;
+  }
+  await patchBooking(input.booking.id, patch);
+}
+
+export async function markOfflineCancelled(input: {
+  booking: BookingDoc;
+  recordedBy: string;
+  notes: string;
+}): Promise<void> {
+  if (input.booking.type !== "offline" || input.booking.status !== "confirmed") {
+    throw new Error("Cancel an offline booking from confirmed, before delivery.");
+  }
+  const notes = input.notes.trim();
+  if (!notes) throw new Error("Cancel notes are required.");
+  await patchBooking(input.booking.id, { status: "cancelled" satisfies BookingStatus });
+  await writeStatusAudit({
+    bookingId: input.booking.id,
+    eventType: "cancelled",
+    recordedBy: input.recordedBy,
+    notes,
+  });
+}
+
+export async function markOfflineRefunded(input: {
+  booking: BookingDoc;
+  recordedBy: string;
+  notes: string;
+}): Promise<void> {
+  if (input.booking.type !== "offline" || (input.booking.status !== "confirmed" && input.booking.status !== "pending")) {
+    throw new Error("Mark refunded when ops cannot fulfil this offline booking.");
+  }
+  if (input.booking.status === "pending" || !input.booking.payment) {
+    throw new Error("Confirm the booking before marking it refunded.");
+  }
+  const notes = input.notes.trim();
+  if (!notes) throw new Error("Refund notes are required.");
+  await patchBooking(input.booking.id, { status: "refunded" satisfies BookingStatus });
+  await writeStatusAudit({
+    bookingId: input.booking.id,
+    eventType: "others",
+    recordedBy: input.recordedBy,
+    notes: `refunded. ${notes}`,
+  });
 }
 
 export async function uploadOfflineInvoice(bookingId: string, pdf: Uint8Array): Promise<void> {

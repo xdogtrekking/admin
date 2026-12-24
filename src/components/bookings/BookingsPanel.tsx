@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
-import { bookingFromData, bookingsCreatePath, bookingsDetailPath, rupees, type BookingDoc } from "@/lib/bookings";
+import { bookingFromData, bookingsCreatePath, bookingsDetailPath, markOfflineDelivered, rupees, type BookingDoc } from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
+import { useAuth } from "@/components/AuthProvider";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import styles from "./bookings.module.css";
@@ -23,9 +24,15 @@ function shortDay(iso: string): string {
 }
 
 export function BookingsPanel() {
+  const { user } = useAuth();
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "index" | "error">("loading");
   const [message, setMessage] = useState("");
   const [rows, setRows] = useState<BookingDoc[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [personName, setPersonName] = useState("");
+  const [personPhone, setPersonPhone] = useState("");
+  const [personAlt, setPersonAlt] = useState("");
+  const [batchBusy, setBatchBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,15 +67,63 @@ export function BookingsPanel() {
     };
   }, []);
 
+  async function markPickedDelivered() {
+    if (!user || picked.length === 0) return;
+    setBatchBusy(true);
+    setMessage("");
+    try {
+      const token = await user.getIdTokenResult();
+      const recordedBy = typeof token.claims.customerId === "string" ? token.claims.customerId : "";
+      if (!recordedBy) throw new Error("This phone cannot update a booking.");
+      for (const id of picked) {
+        const booking = rows.find((row) => row.id === id);
+        if (!booking) continue;
+        await markOfflineDelivered({
+          booking,
+          recordedBy,
+          person: { name: personName, phone: personPhone, alternate: personAlt },
+          assetTags: "",
+        });
+      }
+      setPicked([]);
+      const snap = await getDocs(query(collection(getFirebaseFirestore(), "bookings"), orderBy("createdAt", "desc")));
+      setRows(
+        snap.docs.flatMap((row) => {
+          const booking = bookingFromData(row.id, row.data() as Record<string, unknown>);
+          return booking ? [booking] : [];
+        }),
+      );
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not mark those bookings delivered.");
+      setStatus("ready");
+    } finally {
+      setBatchBusy(false);
+    }
+  }
+
+  const confirmedOffline = rows.filter((row) => row.type === "offline" && row.status === "confirmed");
+
   return (
     <div className={styles.desk}>
-      <p className={styles.intro}>Create an offline booking as pending. Open a row to attach a txn photo, confirm payment, and generate the invoice.</p>
       <div className={styles.toolbar}>
         <p className={catalog.note}>Offline bookings skip the payment gateway.</p>
         <button type="button" className={catalog.primary} onClick={() => openAppPath(bookingsCreatePath("bookings"))}>
           New booking
         </button>
       </div>
+      {status === "ready" && confirmedOffline.length > 0 ? (
+        <div className={styles.batchBar}>
+          <p className={catalog.note}>After the run, mark delivered bookings together. Link one delivery person for this batch.</p>
+          <div className={styles.batchRow}>
+            <input className={catalog.input} placeholder="Delivery person" value={personName} onChange={(event) => setPersonName(event.target.value)} />
+            <input className={catalog.input} placeholder="Phone" value={personPhone} onChange={(event) => setPersonPhone(event.target.value)} />
+            <input className={catalog.input} placeholder="Alternate phone" value={personAlt} onChange={(event) => setPersonAlt(event.target.value)} />
+            <button type="button" className={catalog.primary} disabled={batchBusy || picked.length === 0} onClick={() => void markPickedDelivered()}>
+              {batchBusy ? "Saving…" : "Mark delivered"}
+            </button>
+          </div>
+        </div>
+      ) : null}
       {status === "loading" ? (
         <div className={catalog.table} aria-busy="true">
           <div className={catalog.row}>
@@ -87,16 +142,31 @@ export function BookingsPanel() {
           <ul className={catalog.rows}>
             {rows.map((row) => (
               <li key={row.id}>
-                <button type="button" className={`${catalog.row} ${styles.rowButton}`} onClick={() => openAppPath(bookingsDetailPath(row.id))}>
-                  <span className={catalog.rowName}>{row.id}</span>
-                  <span className={catalog.meta}>
-                    {row.type} · {row.status}
-                  </span>
-                  <span className={catalog.meta}>
-                    {shortDay(row.deliveryDate)} → {shortDay(row.pickupDate)} · {row.days} days
-                  </span>
-                  <span className={catalog.meta}>{rupees(row.totalPrices.amount)}</span>
-                </button>
+                <div className={`${catalog.row} ${styles.rowButton}`}>
+                  {row.type === "offline" && row.status === "confirmed" ? (
+                    <label className={styles.batchRow}>
+                      <input
+                        type="checkbox"
+                        checked={picked.includes(row.id)}
+                        onChange={(event) =>
+                          setPicked((current) =>
+                            event.target.checked ? [...current, row.id] : current.filter((id) => id !== row.id),
+                          )
+                        }
+                      />
+                      <span className={styles.sr}>Select {row.id}</span>
+                    </label>
+                  ) : null}
+                  <button type="button" className={styles.rowOpen} onClick={() => openAppPath(bookingsDetailPath(row.id))}>
+                    <span className={catalog.rowName}>{row.id}</span>
+                    <span className={catalog.meta}>{row.type}</span>
+                    <span className={catalog.meta}>{row.status}</span>
+                    <span className={catalog.meta}>
+                      {shortDay(row.deliveryDate)} → {shortDay(row.pickupDate)} · {row.days} days
+                    </span>
+                    <span className={catalog.meta}>{rupees(row.totalPrices.amount)}</span>
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

@@ -7,7 +7,6 @@ import {
   bookingsDetailPath,
   bookingsListPath,
   calendarDateToBookingIso,
-  clearCustomerCart,
   createPendingOffline,
   lockedDepositSum,
   newBookingId,
@@ -108,7 +107,7 @@ function lineToItem(line: DraftLine): BookingItem | null {
     if (line.size) item.size = line.size;
   }
   if (line.securityDeposit != null) item.securityDeposit = line.securityDeposit;
-  if (line.dayPrices.length > 0) item.dayPrices = line.dayPrices;
+  if (line.dayPrices.length > 0) item.dayPrices = line.dayPrices.slice(0, 12);
   return item;
 }
 
@@ -326,7 +325,10 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       setError("That catalogue record could not be loaded.");
       return;
     }
-    setLines((current) => [...current, { ...line, key: `${hit.kind}:${hit.id}:${current.length}` }]);
+    setLines((current) => {
+      if (current.length >= 8) return current;
+      return [...current, { ...line, key: `${hit.kind}:${hit.id}:${current.length}` }];
+    });
     setCatalogHits([]);
     setCatalogQuery("");
   }
@@ -336,6 +338,14 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
     setError("");
     if (items.length === 0 || items.length !== lines.length) {
       setError("Add at least one product or combo. A sized product needs a size.");
+      return;
+    }
+    if (items.length > 8) {
+      setError("A booking can hold at most 8 lines.");
+      return;
+    }
+    if (items.some((item) => (item.dayPrices?.length ?? 0) > 12)) {
+      setError("A line can lock at most 12 day-price rows.");
       return;
     }
     const days = Number(daysDraft);
@@ -392,17 +402,6 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         },
         createdBy,
       });
-      if (source === "cart") {
-        try {
-          const snap = await getDocs(collection(getFirebaseFirestore(), "customers", customer.id, "cart"));
-          await clearCustomerCart(
-            customer.id,
-            snap.docs.map((row) => row.id),
-          );
-        } catch {
-          /* Booking is written. Confirm-clear is UI-only. */
-        }
-      }
       openAppPath(bookingsDetailPath(id));
     } catch {
       setError("Could not create this booking.");
@@ -537,8 +536,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       </BookingSection>
 
       <BookingSection title="Products">
-      {source === "bookings" ? (
-        <div className={styles.picker}>
+      <div className={styles.picker}>
           <form className={styles.tools} onSubmit={(event) => void searchCatalog(event)}>
             <label className={styles.search} htmlFor="booking-catalog-search">
               <span className={styles.sr}>Product or Combo name</span>
@@ -586,8 +584,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
               ))}
             </ul>
           ) : null}
-        </div>
-      ) : null}
+      </div>
 
       <ul className={styles.items}>
         {lines.map((line) => (

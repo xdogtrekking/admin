@@ -28,6 +28,7 @@ import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
 import { ConfirmDialog } from "@/components/catalog/shared/ConfirmDialog";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
+import { BookingLifecycle } from "./BookingLifecycle";
 import styles from "./bookings.module.css";
 
 type ChosenCustomer = {
@@ -160,6 +161,7 @@ export function BookingDetail({ id }: { id: string }) {
   const [busy, setBusy] = useState<"confirm" | "invoice" | null>(null);
   const [askConfirm, setAskConfirm] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   async function reload() {
     setStatus("loading");
@@ -229,8 +231,13 @@ export function BookingDetail({ id }: { id: string }) {
   async function staffId(): Promise<string> {
     if (!user) return "";
     const token = await user.getIdTokenResult();
+    setIsAdmin(token.claims.role === "admin");
     return typeof token.claims.customerId === "string" ? token.claims.customerId : "";
   }
+
+  useEffect(() => {
+    void staffId();
+  }, [user]);
 
   async function onConfirm() {
     if (!booking || !photo) return;
@@ -378,9 +385,12 @@ export function BookingDetail({ id }: { id: string }) {
                 <li key={line.key} className={styles.breakdownLine}>
                   <p className={styles.breakdownName}>{line.name}</p>
                   {amount != null && perDay != null ? (
-                    <p className={styles.hitMeta}>
-                      {rupees(perDay)} × {booking.days} days × {line.qty} = {rupees(amount)}
-                    </p>
+                    <>
+                      <p className={styles.hitMeta}>{rupees(perDay)} per day</p>
+                      <p className={styles.hitMeta}>
+                        {rupees(perDay)} × {booking.days} days × {line.qty} = {rupees(amount)}
+                      </p>
+                    </>
                   ) : (
                     <p className={styles.hitMeta}>No rental price is set for these days.</p>
                   )}
@@ -481,6 +491,38 @@ export function BookingDetail({ id }: { id: string }) {
             {booking.payment.method} · {rupees(booking.payment.amount)}
           </p>
           {booking.payment.externalId ? <p className={styles.hitMeta}>{booking.payment.externalId}</p> : null}
+        </BookingSection>
+      ) : null}
+
+      {booking.type === "offline" && booking.status !== "pending" ? (
+        <BookingLifecycle
+          booking={booking}
+          recordedBy={staffId}
+          isAdmin={isAdmin}
+          onDone={reload}
+          onError={setMessage}
+        />
+      ) : null}
+
+      {audits.length > 0 ? (
+        <BookingSection title="Event timeline">
+          <ol className={styles.timeline}>
+            {audits
+              .slice()
+              .sort((a, b) => (a.at < b.at ? -1 : 1))
+              .map((audit) => (
+                <li key={audit.id} className={styles.timelineItem}>
+                  <p className={styles.hitName}>{audit.eventType}</p>
+                  <p className={styles.hitMeta}>
+                    {audit.at} · {audit.customerId}
+                  </p>
+                  {audit.notes ? <p className={styles.hitMeta}>{audit.notes}</p> : null}
+                  {audit.assets?.map((asset) => (
+                    <EvidenceThumb key={asset.url} stored={asset.url} />
+                  ))}
+                </li>
+              ))}
+          </ol>
         </BookingSection>
       ) : null}
 

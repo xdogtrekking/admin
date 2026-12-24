@@ -1029,6 +1029,15 @@ export function CustomerDetail({ id }: { id: string }) {
               ))}
             </ul>
           ) : null}
+          {cartStatus === "ready" ? (
+            <button
+              type="button"
+              className={styles.cartButton}
+              onClick={() => openAppPath(bookingsCreatePath("cart", customer.docId))}
+            >
+              New booking
+            </button>
+          ) : null}
         </div>
       ) : null}
       {rowError ? (
