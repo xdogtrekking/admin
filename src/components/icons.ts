@@ -38,6 +38,7 @@ export const docsIconNames = [
   "combo",
   "shop",
   "tag",
+  "map-pin",
   "log-out",
   "tent",
   "search",

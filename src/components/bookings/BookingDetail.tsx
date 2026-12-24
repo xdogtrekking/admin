@@ -23,6 +23,7 @@ import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type 
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
+import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
 import { ConfirmDialog } from "@/components/catalog/shared/ConfirmDialog";
@@ -327,9 +328,20 @@ export function BookingDetail({ id }: { id: string }) {
     <div className={styles.desk}>
       <BookingStatusStepper type={booking.type} status={booking.status} />
       <BookingSection title="Dates">
-        <p className={styles.hitMeta}>
-          {bookingDay(booking.deliveryDate)} → {bookingDay(booking.pickupDate)} · {booking.days} days
-        </p>
+        <div className={styles.dateCard}>
+          <div className={styles.datePoint}>
+            <span className={styles.dateLabel}>Start</span>
+            <span className={styles.dateValue}>{bookingDay(booking.deliveryDate)}</span>
+          </div>
+          <span className={styles.dateJoin} aria-hidden>
+            →
+          </span>
+          <div className={styles.datePoint}>
+            <span className={styles.dateLabel}>End</span>
+            <span className={styles.dateValue}>{bookingDay(booking.pickupDate)}</span>
+          </div>
+          <p className={styles.dateDays}>{booking.days} days</p>
+        </div>
         <p className={styles.hitMeta}>
           {booking.type} · {booking.status} · {booking.source}
         </p>
@@ -422,7 +434,8 @@ export function BookingDetail({ id }: { id: string }) {
                 {customer.email ? <span className={styles.hitMeta}>{customer.email}</span> : null}
                 {customer.address ? <span className={styles.hitMeta}>{customer.address}</span> : null}
                 {customer.mapUrl ? (
-                  <a className={styles.hitMeta} href={customer.mapUrl} target="_blank" rel="noopener noreferrer">
+                  <a className={styles.mapLink} href={customer.mapUrl} target="_blank" rel="noopener noreferrer">
+                    <Icon name="map-pin" size={22} />
                     Open map
                   </a>
                 ) : null}
