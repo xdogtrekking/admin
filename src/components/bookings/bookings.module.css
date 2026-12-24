@@ -321,12 +321,8 @@
 .dateCard {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-12);
-  padding: var(--space-12);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  align-items: stretch;
+  gap: var(--space-8);
 }
 
 .datePoint {
@@ -334,6 +330,11 @@
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
+  flex: 1 1 8rem;
+  padding: var(--space-12);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
 }
 
 .dateLabel {
@@ -350,32 +351,26 @@
 }
 
 .dateJoin {
+  display: inline-flex;
+  align-items: center;
   color: var(--text-gray);
   font-size: var(--font-size-20);
   line-height: var(--line-height-tight);
 }
 
-.dateDays {
-  margin: 0 0 0 auto;
-  color: var(--text-dark);
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-semibold);
-}
-
 .mapLink {
+  position: absolute;
+  right: var(--space-12);
+  bottom: var(--space-12);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: flex-start;
-  gap: var(--space-8);
-  min-height: var(--space-48);
-  padding: 0 var(--space-16);
+  width: 36px;
+  height: 36px;
   border: 1px solid var(--color-brand-primary);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-circle);
   background: var(--bg-card);
   color: var(--color-brand-primary);
-  font-size: var(--font-size-16);
-  font-weight: var(--font-weight-bold);
   text-decoration: none;
   cursor: pointer;
   transition: background-color var(--duration-emphasized) var(--ease-standard);
@@ -391,6 +386,7 @@
 }
 
 .chosen {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -400,6 +396,10 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-card);
+}
+
+.chosenMap {
+  padding-right: calc(var(--space-12) + 36px + var(--space-8));
 }
 
 .items {

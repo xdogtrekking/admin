@@ -345,17 +345,16 @@ export function BookingDetail({ id }: { id: string }) {
       <BookingSection title="Dates">
         <div className={styles.dateCard}>
           <div className={styles.datePoint}>
-            <span className={styles.dateLabel}>Start</span>
+            <span className={styles.dateLabel}>Delivery</span>
             <span className={styles.dateValue}>{bookingDay(booking.deliveryDate)}</span>
           </div>
           <span className={styles.dateJoin} aria-hidden>
             →
           </span>
           <div className={styles.datePoint}>
-            <span className={styles.dateLabel}>End</span>
+            <span className={styles.dateLabel}>Pickup</span>
             <span className={styles.dateValue}>{bookingDay(booking.pickupDate)}</span>
           </div>
-          <p className={styles.dateDays}>{booking.days} days</p>
         </div>
         <p className={styles.hitMeta}>
           {booking.type} · {booking.status} · {booking.source}
@@ -428,7 +427,7 @@ export function BookingDetail({ id }: { id: string }) {
 
       <BookingSection title="Customer">
         {customer ? (
-          <div className={styles.chosen}>
+          <div className={customer.mapUrl ? `${styles.chosen} ${styles.chosenMap}` : styles.chosen}>
             <div className={styles.identity}>
               <CustomerPhoto stored={customer.photo} />
               <span className={styles.itemCopy}>
@@ -441,14 +440,19 @@ export function BookingDetail({ id }: { id: string }) {
                 ) : null}
                 {customer.email ? <span className={styles.hitMeta}>{customer.email}</span> : null}
                 {customer.address ? <span className={styles.hitMeta}>{customer.address}</span> : null}
-                {customer.mapUrl ? (
-                  <a className={styles.mapLink} href={customer.mapUrl} target="_blank" rel="noopener noreferrer">
-                    <Icon name="map-pin" size={22} />
-                    Open map
-                  </a>
-                ) : null}
               </span>
             </div>
+            {customer.mapUrl ? (
+              <a
+                className={styles.mapLink}
+                href={customer.mapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Open map"
+              >
+                <Icon name="map-pin" size={16} />
+              </a>
+            ) : null}
           </div>
         ) : (
           <p className={catalog.note}>{booking.customerId}</p>
