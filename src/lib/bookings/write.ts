@@ -80,9 +80,9 @@ export async function clearCartAfterConfirm(booking: BookingDoc): Promise<void> 
 const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
 
 export function evidencePhotoError(file: File | null): string | null {
-  if (!file) return "Attach a payment screenshot.";
-  if (!isCatalogImageFile(file)) return "Payment screenshot must be a photo.";
-  if (file.size >= MAX_EVIDENCE_BYTES) return "Payment screenshot must be under 5 MB.";
+  if (!file) return "Attach an asset.";
+  if (!isCatalogImageFile(file)) return "Asset must be a photo.";
+  if (file.size >= MAX_EVIDENCE_BYTES) return "Asset must be under 5 MB.";
   return null;
 }
 
@@ -126,10 +126,9 @@ export type ConfirmOfflineWrite = {
   method: OfflinePaymentMethod;
   photo?: File | null;
   notes?: string;
-  externalId?: string;
 };
 
-/** Optional txn-photo evidence, then status confirmed with one payment, then a confirmed audit. */
+/** Optional evidence assets and notes, then status confirmed with one payment, then a confirmed audit. */
 export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise<void> {
   const booking = input.booking;
   if (booking.type !== "offline" || booking.status !== "pending") {
@@ -142,7 +141,6 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
   }
   const at = new Date().toISOString();
   const notes = input.notes?.trim().slice(0, 3999) || undefined;
-  const externalId = input.externalId?.trim().slice(0, 3999) || undefined;
   const confirmedId = newAuditId();
   const firestore = getFirebaseFirestore();
   let paymentAuditId: string | undefined;
@@ -171,7 +169,6 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
     recordedAt: at,
   };
   if (paymentAuditId) payment.auditId = paymentAuditId;
-  if (externalId) payment.externalId = externalId;
   await updateDoc(doc(firestore, "bookings", booking.id), {
     status: "confirmed",
     payment,
@@ -190,7 +187,7 @@ async function uploadAuditPhotos(bookingId: string, auditId: string, photos: Fil
   const assets: Array<{ type: "photo"; url: string }> = [];
   for (const [index, photo] of photos.slice(0, 4).entries()) {
     const photoError = evidencePhotoError(photo);
-    if (photoError && photoError !== "Attach a payment screenshot.") throw new Error(photoError);
+    if (photoError && photoError !== "Attach an asset.") throw new Error(photoError);
     const ext = catalogImageExtension(photo);
     const assetPath = `bookings/${bookingId}/audits/${auditId}/photo-${index + 1}.${ext}`;
     await uploadBytes(ref(storage, assetPath), photo, { contentType: photo.type || "image/jpeg" });
@@ -351,19 +348,21 @@ export async function markOfflineReturned(input: {
 export async function markOfflineCancelled(input: {
   booking: BookingDoc;
   recordedBy: string;
-  notes: string;
+  notes?: string;
+  photos?: File[];
 }): Promise<void> {
-  if (input.booking.type !== "offline" || input.booking.status !== "confirmed") {
-    throw new Error("Cancel an offline booking from confirmed, before delivery.");
+  if (input.booking.type !== "offline" || (input.booking.status !== "pending" && input.booking.status !== "confirmed")) {
+    throw new Error("Cancel an offline booking from pending or confirmed, before delivery.");
   }
-  const notes = input.notes.trim();
-  if (!notes) throw new Error("Cancel notes are required.");
+  const notes = input.notes?.trim() || undefined;
+  const photos = input.booking.status === "pending" ? undefined : input.photos;
   await patchBooking(input.booking.id, { status: "cancelled" satisfies BookingStatus });
   await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "cancelled",
     recordedBy: input.recordedBy,
     notes,
+    photos,
   });
 }
 

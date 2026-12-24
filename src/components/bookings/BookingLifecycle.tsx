@@ -43,6 +43,8 @@ export function BookingLifecycle({
   const [returnExternalId, setReturnExternalId] = useState("");
   const [returnPhotos, setReturnPhotos] = useState<File[]>([]);
   const [cancelNotes, setCancelNotes] = useState("");
+  const [cancelAssets, setCancelAssets] = useState<File[]>([]);
+  const [cancelRefundDoc, setCancelRefundDoc] = useState<File | null>(null);
   const [refundNotes, setRefundNotes] = useState("");
   const [ask, setAsk] = useState<Busy>(null);
 
@@ -50,7 +52,7 @@ export function BookingLifecycle({
   const canPickup = offline && (booking.status === "confirmed" || booking.status === "delivered");
   const canDeliver = offline && booking.status === "confirmed";
   const canReturn = offline && booking.status === "delivered";
-  const canCancel = offline && booking.status === "confirmed";
+  const canCancel = offline && (booking.status === "pending" || booking.status === "confirmed");
   const canRefund = offline && booking.status === "confirmed";
   const canOverride = offline && isAdmin && (booking.status === "confirmed" || booking.status === "delivered" || booking.status === "returned");
 
@@ -133,6 +135,53 @@ export function BookingLifecycle({
         </section>
       ) : null}
 
+      {canCancel ? (
+        <section className={styles.section}>
+          <h3 className={styles.sectionTitle}>Cancel</h3>
+          <div className={catalog.formActions}>
+            <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAsk("cancel")}>
+              {busy === "cancel" ? "Saving…" : "Cancel"}
+            </button>
+          </div>
+          {booking.status === "confirmed" ? (
+            <div className={catalog.fields}>
+              <label className={catalog.label}>
+                Notes (optional)
+                <input
+                  className={catalog.input}
+                  value={cancelNotes}
+                  disabled={busy !== null}
+                  onChange={(event) => setCancelNotes(event.target.value)}
+                />
+              </label>
+              <label className={catalog.label}>
+                Assets (optional)
+                <input
+                  className={catalog.fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  multiple
+                  disabled={busy !== null}
+                  onChange={(event) => setCancelAssets(Array.from(event.target.files ?? []).slice(0, 4))}
+                />
+              </label>
+              <label className={catalog.label}>
+                Refund document (optional)
+                <input
+                  className={catalog.fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  disabled={busy !== null}
+                  onChange={(event) => setCancelRefundDoc(event.target.files?.[0] ?? null)}
+                />
+              </label>
+            </div>
+          ) : (
+            <p className={catalog.note}>Direct cancel from pending. No refund and no documents.</p>
+          )}
+        </section>
+      ) : null}
+
       {canReturn || (canOverride && (booking.status === "delivered" || booking.status === "confirmed")) ? (
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>Return</h3>
@@ -173,7 +222,7 @@ export function BookingLifecycle({
               <input className={catalog.input} value={returnNotes} disabled={busy !== null} onChange={(event) => setReturnNotes(event.target.value)} />
             </label>
             <label className={catalog.label}>
-              Condition photos
+              Assets
               <input
                 className={catalog.fileInput}
                 type="file"
@@ -210,7 +259,7 @@ export function BookingLifecycle({
               <input className={catalog.input} value={pickupNotes} disabled={busy !== null} onChange={(event) => setPickupNotes(event.target.value)} />
             </label>
             <label className={catalog.label}>
-              Photos
+              Assets
               <input
                 className={catalog.fileInput}
                 type="file"
@@ -224,29 +273,24 @@ export function BookingLifecycle({
         </section>
       ) : null}
 
-      {canCancel || canRefund ? (
+      {canRefund ? (
         <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>Cancel or cannot fulfil</h3>
+          <h3 className={styles.sectionTitle}>Cannot fulfil</h3>
           <div className={catalog.formActions}>
-            {canCancel ? (
-              <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAsk("cancel")}>
-                {busy === "cancel" ? "Saving…" : "Mark cancelled"}
-              </button>
-            ) : null}
-            {canRefund ? (
-              <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAsk("refund")}>
-                {busy === "refund" ? "Saving…" : "Mark refunded"}
-              </button>
-            ) : null}
+            <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAsk("refund")}>
+              {busy === "refund" ? "Saving…" : "Mark refunded"}
+            </button>
           </div>
-          <p className={catalog.note}>Cancel refund percent is parked. Record the reason; do not invent a refund amount.</p>
           <div className={catalog.fields}>
             <label className={catalog.label} htmlFor={pickupId}>
               Notes
-              <input id={pickupId} className={catalog.input} value={cancelNotes || refundNotes} disabled={busy !== null} onChange={(event) => {
-                setCancelNotes(event.target.value);
-                setRefundNotes(event.target.value);
-              }} />
+              <input
+                id={pickupId}
+                className={catalog.input}
+                value={refundNotes}
+                disabled={busy !== null}
+                onChange={(event) => setRefundNotes(event.target.value)}
+              />
             </label>
           </div>
         </section>
@@ -306,11 +350,26 @@ export function BookingLifecycle({
 
       {ask === "cancel" ? (
         <ConfirmDialog
-          title="Mark this booking cancelled?"
-          body="Gear is not delivered. Cancel refund percent stays parked."
-          confirmLabel="Mark cancelled"
+          title="Cancel this booking?"
+          body={
+            booking.status === "pending"
+              ? "Direct cancel from pending. No refund and no documents."
+              : "Cancel from confirmed. Notes, assets, and a refund document are optional. Payment stays on the booking."
+          }
+          confirmLabel="Cancel"
           onCancel={() => setAsk(null)}
-          onConfirm={() => void run("cancel", (staffId) => markOfflineCancelled({ booking, recordedBy: staffId, notes: cancelNotes }))}
+          onConfirm={() =>
+            void run("cancel", (staffId) => {
+              const photos = [...cancelAssets, ...(cancelRefundDoc ? [cancelRefundDoc] : [])];
+              if (photos.length > 4) throw new Error("Cancel can take at most 4 assets.");
+              return markOfflineCancelled({
+                booking,
+                recordedBy: staffId,
+                notes: cancelNotes,
+                photos: booking.status === "confirmed" ? photos : undefined,
+              });
+            })
+          }
         />
       ) : null}
 

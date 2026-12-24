@@ -25,9 +25,9 @@ const OFFLINE_PATH: BookingStatus[] = ["pending", "confirmed", "delivered", "ret
  * cancelled and refunded appear only when that is the current status.
  * ready and failed stay off that path.
  */
-export function statusSteps(type: BookingType, status: BookingStatus): BookingStatus[] {
+export function statusSteps(type: BookingType, status: BookingStatus, paid = true): BookingStatus[] {
   if (type !== "offline") return [...BOOKING_STATUSES];
-  if (status === "cancelled") return ["pending", "confirmed", "cancelled"];
+  if (status === "cancelled") return paid ? ["pending", "confirmed", "cancelled"] : ["pending", "cancelled"];
   if (status === "refunded") return ["pending", "confirmed", "refunded"];
   if (status === "ready" || status === "failed") return ["pending", status];
   return OFFLINE_PATH;
@@ -37,8 +37,16 @@ export function BookingStatusIcon({ status, size = 16 }: { status: BookingStatus
   return <Icon name={STATUS_ICONS[status]} size={size} />;
 }
 
-export function BookingStatusStepper({ type, status }: { type: BookingType; status: BookingStatus }) {
-  const steps = statusSteps(type, status);
+export function BookingStatusStepper({
+  type,
+  status,
+  paid = true,
+}: {
+  type: BookingType;
+  status: BookingStatus;
+  paid?: boolean;
+}) {
+  const steps = statusSteps(type, status, paid);
   return (
     <div className={styles.statusTrack}>
       <nav aria-label="Booking status">

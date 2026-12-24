@@ -16,7 +16,7 @@ const STATUS_GUIDE: Record<BookingStatus, StatusGuide> = {
   pending: {
     meaning: "The booking exists and payment is not confirmed. Online bookings start here on Send Inquiry. Offline bookings start here when staff create them.",
     inbound: ["Start of every booking"],
-    outbound: ["Online: ready, after inquiry photos", "Offline: confirmed, after the txn-photo and a human confirm"],
+    outbound: ["Online: ready, after inquiry photos", "Offline: confirmed, after assets and notes and a human confirm", "cancelled, direct from pending"],
   },
   ready: {
     meaning: "Online only. Inquiry photos are done and checkout is unlocked. Offline bookings skip ready.",
@@ -29,7 +29,7 @@ const STATUS_GUIDE: Record<BookingStatus, StatusGuide> = {
     outbound: ["None"],
   },
   confirmed: {
-    meaning: "Payment is verified and the dates are held. Online: payment-gateway success. Offline: a human confirms after the txn-photo.",
+    meaning: "Payment is verified and the dates are held. Online: payment-gateway success. Offline: a human confirms after assets and notes.",
     inbound: ["Online: ready", "Offline: pending"],
     outbound: ["delivered", "cancelled, from confirmed before delivery", "refunded, when ops cannot fulfil"],
   },
@@ -44,8 +44,8 @@ const STATUS_GUIDE: Record<BookingStatus, StatusGuide> = {
     outbound: ["Admin override to delivered"],
   },
   cancelled: {
-    meaning: "Cancelled from confirmed, before delivery. A delivered booking is not cancelled; it comes back through return.",
-    inbound: ["confirmed"],
+    meaning: "Cancelled from pending, or from confirmed before delivery. A delivered booking is not cancelled; it comes back through return.",
+    inbound: ["pending", "confirmed"],
     outbound: ["None"],
   },
   refunded: {
@@ -131,6 +131,7 @@ export function BookingStatusGuide({ status, type }: { status: BookingStatus | "
             onSelect={setSelected}
           />
           <StatusTrail label="Online payment failure" steps={["ready", "failed"]} selected={selected} onSelect={setSelected} />
+          <StatusTrail label="Online cancel from pending" steps={["pending", "cancelled"]} selected={selected} onSelect={setSelected} />
           <StatusTrail
             label="Online cancel and refund"
             steps={["confirmed", "cancelled", "refunded"]}
@@ -150,6 +151,7 @@ export function BookingStatusGuide({ status, type }: { status: BookingStatus | "
             selected={selected}
             onSelect={setSelected}
           />
+          <StatusTrail label="Offline cancel from pending" steps={["pending", "cancelled"]} selected={selected} onSelect={setSelected} />
           <StatusTrail
             label="Offline cancel and refund"
             steps={["confirmed", "cancelled", "refunded"]}

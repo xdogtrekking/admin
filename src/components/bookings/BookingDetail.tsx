@@ -9,6 +9,7 @@ import {
   bookingFromData,
   confirmOfflineBooking,
   evidencePhotoError,
+  markOfflineCancelled,
   invoiceDownloadUrl,
   latLngFrom,
   mapsGoogleUrl,
@@ -160,8 +161,9 @@ export function BookingDetail({ id }: { id: string }) {
   const [photoPreview, setPhotoPreview] = useState("");
   const [notes, setNotes] = useState("");
   const [method, setMethod] = useState<OfflinePaymentMethod>("offline");
-  const [busy, setBusy] = useState<"confirm" | "invoice" | null>(null);
+  const [busy, setBusy] = useState<"confirm" | "cancel" | "invoice" | null>(null);
   const [askConfirm, setAskConfirm] = useState(false);
+  const [askCancel, setAskCancel] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -258,14 +260,13 @@ export function BookingDetail({ id }: { id: string }) {
     setBusy("confirm");
     setMessage("");
     try {
-      const txn = notes.trim();
+      const noteText = notes.trim();
       await confirmOfflineBooking({
         booking,
         recordedBy,
         method,
         photo,
-        notes: txn || undefined,
-        externalId: txn || undefined,
+        notes: noteText || undefined,
       });
       setPhoto(null);
       setNotes("");
@@ -273,6 +274,26 @@ export function BookingDetail({ id }: { id: string }) {
       await reload();
     } catch {
       setMessage("Could not confirm this booking.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function onCancelPending() {
+    if (!booking) return;
+    const recordedBy = await staffId();
+    if (!recordedBy) {
+      setMessage("This phone cannot cancel a booking.");
+      return;
+    }
+    setBusy("cancel");
+    setMessage("");
+    try {
+      await markOfflineCancelled({ booking, recordedBy });
+      setAskCancel(false);
+      await reload();
+    } catch {
+      setMessage("Could not cancel this booking.");
     } finally {
       setBusy(null);
     }
@@ -326,7 +347,7 @@ export function BookingDetail({ id }: { id: string }) {
 
   return (
     <div className={styles.desk}>
-      <BookingStatusStepper type={booking.type} status={booking.status} />
+      <BookingStatusStepper type={booking.type} status={booking.status} paid={Boolean(booking.payment)} />
       <BookingSection title="Dates">
         <div className={styles.dateCard}>
           <div className={styles.datePoint}>
@@ -360,6 +381,9 @@ export function BookingDetail({ id }: { id: string }) {
             >
               {busy === "confirm" ? "Saving…" : "Confirm"}
             </button>
+            <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAskCancel(true)}>
+              {busy === "cancel" ? "Saving…" : "Cancel"}
+            </button>
           </div>
           <div className={catalog.fields}>
             <label className={catalog.label}>
@@ -373,7 +397,7 @@ export function BookingDetail({ id }: { id: string }) {
               />
             </label>
             <label className={catalog.label}>
-              Payment screenshot (optional)
+              Assets (optional)
               <input
                 className={catalog.fileInput}
                 type="file"
@@ -383,7 +407,7 @@ export function BookingDetail({ id }: { id: string }) {
               />
             </label>
             <label className={catalog.label}>
-              Txn id (optional)
+              Notes (optional)
               <input
                 className={catalog.input}
                 value={notes}
@@ -397,7 +421,7 @@ export function BookingDetail({ id }: { id: string }) {
             <ul className={styles.items}>
               {evidenceAudits.map((audit) => (
                 <li key={audit.id} className={styles.item}>
-                  <p className={styles.hitMeta}>{audit.notes || "Payment screenshot"}</p>
+                  <p className={styles.hitMeta}>{audit.notes || "Assets"}</p>
                   {audit.assets?.map((asset) => (
                     <EvidenceThumb key={asset.url} stored={asset.url} />
                   ))}
@@ -576,6 +600,16 @@ export function BookingDetail({ id }: { id: string }) {
           confirmLabel="Confirm"
           onCancel={() => setAskConfirm(false)}
           onConfirm={() => void onConfirm()}
+        />
+      ) : null}
+
+      {askCancel && booking ? (
+        <ConfirmDialog
+          title="Cancel this booking?"
+          body="Direct cancel from pending. No refund and no documents."
+          confirmLabel="Cancel"
+          onCancel={() => setAskCancel(false)}
+          onConfirm={() => void onCancelPending()}
         />
       ) : null}
     </div>
