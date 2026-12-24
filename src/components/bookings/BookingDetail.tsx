@@ -9,6 +9,7 @@ import {
   confirmOfflineBooking,
   evidencePhotoError,
   markOfflineCancelled,
+  bookingsAuditsPath,
   invoiceDownloadUrl,
   latLngFrom,
   mapsGoogleUrl,
@@ -26,6 +27,7 @@ import { Icon } from "@/components/Icon";
 import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
 import { ConfirmDialog } from "@/components/catalog/shared/ConfirmDialog";
 import { Shimmer } from "@/components/Shimmer";
+import { openAppPath } from "@/lib/appPath";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingLifecycle } from "./BookingLifecycle";
 import { BookingStatusStepper } from "./BookingStatus";
@@ -360,6 +362,11 @@ export function BookingDetail({ id }: { id: string }) {
           {booking.type} · {booking.status} · {booking.source}
         </p>
         <p className={styles.hitMeta}>{booking.id}</p>
+        <div className={catalog.formActions}>
+          <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(booking.id))}>
+            Audits
+          </button>
+        </div>
       </BookingSection>
 
       {pendingOffline ? (

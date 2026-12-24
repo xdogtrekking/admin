@@ -8,7 +8,7 @@ import { CatalogListPending } from "@/components/catalog/shared/CatalogListPendi
 import { StaffShell, useStaffGate } from "@/components/StaffShell";
 import { ShimmerBlock } from "@/components/Shimmer";
 import { openAppPath, useAppPath } from "@/lib/appPath";
-import { bookingsListPath } from "@/lib/bookings";
+import { bookingsDetailPath, bookingsListPath } from "@/lib/bookings";
 import { openCustomerList, recordIdInPath } from "@/lib/customerRoute";
 import { catalogFormTitle, catalogTitles, openCatalogList, readCatalogRoute } from "@/lib/catalog/routes";
 
@@ -106,9 +106,11 @@ export function PortalChrome({ children }: { children: ReactNode }) {
 
   const bookingNew = path === "/bookings/new";
   const bookingStatuses = path === "/bookings/statuses";
+  const bookingAudits = path.startsWith("/bookings/") && path.endsWith("/audits");
   const bookingDesk = path === "/bookings" || path.startsWith("/bookings/");
-  const bookingDetail = bookingDesk && !bookingNew && !bookingStatuses && path !== "/bookings";
-  const bookingLeaf = bookingNew || bookingDetail || bookingStatuses;
+  const bookingDetail = bookingDesk && !bookingNew && !bookingStatuses && !bookingAudits && path !== "/bookings";
+  const bookingLeaf = bookingNew || bookingDetail || bookingStatuses || bookingAudits;
+  const auditsBookingId = bookingAudits ? path.slice("/bookings/".length, -"/audits".length) : "";
   const title =
     path === "/analytics"
       ? "Analytics"
@@ -119,16 +121,24 @@ export function PortalChrome({ children }: { children: ReactNode }) {
             ? "New booking"
             : bookingStatuses
               ? "Booking statuses"
-              : bookingDetail
-                ? "Booking"
-                : "Bookings"
+              : bookingAudits
+                ? "Audits"
+                : bookingDetail
+                  ? "Booking"
+                  : "Bookings"
           : "Dashboard";
   return (
     <StaffShell
       title={title}
       back={bookingDesk ? !bookingLeaf : path !== "/dashboard"}
-      onBack={bookingLeaf ? () => openAppPath(bookingsListPath()) : undefined}
-      backLabel={bookingLeaf ? "Bookings" : undefined}
+      onBack={
+        bookingAudits && auditsBookingId
+          ? () => openAppPath(bookingsDetailPath(auditsBookingId))
+          : bookingLeaf
+            ? () => openAppPath(bookingsListPath())
+            : undefined
+      }
+      backLabel={bookingAudits ? "Booking" : bookingLeaf ? "Bookings" : undefined}
       staffOnly={path !== "/dashboard"}
     >
       <ChromeBody path={path}>{children}</ChromeBody>

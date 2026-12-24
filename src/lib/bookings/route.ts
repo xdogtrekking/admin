@@ -5,7 +5,8 @@ export type BookingsRoute =
   | { mode: "list" }
   | { mode: "new"; source: OfflineSource; customerId: string }
   | { mode: "statuses"; status: BookingStatus | ""; type: BookingType | "" }
-  | { mode: "detail"; id: string };
+  | { mode: "detail"; id: string }
+  | { mode: "audits"; id: string };
 
 function queryParams(search: string): URLSearchParams {
   return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
@@ -40,8 +41,10 @@ export function readBookingsRoute(pathname: string, search = ""): BookingsRoute 
     return { mode: "statuses", status: asBookingStatus(params.get("status")), type: asBookingType(params.get("type")) };
   }
   if (path.startsWith("/bookings/")) {
-    const id = path.slice("/bookings/".length);
-    if (id && !id.includes("/") && isCatalogId(id)) return { mode: "detail", id };
+    const rest = path.slice("/bookings/".length);
+    const audits = rest.match(/^([^/]+)\/audits$/);
+    if (audits && isCatalogId(audits[1])) return { mode: "audits", id: audits[1] };
+    if (rest && !rest.includes("/") && isCatalogId(rest)) return { mode: "detail", id: rest };
   }
   return { mode: "list" };
 }
@@ -52,6 +55,10 @@ export function bookingsListPath(): string {
 
 export function bookingsDetailPath(id: string): string {
   return `/bookings/${encodeURIComponent(id)}/`;
+}
+
+export function bookingsAuditsPath(id: string): string {
+  return `/bookings/${encodeURIComponent(id)}/audits/`;
 }
 
 export function bookingsCreatePath(source: OfflineSource, customerId?: string): string {

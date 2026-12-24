@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { BookingsHost } from "@/components/bookings/BookingsHost";
 import { CatalogueHost } from "@/components/catalog/CatalogueHost";
 import { recordIdInPath, type RecordSection } from "@/lib/customerRoute";
 import { readCatalogRoute } from "@/lib/catalog/routes";
@@ -12,12 +13,20 @@ const sections: RecordSection[] = ["customers", "roles"];
 export default function NotFound() {
   const [opening, setOpening] = useState<RecordSection | null>(null);
   const [catalog, setCatalog] = useState(false);
+  const [bookings, setBookings] = useState(false);
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
     const path = window.location.pathname;
     if (readCatalogRoute(path)) {
       setCatalog(true);
+      setChecked(true);
+      return;
+    }
+    let bare = path.replace(/\/+$/, "") || "/";
+    if (bare === "/admin" || bare.startsWith("/admin/")) bare = bare.slice("/admin".length) || "/";
+    if (bare === "/bookings" || bare.startsWith("/bookings/")) {
+      setBookings(true);
       setChecked(true);
       return;
     }
@@ -35,6 +44,7 @@ export default function NotFound() {
   }, []);
 
   if (catalog) return <CatalogueHost />;
+  if (bookings) return <BookingsHost />;
 
   if (opening || !checked) {
     return (

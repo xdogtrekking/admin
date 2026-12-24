@@ -12,7 +12,17 @@ export const BOOKING_STATUSES = [
   "refunded",
 ] as const;
 export const OFFLINE_PAYMENT_METHODS = ["offline", "upi", "credit_card", "debit_card"] as const;
-export const AUDIT_EVENT_TYPES = ["confirmed", "cancelled", "returned", "others"] as const;
+export const AUDIT_EVENT_TYPES = [
+  "pending",
+  "ready",
+  "failed",
+  "confirmed",
+  "delivered",
+  "returned",
+  "cancelled",
+  "refunded",
+  "others",
+] as const;
 
 export type BookingType = (typeof BOOKING_TYPES)[number];
 export type BookingSource = (typeof BOOKING_SOURCES)[number];

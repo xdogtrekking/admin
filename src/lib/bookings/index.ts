@@ -1,4 +1,11 @@
-export { bookingsCreatePath, bookingsDetailPath, bookingsListPath, bookingsStatusesPath, readBookingsRoute } from "./route";
+export {
+  bookingsAuditsPath,
+  bookingsCreatePath,
+  bookingsDetailPath,
+  bookingsListPath,
+  bookingsStatusesPath,
+  readBookingsRoute,
+} from "./route";
 export type { BookingsRoute } from "./route";
 export {
   calendarDateToBookingIso,

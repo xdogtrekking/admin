@@ -61,6 +61,11 @@ export function pendingOfflineBody(input: PendingOfflineWrite): Record<string, u
 
 export async function createPendingOffline(input: PendingOfflineWrite): Promise<void> {
   await setDoc(doc(getFirebaseFirestore(), "bookings", input.id), pendingOfflineBody(input));
+  await writeStatusAudit({
+    bookingId: input.id,
+    eventType: "pending",
+    recordedBy: input.createdBy,
+  });
 }
 
 export async function clearCustomerCart(customerId: string, lineIds: string[]): Promise<void> {
@@ -147,13 +152,13 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
     const photoError = evidencePhotoError(photo);
     if (photoError) throw new Error(photoError);
   }
-  const at = new Date().toISOString();
   const notes = input.notes?.trim().slice(0, 3999) || undefined;
   const confirmedId = newAuditId();
   const firestore = getFirebaseFirestore();
   let paymentAuditId: string | undefined;
   if (photo) {
     const evidenceId = newAuditId();
+    const evidenceAt = new Date().toISOString();
     const ext = catalogImageExtension(photo);
     const assetPath = `bookings/${booking.id}/audits/${evidenceId}/photo.${ext}`;
     const storage = getFirebaseStorage();
@@ -163,13 +168,14 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
       evidenceBody({
         id: evidenceId,
         recordedBy: input.recordedBy,
-        at,
+        at: evidenceAt,
         notes,
         assetUrl: assetPath,
       }),
     );
     paymentAuditId = evidenceId;
   }
+  const at = new Date().toISOString();
   const payment: Record<string, unknown> = {
     method: input.method ?? methodFromNotes(notes),
     amount: booking.totalPrices.amount,
@@ -184,7 +190,7 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
   });
   await setDoc(
     auditPath(booking.id, confirmedId),
-    confirmedBody({ id: confirmedId, recordedBy: input.recordedBy, at, notes }),
+    confirmedBody({ id: confirmedId, recordedBy: input.recordedBy, at: new Date().toISOString(), notes }),
   );
   try {
     await clearCartAfterConfirm(booking);
@@ -315,7 +321,7 @@ export async function markOfflineDelivered(input: {
   await patchBooking(input.booking.id, { status: "delivered" satisfies BookingStatus });
   await writeStatusAudit({
     bookingId: input.booking.id,
-    eventType: "others",
+    eventType: "delivered",
     recordedBy: input.recordedBy,
     notes: deliveryNotes(input.person, input.assetTags, input.override ? "admin override" : undefined),
   });
@@ -393,9 +399,9 @@ export async function markOfflineRefunded(input: {
   await patchBooking(input.booking.id, { status: "refunded" satisfies BookingStatus });
   await writeStatusAudit({
     bookingId: input.booking.id,
-    eventType: "others",
+    eventType: "refunded",
     recordedBy: input.recordedBy,
-    notes: `refunded. ${notes}`,
+    notes,
   });
 }
 
