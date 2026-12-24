@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
 import {
+  bookingIsoToCalendarDate,
   bookingsDetailPath,
   bookingsListPath,
   calendarDateToBookingIso,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/bookings";
 import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset, type DayPrice } from "@/lib/catalog";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
+import { isIsoDate } from "@/lib/deskDate";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
@@ -58,6 +60,13 @@ type CatalogHit = {
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+function cartConfigDate(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return "";
+  const day = bookingIsoToCalendarDate(raw);
+  return isIsoDate(day) ? day : "";
 }
 
 function moneyFrom(value: unknown): number | null {
@@ -217,6 +226,19 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           return;
         }
         setCustomer(chosen);
+        try {
+          const configSnap = await getDoc(doc(getFirebaseFirestore(), "customers", chosen.id, "cart", "config"));
+          if (cancelled) return;
+          if (configSnap.exists()) {
+            const config = configSnap.data() as Record<string, unknown>;
+            const nextDelivery = cartConfigDate(config.deliveryDate);
+            const nextPickup = cartConfigDate(config.pickupDate);
+            if (nextDelivery) setDeliveryDate(nextDelivery);
+            if (nextPickup) setPickupDate(nextPickup);
+          }
+        } catch {
+          // Missing or unreadable config leaves dates staff-entered.
+        }
         const snap = await getDocs(collection(getFirebaseFirestore(), "customers", chosen.id, "cart"));
         if (cancelled) return;
         const next: DraftLine[] = [];
