@@ -319,6 +319,16 @@ export function BookingDetail({ id }: { id: string }) {
   return (
     <div className={styles.desk}>
       <BookingStatusStepper type={booking.type} status={booking.status} />
+      <BookingSection title="Dates">
+        <p className={styles.hitMeta}>
+          {bookingDay(booking.deliveryDate)} → {bookingDay(booking.pickupDate)} · {booking.days} days
+        </p>
+        <p className={styles.hitMeta}>
+          {booking.type} · {booking.status} · {booking.source}
+        </p>
+        <p className={styles.hitMeta}>{booking.id}</p>
+      </BookingSection>
+
       <BookingSection title="Customer">
         {customer ? (
           <div className={styles.chosen}>
@@ -345,16 +355,6 @@ export function BookingDetail({ id }: { id: string }) {
         ) : (
           <p className={catalog.note}>{booking.customerId}</p>
         )}
-      </BookingSection>
-
-      <BookingSection title="Dates">
-        <p className={styles.hitMeta}>
-          {bookingDay(booking.deliveryDate)} → {bookingDay(booking.pickupDate)} · {booking.days} days
-        </p>
-        <p className={styles.hitMeta}>
-          {booking.type} · {booking.status} · {booking.source}
-        </p>
-        <p className={styles.hitMeta}>{booking.id}</p>
       </BookingSection>
 
       <BookingSection title="Products">
