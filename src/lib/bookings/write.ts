@@ -109,24 +109,32 @@ function evidenceBody(input: {
   return row;
 }
 
-function confirmedBody(input: { id: string; recordedBy: string; at: string }): Record<string, unknown> {
-  return {
+function confirmedBody(input: { id: string; recordedBy: string; at: string; notes?: string }): Record<string, unknown> {
+  const row: Record<string, unknown> = {
     id: input.id,
     eventType: "confirmed",
     audience: ["customer", "admin"],
     customerId: input.recordedBy,
     at: input.at,
-    notes: "in-store confirm",
   };
+  if (input.notes) row.notes = input.notes;
+  else row.notes = "in-store confirm";
+  return row;
 }
 
 export type ConfirmOfflineWrite = {
   booking: BookingDoc;
   recordedBy: string;
-  method: OfflinePaymentMethod;
+  method?: OfflinePaymentMethod;
   photo?: File | null;
   notes?: string;
 };
+
+function methodFromNotes(notes: string | undefined, fallback: OfflinePaymentMethod = "upi"): OfflinePaymentMethod {
+  const key = (notes ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "upi" || key === "offline" || key === "credit_card" || key === "debit_card") return key;
+  return fallback;
+}
 
 /** Optional evidence assets and notes, then status confirmed with one payment, then a confirmed audit. */
 export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise<void> {
@@ -163,7 +171,7 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
     paymentAuditId = evidenceId;
   }
   const payment: Record<string, unknown> = {
-    method: input.method,
+    method: input.method ?? methodFromNotes(notes),
     amount: booking.totalPrices.amount,
     recordedBy: input.recordedBy,
     recordedAt: at,
@@ -174,7 +182,10 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
     payment,
     updatedAt: at,
   });
-  await setDoc(auditPath(booking.id, confirmedId), confirmedBody({ id: confirmedId, recordedBy: input.recordedBy, at }));
+  await setDoc(
+    auditPath(booking.id, confirmedId),
+    confirmedBody({ id: confirmedId, recordedBy: input.recordedBy, at, notes }),
+  );
   try {
     await clearCartAfterConfirm(booking);
   } catch {

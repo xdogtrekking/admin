@@ -42,7 +42,7 @@ export function BookingLifecycle({
   const [returnAmount, setReturnAmount] = useState(booking.totalPrices.security > 0 ? String(booking.totalPrices.security) : "");
   const [returnExternalId, setReturnExternalId] = useState("");
   const [returnPhotos, setReturnPhotos] = useState<File[]>([]);
-  const [cancelNotes, setCancelNotes] = useState("");
+  const [cancelNotes, setCancelNotes] = useState("UPI");
   const [cancelAssets, setCancelAssets] = useState<File[]>([]);
   const [cancelRefundDoc, setCancelRefundDoc] = useState<File | null>(null);
   const [refundNotes, setRefundNotes] = useState("");

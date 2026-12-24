@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import {
-  OFFLINE_PAYMENT_METHODS,
   auditFromData,
   bookingDay,
   bookingFromData,
@@ -18,14 +17,12 @@ import {
   uploadOfflineInvoice,
   type BookingAudit,
   type BookingDoc,
-  type OfflinePaymentMethod,
 } from "@/lib/bookings";
 import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset } from "@/lib/catalog";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
 import { Icon } from "@/components/Icon";
-import { OptionMenu } from "@/components/OptionMenu";
 import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
 import { ConfirmDialog } from "@/components/catalog/shared/ConfirmDialog";
 import { Shimmer } from "@/components/Shimmer";
@@ -150,7 +147,6 @@ function EvidenceThumb({ stored }: { stored: string }) {
 
 export function BookingDetail({ id }: { id: string }) {
   const { user } = useAuth();
-  const methodLabelId = useId();
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
   const [booking, setBooking] = useState<BookingDoc | null>(null);
   const [customer, setCustomer] = useState<ChosenCustomer | null>(null);
@@ -159,8 +155,7 @@ export function BookingDetail({ id }: { id: string }) {
   const [message, setMessage] = useState("");
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState("");
-  const [notes, setNotes] = useState("");
-  const [method, setMethod] = useState<OfflinePaymentMethod>("offline");
+  const [notes, setNotes] = useState("UPI");
   const [busy, setBusy] = useState<"confirm" | "cancel" | "invoice" | null>(null);
   const [askConfirm, setAskConfirm] = useState(false);
   const [askCancel, setAskCancel] = useState(false);
@@ -264,12 +259,11 @@ export function BookingDetail({ id }: { id: string }) {
       await confirmOfflineBooking({
         booking,
         recordedBy,
-        method,
         photo,
         notes: noteText || undefined,
       });
       setPhoto(null);
-      setNotes("");
+      setNotes("UPI");
       setAskConfirm(false);
       await reload();
     } catch {
@@ -386,16 +380,6 @@ export function BookingDetail({ id }: { id: string }) {
             </button>
           </div>
           <div className={catalog.fields}>
-            <label className={catalog.label}>
-              <span id={methodLabelId}>Payment method</span>
-              <OptionMenu
-                labelledBy={methodLabelId}
-                value={method}
-                options={OFFLINE_PAYMENT_METHODS}
-                disabled={busy !== null}
-                onChange={(value) => setMethod(value as OfflinePaymentMethod)}
-              />
-            </label>
             <label className={catalog.label}>
               Assets (optional)
               <input
