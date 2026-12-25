@@ -39,7 +39,7 @@ function pdfEscape(value: string): string {
       if (ch === "\\" || ch === "(" || ch === ")") return `\\${ch}`;
       const code = ch.charCodeAt(0);
       if (code >= 32 && code <= 126) return ch;
-      return "?";
+      return "";
     })
     .join("");
 }
@@ -179,19 +179,19 @@ export function offlineInvoicePdf(input: {
   const billedDate = input.billedAt.slice(0, 10);
   const lines: InvoiceLine[] = booking.items.map((item) => ({
     name: itemName(item, input.lineNames),
-    size: item.size || "—",
+    size: item.size || "",
     qty: String(item.qty),
     days: String(booking.days),
     amount: lineRental(item, booking.days),
   }));
   if (booking.totalPrices.delivery > 0) {
-    lines.push({ name: "Delivery", size: "—", qty: "—", days: "—", amount: booking.totalPrices.delivery });
+    lines.push({ name: "Delivery", size: "", qty: "", days: "", amount: booking.totalPrices.delivery });
   }
   if (booking.totalPrices.pickup > 0) {
-    lines.push({ name: "Pickup", size: "—", qty: "—", days: "—", amount: booking.totalPrices.pickup });
+    lines.push({ name: "Pickup", size: "", qty: "", days: "", amount: booking.totalPrices.pickup });
   }
   if (booking.totalPrices.security > 0) {
-    lines.push({ name: "Security deposit", size: "—", qty: "—", days: "—", amount: booking.totalPrices.security });
+    lines.push({ name: "Security deposit", size: "", qty: "", days: "", amount: booking.totalPrices.security });
   }
 
   const gstPercents = new Set<number>();
