@@ -320,7 +320,7 @@ export function BookingDetail({ id }: { id: string }) {
       const [chosen, lineRows, invoice, audits] = await Promise.all([
         loadCustomer(next.customerId),
         loadLines(next),
-        next.status === "pending" || next.status === "requested" ? Promise.resolve(null) : invoiceDownloadUrl(next.id),
+        invoiceDownloadUrl(next.id),
         loadStatusAudits(next.id),
       ]);
       setBooking(next);
@@ -341,14 +341,16 @@ export function BookingDetail({ id }: { id: string }) {
     void reload();
   }, [id]);
 
-  const showInvoice = Boolean(
+  const invoiceExists = Boolean(invoiceUrl || booking?.invoice);
+  const canGenerate = Boolean(
     booking &&
       booking.type === "offline" &&
       booking.payment &&
       booking.status !== "pending" &&
-      booking.status !== "requested",
+      booking.status !== "requested" &&
+      booking.status !== "completed",
   );
-  const canGenerate = Boolean(showInvoice && booking && booking.status !== "completed");
+  const showInvoice = Boolean(canGenerate || invoiceExists);
   const gstPreview = booking ? quotedGst(lines, booking.days) : null;
 
   async function staffId(): Promise<string> {
@@ -564,7 +566,7 @@ export function BookingDetail({ id }: { id: string }) {
                     {busy === "invoice" ? "Saving…" : "Generate"}
                   </button>
                 ) : null}
-                {invoiceUrl || booking.invoice ? (
+                {invoiceExists ? (
                   <button
                     type="button"
                     className={catalog.ghost}
