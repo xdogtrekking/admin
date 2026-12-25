@@ -765,7 +765,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       ) : null}
       <div className={catalog.formActions}>
         <button type="button" className={catalog.primary} disabled={busy || !customer || items.length === 0} onClick={() => void onSubmit()}>
-          {busy ? "Saving…" : "Create pending"}
+          {busy ? "Saving…" : "Create"}
         </button>
         <button type="button" className={catalog.ghost} disabled={busy} onClick={() => openAppPath(bookingsListPath())}>
           Cancel
