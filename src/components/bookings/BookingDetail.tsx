@@ -189,7 +189,11 @@ export function BookingDetail({ id }: { id: string }) {
     setMessage("");
     try {
       const names: Record<string, string> = {};
-      for (const line of lines) names[line.catalogId] = line.name;
+      const lineGst: Record<string, number | null> = {};
+      for (const line of lines) {
+        names[line.catalogId] = line.name;
+        lineGst[line.catalogId] = line.gst;
+      }
       const pdf = offlineInvoicePdf({
         booking,
         billedAt: booking.payment?.recordedAt || booking.updatedAt,
@@ -200,6 +204,7 @@ export function BookingDetail({ id }: { id: string }) {
         address: customer?.address || "",
         mapUrl: customer?.mapUrl || "",
         lineNames: names,
+        lineGst,
       });
       await uploadOfflineInvoice(booking.id, pdf);
       await saveBookingInvoice(booking.id);

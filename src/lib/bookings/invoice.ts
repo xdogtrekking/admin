@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
+import { gstOnAmount, rentalAmountForDays } from "@/lib/catalog";
+import { formatStoredPhone } from "@/lib/phone";
 import type { BookingDoc, BookingItem } from "./types";
-import { rupees } from "./parse";
 
 export function bookingInvoicePath(bookingId: string): string {
   return `bookings/${bookingId}/invoice.pdf`;
@@ -23,6 +24,15 @@ export function mapsGoogleUrl(point: InvoiceLatLng): string {
   return `https://maps.google.com/?q=${point.lat},${point.lng}`;
 }
 
+const PAGE_W = 595;
+const PAGE_H = 842;
+const MARGIN = 48;
+const INK = "0.075 0.106 0.110";
+const MUTED = "0.333 0.384 0.392";
+const TEAL = "0.055 0.435 0.451";
+const RULE = "0.875 0.902 0.902";
+const HEAD = "0.961 0.973 0.973";
+
 function pdfEscape(value: string): string {
   return Array.from(value)
     .map((ch) => {
@@ -34,15 +44,25 @@ function pdfEscape(value: string): string {
     .join("");
 }
 
-function moneyLine(label: string, amount: number): string {
-  return `${label}  ${rupees(amount).replace("₹", "INR ")}`;
+function money(amount: number): string {
+  return `Rs. ${amount.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
-function itemLabel(item: BookingItem, names: Record<string, string>): string {
+function clip(value: string, max: number): string {
+  const text = value.trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, Math.max(0, max - 1))}.`;
+}
+
+function itemName(item: BookingItem, names: Record<string, string>): string {
   const id = item.productId || item.comboId || "";
-  const name = names[id] || id;
-  const size = item.size ? ` ${item.size}` : "";
-  return `${name}${size}  x${item.qty}`;
+  return names[id] || id;
+}
+
+function lineRental(item: BookingItem, days: number): number {
+  const unit = item.dayPrices && item.dayPrices.length > 0 ? rentalAmountForDays(item.dayPrices, days) : null;
+  if (unit == null) return 0;
+  return Math.round(unit * item.qty * 100) / 100;
 }
 
 function qrHexImage(url: string): { width: number; hex: string } | null {
@@ -91,10 +111,55 @@ function pdfFromObjects(objects: string[]): Uint8Array {
   return new TextEncoder().encode(body);
 }
 
+function text(x: number, y: number, size: number, value: string, color = INK, bold = false): string {
+  return `BT /${bold ? "F2" : "F1"} ${size} Tf ${color} rg ${x.toFixed(1)} ${y.toFixed(1)} Td (${pdfEscape(value)}) Tj ET`;
+}
+
+function textRight(right: number, y: number, size: number, value: string, color = INK, bold = false): string {
+  const width = value.length * size * 0.5;
+  return text(right - width, y, size, value, color, bold);
+}
+
+function rule(y: number): string {
+  return `${RULE} RG 0.6 w ${MARGIN} ${y.toFixed(1)} m ${PAGE_W - MARGIN} ${y.toFixed(1)} l S`;
+}
+
+function fillRect(x: number, y: number, w: number, h: number, color: string): string {
+  return `${color} rg ${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f`;
+}
+
+function tentLogo(x: number, y: number, size: number): string {
+  const pad = size * 0.22;
+  const scale = (size - pad * 2) / 28;
+  const tx = x + pad;
+  const ty = y + pad;
+  return [
+    `${TEAL} rg ${x.toFixed(1)} ${y.toFixed(1)} ${size.toFixed(1)} ${size.toFixed(1)} re f`,
+    "1 1 1 RG 1.4 w",
+    `${(tx + 14 * scale).toFixed(1)} ${(ty + (28 - 6) * scale).toFixed(1)} m`,
+    `${(tx + 4.5 * scale).toFixed(1)} ${(ty + (28 - 22.5) * scale).toFixed(1)} l`,
+    `${(tx + 23.5 * scale).toFixed(1)} ${(ty + (28 - 22.5) * scale).toFixed(1)} l h S`,
+    `${(tx + 12 * scale).toFixed(1)} ${(ty + (28 - 3.5) * scale).toFixed(1)} m`,
+    `${(tx + 14 * scale).toFixed(1)} ${(ty + (28 - 6) * scale).toFixed(1)} l`,
+    `${(tx + 16 * scale).toFixed(1)} ${(ty + (28 - 3.5) * scale).toFixed(1)} l S`,
+    `${(tx + 10.5 * scale).toFixed(1)} ${(ty + (28 - 22.5) * scale).toFixed(1)} m`,
+    `${(tx + 14 * scale).toFixed(1)} ${(ty + (28 - 14.5) * scale).toFixed(1)} l`,
+    `${(tx + 17.5 * scale).toFixed(1)} ${(ty + (28 - 22.5) * scale).toFixed(1)} l S`,
+  ].join("\n");
+}
+
+type InvoiceLine = {
+  name: string;
+  size: string;
+  qty: string;
+  days: string;
+  amount: number;
+};
+
 /**
  * Offline invoice PDF. Bill-to is the live customer at generate:
  * name, phone, alternate phone, email, address, map URL, and a QR of that Maps pin.
- * No GSTIN until config has one.
+ * GSTIN stays off until config has one. Tax uses each catalogue GST percent.
  */
 export function offlineInvoicePdf(input: {
   booking: BookingDoc;
@@ -106,56 +171,145 @@ export function offlineInvoicePdf(input: {
   address: string;
   mapUrl?: string;
   lineNames: Record<string, string>;
+  lineGst?: Record<string, number | null>;
 }): Uint8Array {
   const { booking } = input;
   const mapUrl = input.mapUrl?.trim() ?? "";
   const qr = mapUrl ? qrHexImage(mapUrl) : null;
-  const lines = [
-    "X-Dog Trekking  invoice",
-    `Booking  ${booking.id}`,
-    `Date  ${input.billedAt.slice(0, 10)}`,
-    `Bill to  ${input.billingName || booking.customerId}`,
-    input.phone ? `Phone  ${input.phone}` : "",
-    input.alternatePhone ? `Alternate phone  ${input.alternatePhone}` : "",
-    input.email ? `Email  ${input.email}` : "",
-    input.address ? `Address  ${input.address}` : "",
-    mapUrl ? `Map  ${mapUrl}` : "",
-    qr ? "Scan the QR for this map pin." : "",
-    "",
-    `Delivery  ${booking.deliveryDate.slice(0, 10)}`,
-    `Pickup  ${booking.pickupDate.slice(0, 10)}`,
-    `Days  ${booking.days}`,
-    "",
-    "Lines",
-    ...booking.items.map((item) => itemLabel(item, input.lineNames)),
-    "",
-    moneyLine("Rental", booking.totalPrices.rental),
-    moneyLine("Delivery", booking.totalPrices.delivery),
-    moneyLine("Pickup", booking.totalPrices.pickup),
-    moneyLine("Security deposit", booking.totalPrices.security),
-    moneyLine("Amount paid", booking.totalPrices.amount),
-    "",
-    "Security deposit is included in the amount paid.",
-  ].filter((row) => row !== "");
+  const billedDate = input.billedAt.slice(0, 10);
+  const lines: InvoiceLine[] = booking.items.map((item) => ({
+    name: itemName(item, input.lineNames),
+    size: item.size || "—",
+    qty: String(item.qty),
+    days: String(booking.days),
+    amount: lineRental(item, booking.days),
+  }));
+  if (booking.totalPrices.delivery > 0) {
+    lines.push({ name: "Delivery", size: "—", qty: "—", days: "—", amount: booking.totalPrices.delivery });
+  }
+  if (booking.totalPrices.pickup > 0) {
+    lines.push({ name: "Pickup", size: "—", qty: "—", days: "—", amount: booking.totalPrices.pickup });
+  }
+  if (booking.totalPrices.security > 0) {
+    lines.push({ name: "Security deposit", size: "—", qty: "—", days: "—", amount: booking.totalPrices.security });
+  }
 
-  const text = ["BT", "/F1 11 Tf", "50 800 Td", "14 TL", ...lines.map((line) => `T* (${pdfEscape(line)}) Tj`), "ET"].join(
-    "\n",
-  );
-  const qrDraw = qr ? "\nq\n108 0 0 108 437 704 cm\n/QR Do\nQ" : "";
-  const content = `${text}${qrDraw}`;
+  const gstPercents = new Set<number>();
+  let tax = 0;
+  for (const item of booking.items) {
+    const id = item.productId || item.comboId || "";
+    const percent = input.lineGst?.[id] ?? null;
+    const rental = lineRental(item, booking.days);
+    const lineTax = gstOnAmount(rental, percent);
+    tax += lineTax;
+    if (typeof percent === "number" && percent > 0) gstPercents.add(percent);
+  }
+  tax = Math.round(tax * 100) / 100;
+  const subtotal = booking.totalPrices.amount;
+  const total = Math.round((subtotal + tax) * 100) / 100;
+  const taxLabel = gstPercents.size === 1 ? `Tax (${[...gstPercents][0]}% GST)` : tax > 0 ? "Tax (GST)" : "Tax";
+
+  const ops: string[] = [];
+  ops.push(tentLogo(MARGIN, PAGE_H - MARGIN - 52, 52));
+  ops.push(textRight(PAGE_W - MARGIN, PAGE_H - MARGIN - 14, 10, `Invoice for ${booking.id}`, MUTED));
+  ops.push(text(MARGIN, PAGE_H - MARGIN - 72, 12, "X-Dog Trekking", INK, true));
+
+  let y = PAGE_H - MARGIN - 108;
+  ops.push(rule(y + 16));
+  ops.push(text(MARGIN, y, 9, "BILLED TO", MUTED, true));
+  y -= 18;
+  ops.push(text(MARGIN, y, 13, clip(input.billingName || booking.customerId, 42), INK, true));
+  y -= 16;
+  if (input.address.trim()) {
+    ops.push(text(MARGIN, y, 9, clip(input.address, 78), MUTED));
+    y -= 13;
+  }
+  if (input.phone.trim()) {
+    ops.push(text(MARGIN, y, 9, formatStoredPhone(input.phone), MUTED));
+    y -= 13;
+  }
+  if (input.alternatePhone?.trim()) {
+    ops.push(text(MARGIN, y, 9, `Alternate  ${formatStoredPhone(input.alternatePhone)}`, MUTED));
+    y -= 13;
+  }
+  if (input.email?.trim()) {
+    ops.push(text(MARGIN, y, 9, clip(input.email, 60), MUTED));
+    y -= 13;
+  }
+  if (mapUrl) {
+    ops.push(text(MARGIN, y, 9, clip(mapUrl, 62), MUTED));
+    y -= 13;
+  }
+  y -= 6;
+  ops.push(text(MARGIN, y, 10, `Invoice #: ${booking.id}`, INK, true));
+  y -= 14;
+  ops.push(text(MARGIN, y, 10, `Invoice Date: ${billedDate}`, INK));
+  y -= 14;
+  ops.push(text(MARGIN, y, 9, `Delivery ${booking.deliveryDate.slice(0, 10)}   Pickup ${booking.pickupDate.slice(0, 10)}   Days ${booking.days}`, MUTED));
+
+  if (qr) {
+    ops.push(`q 72 0 0 72 ${PAGE_W - MARGIN - 72} ${PAGE_H - MARGIN - 196} cm /QR Do Q`);
+  }
+
+  y -= 28;
+  ops.push(rule(y + 16));
+  ops.push(text(MARGIN, y, 9, "BREAKDOWN", MUTED, true));
+  y -= 22;
+  const tableW = PAGE_W - MARGIN * 2;
+  ops.push(fillRect(MARGIN, y - 6, tableW, 20, HEAD));
+  const cols = [MARGIN + 8, MARGIN + 230, MARGIN + 290, MARGIN + 350, PAGE_W - MARGIN - 8];
+  ops.push(text(cols[0], y, 8, "ITEM", MUTED, true));
+  ops.push(text(cols[1], y, 8, "SIZE", MUTED, true));
+  ops.push(text(cols[2], y, 8, "QTY", MUTED, true));
+  ops.push(text(cols[3], y, 8, "DAYS", MUTED, true));
+  ops.push(textRight(cols[4], y, 8, "AMOUNT", MUTED, true));
+  y -= 20;
+  for (const line of lines) {
+    ops.push(text(cols[0], y, 9, clip(line.name, 34), INK));
+    ops.push(text(cols[1], y, 9, clip(line.size, 8), INK));
+    ops.push(text(cols[2], y, 9, line.qty, INK));
+    ops.push(text(cols[3], y, 9, line.days, INK));
+    ops.push(textRight(cols[4], y, 9, money(line.amount), INK));
+    y -= 16;
+  }
+
+  y -= 8;
+  ops.push(rule(y + 12));
+  ops.push(text(MARGIN, y, 10, "Subtotal", INK));
+  ops.push(textRight(PAGE_W - MARGIN, y, 10, money(subtotal), INK));
+  y -= 16;
+  ops.push(text(MARGIN, y, 10, taxLabel, INK));
+  ops.push(textRight(PAGE_W - MARGIN, y, 10, money(tax), INK));
+  y -= 10;
+  ops.push(rule(y));
+  y -= 18;
+  ops.push(text(MARGIN, y, 12, "Total", INK, true));
+  ops.push(textRight(PAGE_W - MARGIN, y, 12, money(total), INK, true));
+
+  y -= 36;
+  ops.push(text(MARGIN, y, 9, "OUR DETAILS", MUTED, true));
+  y -= 14;
+  ops.push(text(MARGIN, y, 9, "X-Dog Trekking", INK));
+  if (qr) {
+    y -= 13;
+    ops.push(text(MARGIN, y, 8, "Scan the QR for the billed map pin.", MUTED));
+  }
+
+  const content = ops.join("\n");
   const pageResources = qr
-    ? "/Resources << /Font << /F1 5 0 R >> /XObject << /QR 6 0 R >> >>"
-    : "/Resources << /Font << /F1 5 0 R >> >>";
+    ? "/Resources << /Font << /F1 5 0 R /F2 6 0 R >> /XObject << /QR 7 0 R >> >>"
+    : "/Resources << /Font << /F1 5 0 R /F2 6 0 R >> >>";
   const objects = [
     "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj",
     "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
-    `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R ${pageResources} >> endobj`,
+    `3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Contents 4 0 R ${pageResources} >> endobj`,
     `4 0 obj << /Length ${content.length} >> stream\n${content}\nendstream endobj`,
     "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj",
+    "6 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> endobj",
   ];
   if (qr) {
     objects.push(
-      `6 0 obj << /Type /XObject /Subtype /Image /Width ${qr.width} /Height ${qr.width} /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /ASCIIHexDecode /Length ${qr.hex.length} >> stream\n${qr.hex}\nendstream endobj`,
+      `7 0 obj << /Type /XObject /Subtype /Image /Width ${qr.width} /Height ${qr.width} /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /ASCIIHexDecode /Length ${qr.hex.length} >> stream\n${qr.hex}\nendstream endobj`,
     );
   }
   return pdfFromObjects(objects);

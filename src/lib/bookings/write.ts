@@ -143,13 +143,17 @@ async function confirmInvoicePdf(booking: BookingDoc, billedAt: string): Promise
   const customer = customerSnap.exists() ? (customerSnap.data() as Record<string, unknown>) : {};
   const pin = latLngFrom(customer.location);
   const lineNames: Record<string, string> = {};
+  const lineGst: Record<string, number | null> = {};
   await Promise.all(
     booking.items.map(async (item) => {
       const catalogId = item.comboId || item.productId || "";
       if (!catalogId || lineNames[catalogId]) return;
       const snap = await getDoc(doc(firestore, item.comboId ? "combos" : "products", catalogId));
-      const name = snap.exists() ? textField((snap.data() as Record<string, unknown>).name) : "";
+      const data = snap.exists() ? (snap.data() as Record<string, unknown>) : {};
+      const name = textField(data.name);
+      const gst = data.gst;
       lineNames[catalogId] = name || catalogId;
+      lineGst[catalogId] = typeof gst === "number" && Number.isInteger(gst) ? gst : null;
     }),
   );
   return offlineInvoicePdf({
@@ -162,6 +166,7 @@ async function confirmInvoicePdf(booking: BookingDoc, billedAt: string): Promise
     address: textField(customer.address),
     mapUrl: pin ? mapsGoogleUrl(pin) : "",
     lineNames,
+    lineGst,
   });
 }
 
