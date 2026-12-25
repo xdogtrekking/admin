@@ -98,7 +98,13 @@ function auditPath(bookingId: string, auditId: string) {
   return doc(getFirebaseFirestore(), "bookings", bookingId, "audits", auditId);
 }
 
-function confirmedBody(input: { id: string; recordedBy: string; at: string; notes?: string }): Record<string, unknown> {
+function confirmedBody(input: {
+  id: string;
+  recordedBy: string;
+  at: string;
+  notes?: string;
+  assets?: Array<{ type: "photo"; url: string }>;
+}): Record<string, unknown> {
   const row: Record<string, unknown> = {
     id: input.id,
     eventType: "confirmed",
@@ -108,6 +114,7 @@ function confirmedBody(input: { id: string; recordedBy: string; at: string; note
   };
   if (input.notes) row.notes = input.notes;
   else row.notes = "in-store confirm";
+  if (input.assets && input.assets.length > 0) row.assets = input.assets;
   return row;
 }
 
@@ -180,7 +187,7 @@ export async function regenerateBookingInvoice(booking: BookingDoc, refund?: Inv
   await saveBookingInvoice(booking.id);
 }
 
-/** Evidence, invoice.pdf, then one confirm write with payment and invoice path, then a confirmed audit. */
+/** Photos, invoice.pdf, then one confirm write with payment and invoice path, then a confirmed audit. */
 export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise<void> {
   const booking = input.booking;
   if (booking.status !== "pending") {
@@ -190,24 +197,7 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
   const notes = input.notes?.trim().slice(0, 3999) || undefined;
   const confirmedId = newAuditId();
   const firestore = getFirebaseFirestore();
-  let paymentAuditId: string | undefined;
-  if (photos.length > 0) {
-    const evidenceId = newAuditId();
-    const evidenceAt = new Date().toISOString();
-    const assets = await uploadAuditPhotos(booking.id, evidenceId, photos);
-    await setDoc(
-      auditPath(booking.id, evidenceId),
-      statusAuditBody({
-        id: evidenceId,
-        eventType: "others",
-        recordedBy: input.recordedBy,
-        at: evidenceAt,
-        notes,
-        assets,
-      }),
-    );
-    paymentAuditId = evidenceId;
-  }
+  const assets = photos.length > 0 ? await uploadAuditPhotos(booking.id, confirmedId, photos) : undefined;
   const at = new Date().toISOString();
   const payment: Record<string, unknown> = {
     method: input.method ?? (booking.type === "online" ? "online" : methodFromNotes(notes)),
@@ -215,7 +205,7 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
     recordedBy: input.recordedBy,
     recordedAt: at,
   };
-  if (paymentAuditId) payment.auditId = paymentAuditId;
+  if (assets && assets.length > 0) payment.auditId = confirmedId;
   const pdf = await confirmInvoicePdf(booking, at);
   await uploadOfflineInvoice(booking.id, pdf);
   await updateDoc(doc(firestore, "bookings", booking.id), {
@@ -226,7 +216,7 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
   });
   await setDoc(
     auditPath(booking.id, confirmedId),
-    confirmedBody({ id: confirmedId, recordedBy: input.recordedBy, at: new Date().toISOString(), notes }),
+    confirmedBody({ id: confirmedId, recordedBy: input.recordedBy, at: new Date().toISOString(), notes, assets }),
   );
   try {
     await clearCartAfterConfirm(booking);

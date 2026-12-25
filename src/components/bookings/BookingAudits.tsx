@@ -48,6 +48,32 @@ function isBookingStatus(value: AuditEventType): value is BookingStatus {
   return value !== "others";
 }
 
+/** Older confirm writes put photos on a following others row. Show those assets on the status event. */
+function attachStatusAssets(audits: BookingAudit[]): BookingAudit[] {
+  const skip = new Set<string>();
+  const extra = new Map<string, NonNullable<BookingAudit["assets"]>>();
+  for (let index = 0; index < audits.length; index += 1) {
+    const audit = audits[index];
+    if (!audit || audit.eventType === "others" || (audit.assets && audit.assets.length > 0)) continue;
+    const older = audits[index + 1];
+    if (
+      older &&
+      older.eventType === "others" &&
+      older.assets &&
+      older.assets.length > 0 &&
+      older.customerId === audit.customerId
+    ) {
+      extra.set(audit.id, older.assets);
+      skip.add(older.id);
+    }
+  }
+  return audits.flatMap((audit) => {
+    if (skip.has(audit.id)) return [];
+    const assets = extra.get(audit.id);
+    return assets ? [{ ...audit, assets }] : [audit];
+  });
+}
+
 function AuditAsset({ stored }: { stored: string }) {
   const [src, setSrc] = useState("");
   useEffect(() => {
@@ -122,7 +148,7 @@ export function BookingAudits({ id }: { id: string }) {
         );
         if (!alive) return;
         setBooking(next);
-        setAudits(nextAudits);
+        setAudits(attachStatusAssets(nextAudits));
         setRecorderNames(names);
         setMessage("");
         setStatus("ready");
