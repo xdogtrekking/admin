@@ -51,9 +51,131 @@
   height: calc(var(--font-size-20) * var(--line-height-tight));
 }
 
+.page,
+.below {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.sub {
+  margin: 0;
+  font-size: var(--font-size-12);
+  color: var(--text-gray);
+}
+
+.mix {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.mixRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+  font-size: var(--font-size-14);
+  color: var(--text-dark);
+}
+
+.graph {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  min-height: calc(var(--space-48) * 3);
+  overflow-x: auto;
+}
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-4);
+  flex: 1 0 var(--space-12);
+  min-width: var(--space-12);
+  height: calc(var(--space-48) * 3);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-gray);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  width: 100%;
+  height: 100%;
+}
+
+.barFill {
+  display: block;
+  flex: 1;
+  min-height: 1px;
+  background: var(--color-brand-primary);
+  border-radius: var(--radius-md);
+}
+
+.barFill[data-kind="offline"] {
+  background: var(--color-ink-primary);
+}
+
+.bar[data-active="true"] .barFill,
+.bar:focus-visible .barFill {
+  outline: 1px solid var(--border-focus);
+}
+
+.bar:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.barDay {
+  font-size: var(--font-size-12);
+}
+
+.hover {
+  margin: 0;
+  font-size: var(--font-size-14);
+  color: var(--text-dark);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-14);
+}
+
+.table th,
+.table td {
+  padding: var(--space-4) 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.table th:nth-child(2),
+.table th:nth-child(3),
+.table td:nth-child(2),
+.table td:nth-child(3) {
+  text-align: right;
+}
+
 @media (min-width: 480px) {
   /* --bp-sm */
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 744px) {
+  /* --bp-md */
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

@@ -32,7 +32,7 @@ export const MODULES: readonly AdminModule[] = [
   {
     id: "analytics",
     name: "Analytics",
-    description: "User and product counts",
+    description: "Counts, bookings, and catalogue mix",
     path: "/analytics/",
   },
   {
