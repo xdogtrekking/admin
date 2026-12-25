@@ -37,33 +37,67 @@ export function BookingStatusIcon({ status, size = 16 }: { status: BookingStatus
   return <Icon name={STATUS_ICONS[status]} size={size} />;
 }
 
+export function nextOfflineStatus(status: BookingStatus): BookingStatus | null {
+  const index = OFFLINE_PATH.indexOf(status);
+  if (index < 0 || index >= OFFLINE_PATH.length - 1) return null;
+  return OFFLINE_PATH[index + 1] ?? null;
+}
+
 export function BookingStatusStepper({
   type,
   status,
   paid = true,
+  next = null,
+  onNext,
+  busy = false,
 }: {
   type: BookingType;
   status: BookingStatus;
   paid?: boolean;
+  next?: BookingStatus | null;
+  onNext?: (status: BookingStatus) => void;
+  busy?: boolean;
 }) {
   const steps = statusSteps(type, status, paid);
   return (
     <div className={styles.statusTrack}>
       <nav aria-label="Booking status">
         <ol className={styles.breadcrumb}>
-          {steps.map((step, index) => (
-            <li key={step} className={styles.crumb} data-current={step === status ? "true" : "false"}>
-              {index > 0 ? (
-                <span className={styles.crumbSep} aria-hidden="true">
-                  <Icon name="chevron-right" size={14} />
-                </span>
-              ) : null}
-              <span className={styles.crumbLabel} aria-current={step === status ? "page" : undefined}>
-                <BookingStatusIcon status={step} />
-                <span>{step}</span>
-              </span>
-            </li>
-          ))}
+          {steps.map((step, index) => {
+            const current = step === status;
+            const canMove = Boolean(onNext && next && step === next);
+            return (
+              <li
+                key={step}
+                className={styles.crumb}
+                data-status={step}
+                data-current={current ? "true" : "false"}
+                data-next={canMove ? "true" : "false"}
+              >
+                {index > 0 ? (
+                  <span className={styles.crumbSep} aria-hidden="true">
+                    <Icon name="chevron-right" size={14} />
+                  </span>
+                ) : null}
+                {canMove ? (
+                  <button
+                    type="button"
+                    className={`${styles.crumbLabel} ${styles.crumbButton}`}
+                    disabled={busy}
+                    onClick={() => onNext?.(step)}
+                  >
+                    <BookingStatusIcon status={step} />
+                    <span>{step}</span>
+                  </button>
+                ) : (
+                  <span className={styles.crumbLabel} aria-current={current ? "step" : undefined}>
+                    <BookingStatusIcon status={step} />
+                    <span>{step}</span>
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ol>
       </nav>
       <button

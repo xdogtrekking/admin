@@ -95,25 +95,6 @@ function auditPath(bookingId: string, auditId: string) {
   return doc(getFirebaseFirestore(), "bookings", bookingId, "audits", auditId);
 }
 
-function evidenceBody(input: {
-  id: string;
-  recordedBy: string;
-  at: string;
-  notes?: string;
-  assetUrl: string;
-}): Record<string, unknown> {
-  const row: Record<string, unknown> = {
-    id: input.id,
-    eventType: "others",
-    audience: ["customer", "admin"],
-    customerId: input.recordedBy,
-    at: input.at,
-    assets: [{ type: "photo", url: input.assetUrl }],
-  };
-  if (input.notes) row.notes = input.notes;
-  return row;
-}
-
 function confirmedBody(input: { id: string; recordedBy: string; at: string; notes?: string }): Record<string, unknown> {
   const row: Record<string, unknown> = {
     id: input.id,
@@ -132,6 +113,7 @@ export type ConfirmOfflineWrite = {
   recordedBy: string;
   method?: OfflinePaymentMethod;
   photo?: File | null;
+  photos?: File[];
   notes?: string;
 };
 
@@ -147,30 +129,24 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
   if (booking.type !== "offline" || booking.status !== "pending") {
     throw new Error("Only a pending offline booking can be confirmed here.");
   }
-  const photo = input.photo ?? null;
-  if (photo) {
-    const photoError = evidencePhotoError(photo);
-    if (photoError) throw new Error(photoError);
-  }
+  const photos = [...(input.photos ?? []), ...(input.photo ? [input.photo] : [])].slice(0, 4);
   const notes = input.notes?.trim().slice(0, 3999) || undefined;
   const confirmedId = newAuditId();
   const firestore = getFirebaseFirestore();
   let paymentAuditId: string | undefined;
-  if (photo) {
+  if (photos.length > 0) {
     const evidenceId = newAuditId();
     const evidenceAt = new Date().toISOString();
-    const ext = catalogImageExtension(photo);
-    const assetPath = `bookings/${booking.id}/audits/${evidenceId}/photo.${ext}`;
-    const storage = getFirebaseStorage();
-    await uploadBytes(ref(storage, assetPath), photo, { contentType: photo.type || "image/jpeg" });
+    const assets = await uploadAuditPhotos(booking.id, evidenceId, photos);
     await setDoc(
       auditPath(booking.id, evidenceId),
-      evidenceBody({
+      statusAuditBody({
         id: evidenceId,
+        eventType: "others",
         recordedBy: input.recordedBy,
         at: evidenceAt,
         notes,
-        assetUrl: assetPath,
+        assets,
       }),
     );
     paymentAuditId = evidenceId;
@@ -306,6 +282,8 @@ export async function markOfflineDelivered(input: {
   recordedBy: string;
   person: DeliveryPerson;
   assetTags: string;
+  notes?: string;
+  photos?: File[];
   override?: boolean;
 }): Promise<void> {
   if (input.booking.type !== "offline") throw new Error("Only an offline booking can be marked delivered here.");
@@ -323,7 +301,8 @@ export async function markOfflineDelivered(input: {
     bookingId: input.booking.id,
     eventType: "delivered",
     recordedBy: input.recordedBy,
-    notes: deliveryNotes(input.person, input.assetTags, input.override ? "admin override" : undefined),
+    notes: deliveryNotes(input.person, input.assetTags, input.notes),
+    photos: input.photos,
   });
 }
 

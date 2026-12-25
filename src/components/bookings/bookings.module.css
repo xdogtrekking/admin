@@ -69,6 +69,38 @@
   font-size: var(--font-size-12);
 }
 
+.crumb[data-status="pending"] {
+  color: var(--color-warning-text);
+}
+
+.crumb[data-status="ready"] {
+  color: var(--color-info-text);
+}
+
+.crumb[data-status="failed"] {
+  color: var(--color-danger-text);
+}
+
+.crumb[data-status="confirmed"] {
+  color: var(--color-success-text);
+}
+
+.crumb[data-status="delivered"] {
+  color: var(--color-brand-primary);
+}
+
+.crumb[data-status="returned"] {
+  color: var(--color-accent-primary);
+}
+
+.crumb[data-status="cancelled"] {
+  color: var(--color-ink-secondary);
+}
+
+.crumb[data-status="refunded"] {
+  color: var(--color-brand-hover);
+}
+
 .crumbSep {
   display: inline-flex;
   color: var(--text-gray);
@@ -83,13 +115,40 @@
   border-radius: var(--radius-md);
 }
 
-.crumb[data-current="true"] {
-  color: var(--text-dark);
+.crumb[data-current="true"] .crumbLabel {
+  font-weight: var(--font-weight-semibold);
 }
 
-.crumb[data-current="true"] .crumbLabel {
+.crumb[data-current="true"][data-status="pending"] .crumbLabel {
+  background: var(--color-warning-bg);
+}
+
+.crumb[data-current="true"][data-status="ready"] .crumbLabel {
+  background: var(--color-info-bg);
+}
+
+.crumb[data-current="true"][data-status="refunded"] .crumbLabel {
   background: var(--color-brand-soft);
-  font-weight: var(--font-weight-semibold);
+}
+
+.crumb[data-current="true"][data-status="failed"] .crumbLabel {
+  background: var(--color-danger-bg);
+}
+
+.crumb[data-current="true"][data-status="confirmed"] .crumbLabel {
+  background: var(--color-success-bg);
+}
+
+.crumb[data-current="true"][data-status="delivered"] .crumbLabel {
+  background: var(--color-brand-soft);
+}
+
+.crumb[data-current="true"][data-status="returned"] .crumbLabel {
+  background: var(--color-accent-soft);
+}
+
+.crumb[data-current="true"][data-status="cancelled"] .crumbLabel {
+  background: var(--bg-main);
 }
 
 .crumbButton {
@@ -104,8 +163,15 @@
   background: var(--bg-main);
 }
 
-.crumb[data-current="true"] .crumbButton:hover {
-  background: var(--color-brand-soft);
+.crumb[data-next="true"] .crumbButton {
+  border: 1px solid currentColor;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.crumb[data-next="true"] .crumbButton:hover {
+  background: var(--bg-card);
 }
 
 .crumbButton:focus-visible {

@@ -75,7 +75,7 @@ function TrailCrumb({
   separated: boolean;
 }) {
   return (
-    <li className={styles.crumb} data-current={status === selected ? "true" : "false"}>
+    <li className={styles.crumb} data-status={status} data-current={status === selected ? "true" : "false"} data-next="true">
       {separated ? <CrumbSep /> : null}
       <button
         type="button"

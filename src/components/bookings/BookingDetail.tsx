@@ -6,9 +6,6 @@ import {
   auditFromData,
   bookingDay,
   bookingFromData,
-  confirmOfflineBooking,
-  evidencePhotoError,
-  markOfflineCancelled,
   bookingsAuditsPath,
   invoiceDownloadUrl,
   latLngFrom,
@@ -25,12 +22,11 @@ import { useAuth } from "@/components/AuthProvider";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
 import { Icon } from "@/components/Icon";
 import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
-import { ConfirmDialog } from "@/components/catalog/shared/ConfirmDialog";
 import { Shimmer } from "@/components/Shimmer";
 import { openAppPath } from "@/lib/appPath";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingLifecycle } from "./BookingLifecycle";
-import { BookingStatusStepper } from "./BookingStatus";
+import { BookingStatusActions } from "./BookingStatusActions";
 import styles from "./bookings.module.css";
 
 type ChosenCustomer = {
@@ -155,14 +151,8 @@ export function BookingDetail({ id }: { id: string }) {
   const [lines, setLines] = useState<LineView[]>([]);
   const [audits, setAudits] = useState<BookingAudit[]>([]);
   const [message, setMessage] = useState("");
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState("");
-  const [notes, setNotes] = useState("UPI");
-  const [busy, setBusy] = useState<"confirm" | "cancel" | "invoice" | null>(null);
-  const [askConfirm, setAskConfirm] = useState(false);
-  const [askCancel, setAskCancel] = useState(false);
+  const [busy, setBusy] = useState<"invoice" | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
 
   async function reload() {
     setStatus("loading");
@@ -214,85 +204,13 @@ export function BookingDetail({ id }: { id: string }) {
     void reload();
   }, [id]);
 
-  useEffect(() => {
-    if (!photo) {
-      setPhotoPreview("");
-      return;
-    }
-    const url = URL.createObjectURL(photo);
-    setPhotoPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
-
-  const pendingOffline = booking?.type === "offline" && booking.status === "pending";
   const canInvoice = Boolean(booking && booking.type === "offline" && booking.payment && booking.status !== "pending");
   const gstPreview = booking ? quotedGst(lines, booking.days) : null;
-  const evidenceAudits = audits.filter((row) => row.eventType === "others" && (row.assets?.length ?? 0) > 0);
 
   async function staffId(): Promise<string> {
     if (!user) return "";
     const token = await user.getIdTokenResult();
-    setIsAdmin(token.claims.role === "admin");
     return typeof token.claims.customerId === "string" ? token.claims.customerId : "";
-  }
-
-  useEffect(() => {
-    void staffId();
-  }, [user]);
-
-  async function onConfirm() {
-    if (!booking) return;
-    if (photo) {
-      const photoError = evidencePhotoError(photo);
-      if (photoError) {
-        setMessage(photoError);
-        return;
-      }
-    }
-    const recordedBy = await staffId();
-    if (!recordedBy) {
-      setMessage("This phone cannot confirm a booking.");
-      return;
-    }
-    setBusy("confirm");
-    setMessage("");
-    try {
-      const noteText = notes.trim();
-      await confirmOfflineBooking({
-        booking,
-        recordedBy,
-        photo,
-        notes: noteText || undefined,
-      });
-      setPhoto(null);
-      setNotes("UPI");
-      setAskConfirm(false);
-      await reload();
-    } catch {
-      setMessage("Could not confirm this booking.");
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  async function onCancelPending() {
-    if (!booking) return;
-    const recordedBy = await staffId();
-    if (!recordedBy) {
-      setMessage("This phone cannot cancel a booking.");
-      return;
-    }
-    setBusy("cancel");
-    setMessage("");
-    try {
-      await markOfflineCancelled({ booking, recordedBy });
-      setAskCancel(false);
-      await reload();
-    } catch {
-      setMessage("Could not cancel this booking.");
-    } finally {
-      setBusy(null);
-    }
   }
 
   async function onInvoice() {
@@ -343,7 +261,7 @@ export function BookingDetail({ id }: { id: string }) {
 
   return (
     <div className={styles.desk}>
-      <BookingStatusStepper type={booking.type} status={booking.status} paid={Boolean(booking.payment)} />
+      <BookingStatusActions booking={booking} recordedBy={staffId} onDone={reload} onError={setMessage} />
       <BookingSection title="Dates">
         <div className={styles.dateCard}>
           <div className={styles.datePoint}>
@@ -369,67 +287,8 @@ export function BookingDetail({ id }: { id: string }) {
         </div>
       </BookingSection>
 
-      {pendingOffline ? (
-        <BookingSection title="Confirm">
-          <p className={catalog.note}>Check overlapping dates before confirm. The product does not block confirm.</p>
-          <div className={catalog.formActions}>
-            <button
-              type="button"
-              className={catalog.primary}
-              disabled={busy !== null || Boolean(photo && evidencePhotoError(photo))}
-              onClick={() => setAskConfirm(true)}
-            >
-              {busy === "confirm" ? "Saving…" : "Confirm"}
-            </button>
-            <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => setAskCancel(true)}>
-              {busy === "cancel" ? "Saving…" : "Cancel"}
-            </button>
-          </div>
-          <div className={catalog.fields}>
-            <label className={catalog.label}>
-              Assets (optional)
-              <input
-                className={catalog.fileInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                disabled={busy !== null}
-                onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
-              />
-            </label>
-            <label className={catalog.label}>
-              Notes (optional)
-              <input
-                className={catalog.input}
-                value={notes}
-                disabled={busy !== null}
-                onChange={(event) => setNotes(event.target.value)}
-              />
-            </label>
-          </div>
-          {photoPreview ? <img className={styles.evidenceImg} src={photoPreview} alt="" /> : null}
-          {evidenceAudits.length > 0 ? (
-            <ul className={styles.items}>
-              {evidenceAudits.map((audit) => (
-                <li key={audit.id} className={styles.item}>
-                  <p className={styles.hitMeta}>{audit.notes || "Assets"}</p>
-                  {audit.assets?.map((asset) => (
-                    <EvidenceThumb key={asset.url} stored={asset.url} />
-                  ))}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-        </BookingSection>
-      ) : null}
-
-      {booking.type === "offline" && booking.status !== "pending" ? (
-        <BookingLifecycle
-          booking={booking}
-          recordedBy={staffId}
-          isAdmin={isAdmin}
-          onDone={reload}
-          onError={setMessage}
-        />
+      {booking.type === "offline" ? (
+        <BookingLifecycle booking={booking} recordedBy={staffId} onDone={reload} onError={setMessage} />
       ) : null}
 
       <BookingSection title="Customer">
@@ -588,25 +447,6 @@ export function BookingDetail({ id }: { id: string }) {
         </p>
       ) : null}
 
-      {askConfirm && booking ? (
-        <ConfirmDialog
-          title="Confirm this booking?"
-          body={`Records one payment of ${rupees(booking.totalPrices.amount)} covering rental, delivery, pickup, and the security deposit. Ops must have checked overlapping dates.`}
-          confirmLabel="Confirm"
-          onCancel={() => setAskConfirm(false)}
-          onConfirm={() => void onConfirm()}
-        />
-      ) : null}
-
-      {askCancel && booking ? (
-        <ConfirmDialog
-          title="Cancel this booking?"
-          body="Direct cancel from pending. No refund and no documents."
-          confirmLabel="Cancel"
-          onCancel={() => setAskCancel(false)}
-          onConfirm={() => void onCancelPending()}
-        />
-      ) : null}
     </div>
   );
 }
