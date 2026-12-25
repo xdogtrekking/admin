@@ -92,10 +92,6 @@ function BookingDetailHold({ id }: { id: string }) {
         </nav>
         <Shimmer width="6.5rem" />
       </div>
-      <div className={styles.deskActions}>
-        <Shimmer className={styles.holdAction} />
-        <Shimmer className={styles.holdAction} />
-      </div>
       <div className={styles.identityStrip}>
         <Shimmer width="5.5rem" />
         <Shimmer width="3.5rem" />
