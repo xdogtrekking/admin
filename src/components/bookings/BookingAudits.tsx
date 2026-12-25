@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import {
-  AUDIT_EVENT_TYPES,
-  REFUND_CHOICES,
   auditFromData,
   bookingFromData,
   rupees,
@@ -12,18 +10,13 @@ import {
   type BookingAudit,
   type BookingDoc,
   type BookingStatus,
-  type RefundChoice,
 } from "@/lib/bookings";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
-import { OptionMenu } from "@/components/OptionMenu";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingStatusIcon } from "./BookingStatus";
 import styles from "./bookings.module.css";
-
-const EVENT_FILTERS = ["all", ...AUDIT_EVENT_TYPES] as const;
-const REFUND_FILTERS = ["all", "any", ...REFUND_CHOICES] as const;
 
 function auditWhen(iso: string): string {
   const parsed = new Date(iso);
@@ -103,10 +96,6 @@ export function BookingAudits({ id }: { id: string }) {
   const [audits, setAudits] = useState<BookingAudit[]>([]);
   const [recorders, setRecorders] = useState<Record<string, { name: string; photo: string }>>({});
   const [message, setMessage] = useState("");
-  const [eventFilter, setEventFilter] = useState<(typeof EVENT_FILTERS)[number]>("all");
-  const [refundFilter, setRefundFilter] = useState<(typeof REFUND_FILTERS)[number]>("all");
-  const eventFilterId = useId();
-  const refundFilterId = useId();
 
   useEffect(() => {
     let alive = true;
@@ -174,16 +163,6 @@ export function BookingAudits({ id }: { id: string }) {
     };
   }, [id]);
 
-  const visible = useMemo(() => {
-    return audits.filter((audit) => {
-      if (eventFilter !== "all" && audit.eventType !== eventFilter) return false;
-      if (refundFilter === "all") return true;
-      if (refundFilter === "any") return Boolean(audit.refundType && audit.refundType !== "none");
-      if (refundFilter === "none") return !audit.refundType || audit.refundType === "none";
-      return audit.refundType === refundFilter;
-    });
-  }, [audits, eventFilter, refundFilter]);
-
   if (status === "loading") {
     return (
       <div className={styles.desk} aria-busy="true">
@@ -227,30 +206,8 @@ export function BookingAudits({ id }: { id: string }) {
       <p className={styles.hitMeta}>
         {booking.type} · {booking.status} · {booking.id}
       </p>
-      <div className={styles.auditFilters}>
-        <div className={catalog.filter}>
-          <span id={eventFilterId}>Event</span>
-          <OptionMenu
-            labelledBy={eventFilterId}
-            value={eventFilter}
-            options={EVENT_FILTERS}
-            onChange={(value) => setEventFilter(value as (typeof EVENT_FILTERS)[number])}
-          />
-        </div>
-        <div className={catalog.filter}>
-          <span id={refundFilterId}>Refund</span>
-          <OptionMenu
-            labelledBy={refundFilterId}
-            value={refundFilter}
-            options={REFUND_FILTERS}
-            onChange={(value) => setRefundFilter(value as RefundChoice | "all" | "any")}
-          />
-        </div>
-      </div>
       {audits.length === 0 ? (
         <p className={catalog.note}>No audit events on this booking.</p>
-      ) : visible.length === 0 ? (
-        <p className={catalog.note}>No audit events match these filters.</p>
       ) : (
         <div className={styles.listTable}>
           <div className={`${styles.listHead} ${styles.auditHead}`}>
@@ -261,7 +218,7 @@ export function BookingAudits({ id }: { id: string }) {
             <span>Amount</span>
           </div>
           <ul className={styles.listRows}>
-            {visible.map((audit) => {
+            {audits.map((audit) => {
               const person = recorders[audit.customerId] ?? { name: "Unnamed customer", photo: "" };
               return (
               <li key={audit.id}>
