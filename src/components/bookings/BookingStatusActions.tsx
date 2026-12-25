@@ -12,11 +12,9 @@ import {
   markRequestedPending,
   refundOnlineConfirmedCancel,
   resolveRefundAmount,
-  OFFLINE_PAYMENT_METHODS,
   REFUND_CHOICES,
   type BookingDoc,
   type BookingStatus,
-  type OfflinePaymentMethod,
   type RefundChoice,
 } from "@/lib/bookings";
 import { FilePick } from "@/components/FilePick";
@@ -45,12 +43,10 @@ export function BookingStatusActions({
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
-  const [method, setMethod] = useState<OfflinePaymentMethod>("upi");
   const [refundType, setRefundType] = useState<RefundChoice>("none");
   const [refundAmount, setRefundAmount] = useState("");
   const [refundExternalId, setRefundExternalId] = useState("");
   const titleId = useId();
-  const methodId = useId();
   const refundTypeId = useId();
   const dismissRef = useRef<HTMLButtonElement>(null);
 
@@ -58,7 +54,6 @@ export function BookingStatusActions({
     setTarget(null);
     setPhotos([]);
     setNotes("");
-    setMethod("upi");
     setRefundType("none");
     setRefundAmount("");
     setRefundExternalId("");
@@ -113,7 +108,6 @@ export function BookingStatusActions({
         await confirmOfflineBooking({
           booking,
           recordedBy: staffId,
-          method,
           photos,
           notes: noteText,
         });
@@ -218,18 +212,6 @@ export function BookingStatusActions({
             ) : null}
             {collectRefund ? <p className={catalog.note}>Refund is none, partial, or full. Amount appears only for partial or full.</p> : null}
             <div className={catalog.fields}>
-              {target === "confirmed" && booking.type === "offline" ? (
-                <label className={catalog.label}>
-                  <span id={methodId}>Payment method</span>
-                  <OptionMenu
-                    labelledBy={methodId}
-                    value={method}
-                    options={OFFLINE_PAYMENT_METHODS}
-                    disabled={busy}
-                    onChange={(value) => setMethod(value as OfflinePaymentMethod)}
-                  />
-                </label>
-              ) : null}
               {collectRefund ? (
                 <>
                   <label className={catalog.label}>
