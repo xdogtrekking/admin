@@ -93,19 +93,50 @@
   color: inherit;
   font: inherit;
   white-space: nowrap;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--space-12)) 0,
+    100% 50%,
+    calc(100% - var(--space-12)) 100%,
+    0 100%,
+    var(--space-12) 50%
+  );
   transition:
     color var(--duration-base) var(--ease-standard),
     background-color var(--duration-base) var(--ease-standard);
 }
 
-.crumb[data-place="start"] .crumbLabel,
-.crumb[data-place="only"] .crumbLabel {
+.crumb[data-place="start"] .crumbLabel {
   padding-left: var(--space-16);
+  clip-path: polygon(
+    var(--radius-lg) 0,
+    calc(100% - var(--space-12)) 0,
+    100% 50%,
+    calc(100% - var(--space-12)) 100%,
+    var(--radius-lg) 100%,
+    0 calc(100% - var(--radius-lg)),
+    0 var(--radius-lg)
+  );
 }
 
-.crumb[data-place="end"] .crumbLabel,
-.crumb[data-place="only"] .crumbLabel {
+.crumb[data-place="end"] .crumbLabel {
   padding-right: var(--space-16);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--radius-lg)) 0,
+    100% var(--radius-lg),
+    100% calc(100% - var(--radius-lg)),
+    calc(100% - var(--radius-lg)) 100%,
+    0 100%,
+    var(--space-12) 50%
+  );
+}
+
+.crumb[data-place="only"] .crumbLabel {
+  padding-left: var(--space-16);
+  padding-right: var(--space-16);
+  clip-path: none;
+  border-radius: var(--radius-lg);
 }
 
 .crumb[data-current="true"] .crumbLabel {
