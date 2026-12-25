@@ -43,44 +43,16 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  color: var(--status-color, var(--color-brand-primary));
+  color: var(--color-brand-primary);
   pointer-events: none;
 }
 
-/* UNVERIFIED, proposed, pending Avinash's confirmation — docs has semantic tokens, not one colour per booking status. */
-.crumb[data-status="requested"],
-.statusMark[data-status="requested"] {
-  --status-color: var(--color-info-text);
+.crumb[data-status="completed"] .crumbOutline {
+  color: var(--color-success-text);
 }
 
-.crumb[data-status="pending"],
-.statusMark[data-status="pending"] {
-  --status-color: var(--color-warning-text);
-}
-
-.crumb[data-status="confirmed"],
-.statusMark[data-status="confirmed"] {
-  --status-color: var(--color-success-text);
-}
-
-.crumb[data-status="delivered"],
-.statusMark[data-status="delivered"] {
-  --status-color: var(--color-brand-primary);
-}
-
-.crumb[data-status="returned"],
-.statusMark[data-status="returned"] {
-  --status-color: var(--color-brand-hover);
-}
-
-.crumb[data-status="completed"],
-.statusMark[data-status="completed"] {
-  --status-color: var(--color-ink-primary);
-}
-
-.crumb[data-status="cancelled"],
-.statusMark[data-status="cancelled"] {
-  --status-color: var(--color-danger-text);
+.crumb[data-status="cancelled"] .crumbOutline {
+  color: var(--color-danger-text);
 }
 
 .crumbShape {
@@ -223,11 +195,18 @@
   box-shadow: var(--shadow-focus);
 }
 
-.statusMark.statusMark {
+.statusMark {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  color: var(--status-color);
+}
+
+.statusMark.statusMark[data-status="completed"] {
+  color: var(--color-success-text);
+}
+
+.statusMark.statusMark[data-status="cancelled"] {
+  color: var(--color-danger-text);
 }
 
 .intro {
