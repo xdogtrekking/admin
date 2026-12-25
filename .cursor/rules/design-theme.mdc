@@ -1,16 +1,6 @@
 ---
-description: Design theme pointer to xdogtrekking/docs → design/. Docs is strictly authoritative; Extraction-first ABSOLUTE ZERO TOLERANCE; UNVERIFIED not decided; reference only; no local overrides. Loaded last in the design stack.
-alwaysApply: true
+description: Design lives in xdogtrekking/docs → design/. Use only for UI or styling changes.
+alwaysApply: false
 ---
 
-# Design theme (reference only)
-
-**Docs is strictly authoritative.** Load order: 1) Anthropic frontend-design skill, 2) Vercel web-design and React best-practice skills, 3) **DESIGN** = [`xdogtrekking/docs` → `design/DESIGN.md`](https://github.com/xdogtrekking/docs/blob/b89a260d307a71ebf0c488668c683c716405d931/design/DESIGN.md) (docs commit `b89a260d307a71ebf0c488668c683c716405d931`, includes **Responsiveness**, Admin density, **Extraction-first — ABSOLUTE, ZERO TOLERANCE**, shared `design/common.css`), 4) this file.
-
-This file is a **pointer only**. It does **not** author or override colours, tokens, typography, spacing, radius, shadows, motion, breakpoints, responsiveness, or component styling. Admin density is defined in docs, not here.
-
-**Shared CSS.** Fetch `docs` → `design/common.css` at build/dev from the pinned commit in `scripts/docs-design-pin.mjs` (`DOCS_READ_TOKEN`). Bundle via `src/styles/xdog-common.css` (gitignored). Do not commit that file or redefine its `:root` tokens in `globals.css`.
-
-**Hard rule.** This repo makes NO local design decisions. Every design decision lives only in `xdogtrekking/docs` → `design/`. Follow docs’ **Extraction-first — ABSOLUTE, ZERO TOLERANCE**: every design value must be backed by extraction or marked `UNVERIFIED, proposed, pending Avinash's confirmation`. **UNVERIFIED values must not be treated as decided.** If you hit a design gap or ambiguity, flag it and propose an addition to the docs canonical files instead of deciding locally.
-
-Any token or responsiveness change is made in **docs first**, then applied here by re-pinning and rebuilding. Stay in sync with docs on every commit.
+Design is defined in xdogtrekking/docs → `design/` (tokens via `design/common.css`). Make no local design decisions; for gaps, propose a docs change. Open only the specific docs section a task needs.
