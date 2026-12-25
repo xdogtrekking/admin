@@ -341,25 +341,57 @@ export async function markOfflineReturned(input: {
   await patchBooking(input.booking.id, patch);
 }
 
-export async function markOfflineCancelled(input: {
+export async function markOfflineCompleted(input: {
   booking: BookingDoc;
   recordedBy: string;
   notes?: string;
   photos?: File[];
 }): Promise<void> {
+  if (input.booking.type !== "offline") throw new Error("Only an offline booking can be completed here.");
+  if (input.booking.status !== "returned") {
+    throw new Error("Complete a returned booking.");
+  }
+  await patchBooking(input.booking.id, { status: "completed" satisfies BookingStatus });
+  await writeStatusAudit({
+    bookingId: input.booking.id,
+    eventType: "completed",
+    recordedBy: input.recordedBy,
+    notes: input.notes,
+    photos: input.photos,
+  });
+}
+
+export async function markOfflineCancelled(input: {
+  booking: BookingDoc;
+  recordedBy: string;
+  notes?: string;
+  photos?: File[];
+  refundAmount?: number | null;
+  refundExternalId?: string;
+}): Promise<void> {
   if (input.booking.type !== "offline" || (input.booking.status !== "pending" && input.booking.status !== "confirmed")) {
-    throw new Error("Cancel an offline booking from pending or confirmed, before delivery.");
+    throw new Error("Cancel an offline booking from pending or confirmed.");
   }
   const notes = input.notes?.trim() || undefined;
   const photos = input.booking.status === "pending" ? undefined : input.photos;
-  await patchBooking(input.booking.id, { status: "cancelled" satisfies BookingStatus });
-  await writeStatusAudit({
+  const auditId = await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "cancelled",
     recordedBy: input.recordedBy,
     notes,
     photos,
   });
+  const patch: Record<string, unknown> = { status: "cancelled" satisfies BookingStatus };
+  if (input.booking.status === "confirmed" && input.refundAmount != null) {
+    if (!Number.isFinite(input.refundAmount) || input.refundAmount < 0) {
+      throw new Error("Enter a refund amount of zero or more.");
+    }
+    const refund: Record<string, unknown> = { amount: input.refundAmount, auditId };
+    const externalId = input.refundExternalId?.trim();
+    if (externalId) refund.externalId = externalId;
+    patch.refund = refund;
+  }
+  await patchBooking(input.booking.id, patch);
   if (input.booking.status === "confirmed" && input.booking.invoice) {
     await forfeitBookingInvoice(input.booking.id);
     await writeStatusAudit({
@@ -369,28 +401,6 @@ export async function markOfflineCancelled(input: {
       notes: "invoice forfeited",
     });
   }
-}
-
-export async function markOfflineRefunded(input: {
-  booking: BookingDoc;
-  recordedBy: string;
-  notes: string;
-}): Promise<void> {
-  if (input.booking.type !== "offline" || (input.booking.status !== "confirmed" && input.booking.status !== "pending")) {
-    throw new Error("Mark refunded when ops cannot fulfil this offline booking.");
-  }
-  if (input.booking.status === "pending" || !input.booking.payment) {
-    throw new Error("Confirm the booking before marking it refunded.");
-  }
-  const notes = input.notes.trim();
-  if (!notes) throw new Error("Refund notes are required.");
-  await patchBooking(input.booking.id, { status: "refunded" satisfies BookingStatus });
-  await writeStatusAudit({
-    bookingId: input.booking.id,
-    eventType: "refunded",
-    recordedBy: input.recordedBy,
-    notes,
-  });
 }
 
 export async function uploadOfflineInvoice(bookingId: string, pdf: Uint8Array): Promise<void> {

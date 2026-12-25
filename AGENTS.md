@@ -12,7 +12,7 @@ Planning docs live in private `xdogtrekking/docs` (`plan.md`, `BUILD_CHECKLIST.m
 - **Data & Auth:** Firestore + Firebase Auth (phone OTP, +91). Client config inlined in `src/lib/firebase.ts` (admin web app, not env vars, not website IDs).
 - **Rules & CI:** Canonical rules live in `xdogtrekking/docs/firebase/` (never edit here; console is never source of truth). CI pulls docs via `DOCS_READ_TOKEN` and deploys with `FIREBASE_SERVICE_ACCOUNT` on push to `main`. See `FIREBASE_SETUP.md`.
 - **Search:** Browser-side `catalog.json` filtered with MiniSearch.
-- **Order statuses:** `confirmed`, `delivered`, `returned`, `cancelled`, `refunded`.
+- **Order statuses:** `pending`, `confirmed`, `delivered`, `returned`, `completed`, `cancelled`. Cancel only from `pending` or `confirmed`.
 - Do not add other backends/databases; check `docs/plan.md` ("Agreed decisions") first.
 
 ## Design (docs is strictly authoritative)

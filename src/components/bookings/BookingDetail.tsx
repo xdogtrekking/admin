@@ -176,9 +176,7 @@ export function BookingDetail({ id }: { id: string }) {
         loadCustomer(next.customerId),
         loadLines(next),
         getDocs(collection(getFirebaseFirestore(), "bookings", next.id, "audits")),
-        next.status === "pending" || next.status === "ready" || next.status === "failed"
-          ? Promise.resolve(null)
-          : invoiceDownloadUrl(next.id),
+        next.status === "pending" ? Promise.resolve(null) : invoiceDownloadUrl(next.id),
       ]);
       setBooking(next);
       setCustomer(chosen);

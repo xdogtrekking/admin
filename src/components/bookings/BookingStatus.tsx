@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BOOKING_STATUSES, bookingsStatusesPath, type BookingStatus, type BookingType } from "@/lib/bookings";
+import { bookingsStatusesPath, type BookingStatus, type BookingType } from "@/lib/bookings";
 import { openAppPath } from "@/lib/appPath";
 import { Icon } from "@/components/Icon";
 import type { DocsIconName } from "@/components/icons";
@@ -10,28 +10,22 @@ import styles from "./bookings.module.css";
 /** Locked schema order. Display only. */
 const STATUS_ICONS: Record<BookingStatus, DocsIconName> = {
   pending: "clock",
-  ready: "document",
-  failed: "alert",
   confirmed: "check",
   delivered: "truck",
   returned: "return",
+  completed: "package",
   cancelled: "ban",
-  refunded: "receipt",
 };
 
-const OFFLINE_PATH: BookingStatus[] = ["pending", "confirmed", "delivered", "returned"];
+const FULFILLMENT_PATH: BookingStatus[] = ["pending", "confirmed", "delivered", "returned", "completed"];
 
 /**
- * Offline stays on pending → confirmed → delivered → returned.
- * cancelled and refunded appear only when that is the current status.
- * ready and failed stay off that path.
+ * Shared path: pending → confirmed → delivered → returned → completed.
+ * cancelled appears on the breadcrumb when that is the current status.
  */
-export function statusSteps(type: BookingType, status: BookingStatus, paid = true): BookingStatus[] {
-  if (type !== "offline") return [...BOOKING_STATUSES];
+export function statusSteps(_type: BookingType, status: BookingStatus, paid = true): BookingStatus[] {
   if (status === "cancelled") return paid ? ["pending", "confirmed", "cancelled"] : ["pending", "cancelled"];
-  if (status === "refunded") return ["pending", "confirmed", "refunded"];
-  if (status === "ready" || status === "failed") return ["pending", status];
-  return OFFLINE_PATH;
+  return FULFILLMENT_PATH;
 }
 
 export function BookingStatusIcon({ status, size = 16 }: { status: BookingStatus; size?: number }) {
@@ -84,9 +78,9 @@ export function CrumbOutline({ place }: { place: CrumbPlace }) {
 }
 
 export function nextOfflineStatus(status: BookingStatus): BookingStatus | null {
-  const index = OFFLINE_PATH.indexOf(status);
-  if (index < 0 || index >= OFFLINE_PATH.length - 1) return null;
-  return OFFLINE_PATH[index + 1] ?? null;
+  const index = FULFILLMENT_PATH.indexOf(status);
+  if (index < 0 || index >= FULFILLMENT_PATH.length - 1) return null;
+  return FULFILLMENT_PATH[index + 1] ?? null;
 }
 
 export function BookingStatusStepper({

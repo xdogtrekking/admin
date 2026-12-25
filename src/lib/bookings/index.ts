@@ -33,7 +33,7 @@ export {
   markOfflineDelivered,
   markOfflineReturned,
   markOfflineCancelled,
-  markOfflineRefunded,
+  markOfflineCompleted,
   uploadOfflineInvoice,
   saveBookingInvoice,
   invoiceDownloadUrl,
