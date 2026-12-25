@@ -197,15 +197,9 @@ export function BookingStatusActions({
           if (status !== next) return;
           setTarget(status);
         }}
+        onCancel={canCancel ? () => setTarget("cancelled") : undefined}
         busy={busy}
       />
-      {canCancel ? (
-        <div className={catalog.formActions}>
-          <button type="button" className={catalog.ghost} disabled={busy} onClick={() => setTarget("cancelled")}>
-            Cancel booking
-          </button>
-        </div>
-      ) : null}
       {target ? (
         <div
           className={catalog.confirmScrim}

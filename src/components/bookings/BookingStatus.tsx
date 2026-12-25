@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { bookingsStatusesPath, type BookingStatus, type BookingType } from "@/lib/bookings";
 import { openAppPath } from "@/lib/appPath";
 import { Icon } from "@/components/Icon";
@@ -44,35 +44,38 @@ export function BookingStatusIcon({ status, size = 16 }: { status: BookingStatus
 
 export type CrumbPlace = "only" | "start" | "mid" | "end";
 
-function crumbOutlinePath(place: CrumbPlace, width: number, height: number): string {
+/** Traces the crumb clip shape exactly (notch = 12px, corners = label border radius). */
+function crumbOutlinePath(place: CrumbPlace, width: number, height: number, radius: number): string {
   const notch = 12;
-  const radius = 12;
-  const inset = 5;
-  const left = inset;
-  const top = inset;
-  const right = width - inset;
-  const bottom = height - inset;
+  const s = 0.75;
+  const l = s;
+  const t = s;
+  const r = width - s;
+  const b = height - s;
   const mid = height / 2;
-  if (place === "only") {
-    return `M ${left + radius} ${top} H ${right - radius} Q ${right} ${top} ${right} ${top + radius} V ${bottom - radius} Q ${right} ${bottom} ${right - radius} ${bottom} H ${left + radius} Q ${left} ${bottom} ${left} ${bottom - radius} V ${top + radius} Q ${left} ${top} ${left + radius} ${top} Z`;
-  }
-  if (place === "start") {
-    return `M ${left + radius} ${top} H ${right - notch} L ${right} ${mid} L ${right - notch} ${bottom} H ${left + radius} Q ${left} ${bottom} ${left} ${bottom - radius} V ${top + radius} Q ${left} ${top} ${left + radius} ${top} Z`;
-  }
-  if (place === "end") {
-    return `M ${left} ${top} H ${right - radius} Q ${right} ${top} ${right} ${top + radius} V ${bottom - radius} Q ${right} ${bottom} ${right - radius} ${bottom} H ${left} L ${left + notch} ${mid} Z`;
-  }
-  return `M ${left} ${top} H ${right - notch} L ${right} ${mid} L ${right - notch} ${bottom} H ${left} L ${left + notch} ${mid} Z`;
+  const rad = Math.max(0, Math.min(radius - s, (b - t) / 2));
+  const arc = (x: number, y: number) => `A ${rad} ${rad} 0 0 1 ${x} ${y}`;
+  const leftRound = `H ${l + rad} ${arc(l, b - rad)} V ${t + rad} ${arc(l + rad, t)}`;
+  const rightRound = () => `H ${r - rad} ${arc(r, t + rad)} V ${b - rad} ${arc(r - rad, b)}`;
+  if (place === "only") return `M ${l + rad} ${t} ${rightRound()} ${leftRound} Z`;
+  if (place === "start") return `M ${l + rad} ${t} H ${r - notch} L ${r} ${mid} L ${r - notch} ${b} ${leftRound} Z`;
+  if (place === "end") return `M ${l} ${t} ${rightRound()} H ${l} L ${l + notch} ${mid} Z`;
+  return `M ${l} ${t} H ${r - notch} L ${r} ${mid} L ${r - notch} ${b} H ${l} L ${l + notch} ${mid} Z`;
 }
 
 export function CrumbOutline({ place }: { place: CrumbPlace }) {
   const ref = useRef<SVGSVGElement>(null);
-  const [box, setBox] = useState({ w: 0, h: 52 });
+  const [box, setBox] = useState({ w: 0, h: 36, r: 0 });
 
   useEffect(() => {
     const host = ref.current?.parentElement;
     if (!host) return;
-    const read = () => setBox({ w: host.clientWidth + 16, h: host.clientHeight + 16 });
+    const read = () => {
+      const label = host.querySelector<HTMLElement>("[data-crumb-label]");
+      const css = label ? getComputedStyle(label) : null;
+      const r = css ? parseFloat(css.borderTopLeftRadius) || parseFloat(css.borderTopRightRadius) || 0 : 0;
+      setBox({ w: host.clientWidth, h: host.clientHeight, r });
+    };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(host);
@@ -83,12 +86,12 @@ export function CrumbOutline({ place }: { place: CrumbPlace }) {
   return (
     <svg ref={ref} className={styles.crumbOutline} viewBox={`0 0 ${box.w} ${box.h}`} aria-hidden="true">
       <path
-        d={crumbOutlinePath(place, box.w, box.h)}
+        d={crumbOutlinePath(place, box.w, box.h, box.r)}
         fill="none"
         stroke="currentColor"
-        strokeWidth="1"
-        strokeLinejoin="miter"
-        strokeMiterlimit="8"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        vectorEffect="non-scaling-stroke"
       />
     </svg>
   );
@@ -106,12 +109,15 @@ export function nextOfflineStatus(status: BookingStatus): BookingStatus | null {
   return nextBookingStatus("offline", status);
 }
 
+type Branch = { left: number; path: string; width: number; height: number };
+
 export function BookingStatusStepper({
   type,
   status,
   paid = true,
   next = null,
   onNext,
+  onCancel,
   busy = false,
 }: {
   type: BookingType;
@@ -119,49 +125,118 @@ export function BookingStatusStepper({
   paid?: boolean;
   next?: BookingStatus | null;
   onNext?: (status: BookingStatus) => void;
+  /** When set, a cancel crumb branches off pending on a second line. */
+  onCancel?: () => void;
   busy?: boolean;
 }) {
   const steps = statusSteps(type, status, paid);
+  const flowRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLDivElement>(null);
+  const [branch, setBranch] = useState<Branch | null>(null);
+  const showCancel = Boolean(onCancel) && status !== "cancelled" && steps.includes("pending");
+
+  useLayoutEffect(() => {
+    const flow = flowRef.current;
+    if (!showCancel || !flow) {
+      setBranch(null);
+      return;
+    }
+    const read = () => {
+      const pending = flow.querySelector<HTMLElement>('li[data-status="pending"]');
+      const anchor = flow.querySelector<HTMLElement>('li[data-status="confirmed"]') ?? pending;
+      const cancel = cancelRef.current;
+      if (!pending || !anchor || !cancel) return;
+      const x = pending.offsetLeft + pending.offsetWidth / 2;
+      const y0 = pending.offsetTop + pending.offsetHeight;
+      const left = anchor.offsetLeft;
+      const y1 = cancel.offsetTop + cancel.offsetHeight / 2;
+      setBranch({
+        left,
+        path: `M ${x} ${y0} V ${y1} H ${left}`,
+        width: flow.scrollWidth,
+        height: flow.scrollHeight,
+      });
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(flow);
+    return () => observer.disconnect();
+  }, [showCancel, type, status, paid]);
+
   return (
     <div className={styles.statusTrack}>
       <nav aria-label="Booking status">
-        <ol className={styles.breadcrumb}>
-          {steps.map((step, index) => {
-            const current = step === status;
-            const canMove = Boolean(onNext && next && step === next);
-            const place = steps.length === 1 ? "only" : index === 0 ? "start" : index === steps.length - 1 ? "end" : "mid";
-            return (
-              <li
-                key={step}
-                className={styles.crumb}
-                data-status={step}
-                data-current={current ? "true" : "false"}
-                data-next={canMove ? "true" : "false"}
-                data-place={place}
-              >
-                {current ? <CrumbOutline place={place} /> : null}
-                <span className={styles.crumbShape}>
-                  {canMove ? (
+        <div ref={flowRef} className={styles.crumbFlow}>
+          <ol className={styles.breadcrumb}>
+            {steps.map((step, index) => {
+              const current = step === status;
+              const canMove = Boolean(onNext && next && step === next);
+              const place = steps.length === 1 ? "only" : index === 0 ? "start" : index === steps.length - 1 ? "end" : "mid";
+              return (
+                <li
+                  key={step}
+                  className={styles.crumb}
+                  data-status={step}
+                  data-current={current ? "true" : "false"}
+                  data-next={canMove ? "true" : "false"}
+                  data-place={place}
+                >
+                  {current ? <CrumbOutline place={place} /> : null}
+                  <span className={styles.crumbShape}>
+                    {canMove ? (
+                      <button
+                        type="button"
+                        data-crumb-label
+                        className={`${styles.crumbLabel} ${styles.crumbButton}`}
+                        disabled={busy}
+                        onClick={() => onNext?.(step)}
+                      >
+                        <BookingStatusIcon status={step} />
+                        <span>{step}</span>
+                      </button>
+                    ) : (
+                      <span data-crumb-label className={styles.crumbLabel} aria-current={current ? "step" : undefined}>
+                        <BookingStatusIcon status={step} />
+                        <span>{step}</span>
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+          {showCancel ? (
+            <>
+              {branch ? (
+                <svg
+                  className={styles.crumbBranchLine}
+                  width={branch.width}
+                  height={branch.height}
+                  viewBox={`0 0 ${branch.width} ${branch.height}`}
+                  aria-hidden="true"
+                >
+                  <path d={branch.path} fill="none" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+              ) : null}
+              <div className={styles.crumbBranch} style={{ paddingLeft: branch?.left ?? 0 }}>
+                <div ref={cancelRef} className={styles.crumb} data-status="cancelled" data-place="only" data-next="true">
+                  <span className={styles.crumbShape}>
                     <button
                       type="button"
+                      data-crumb-label
                       className={`${styles.crumbLabel} ${styles.crumbButton}`}
                       disabled={busy}
-                      onClick={() => onNext?.(step)}
+                      onClick={() => onCancel?.()}
                     >
-                      <BookingStatusIcon status={step} />
-                      <span>{step}</span>
+                      <BookingStatusIcon status="cancelled" />
+                      <span>cancel</span>
                     </button>
-                  ) : (
-                    <span className={styles.crumbLabel} aria-current={current ? "step" : undefined}>
-                      <BookingStatusIcon status={step} />
-                      <span>{step}</span>
-                    </span>
-                  )}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+                  </span>
+                </div>
+              </div>
+            </>
+          ) : null}
+        </div>
       </nav>
       <button
         type="button"
