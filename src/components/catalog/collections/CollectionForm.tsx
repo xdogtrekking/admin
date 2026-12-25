@@ -20,6 +20,7 @@ import {
   type ProductStatus,
 } from "@/lib/catalog";
 import { descriptionHtmlFromStored } from "@/lib/catalog/descriptionHtml";
+import { FilePick } from "@/components/FilePick";
 import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import { DescriptionEditor } from "../products/DescriptionEditor";
@@ -367,16 +368,14 @@ export function CollectionForm({
                   />
                 </div>
                 {asset.type === "photo" ? (
-                  <label className={styles.label}>
+                  <div className={styles.label}>
                     Photo file
-                    <input
-                      className={styles.fileInput}
-                      type="file"
+                    <FilePick
                       accept="image/jpeg,image/png,image/webp,image/gif"
                       disabled={formBusy}
-                      onChange={(event) => void onPhotoFile(index, event.target.files?.[0])}
+                      onFiles={(files) => void onPhotoFile(index, files[0])}
                     />
-                  </label>
+                  </div>
                 ) : (
                   <label className={styles.label}>
                     URL

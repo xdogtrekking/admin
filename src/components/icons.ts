@@ -23,6 +23,7 @@ export const docsIconNames = [
   "user",
   "receipt",
   "document",
+  "image",
   "shield",
   "calendar",
   "chevron-down",

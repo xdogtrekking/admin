@@ -915,15 +915,6 @@
   box-shadow: var(--shadow-focus);
 }
 
-.fileInput {
-  width: 100%;
-  min-height: 36px;
-  padding: var(--space-4) 0;
-  color: var(--text-dark);
-  font: inherit;
-  font-size: var(--font-size-14);
-}
-
 .formActions {
   display: flex;
   flex-wrap: wrap;

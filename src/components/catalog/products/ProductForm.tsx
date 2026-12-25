@@ -30,6 +30,7 @@ import {
   type ProductStatus,
   type TagDoc,
 } from "@/lib/catalog";
+import { FilePick } from "@/components/FilePick";
 import { Icon } from "@/components/Icon";
 import { descriptionHtmlFromStored } from "@/lib/catalog/descriptionHtml";
 import { OptionMenu } from "@/components/OptionMenu";
@@ -743,16 +744,14 @@ export function ProductForm({
                   />
                 </div>
                 {asset.type === "photo" ? (
-                  <label className={styles.label}>
+                  <div className={styles.label}>
                     Photo file
-                    <input
-                      className={styles.fileInput}
-                      type="file"
+                    <FilePick
                       accept="image/jpeg,image/png,image/webp,image/gif"
                       disabled={formBusy}
-                      onChange={(event) => void onPhotoFile(index, event.target.files?.[0])}
+                      onFiles={(files) => void onPhotoFile(index, files[0])}
                     />
-                  </label>
+                  </div>
                 ) : (
                   <label className={styles.label}>
                     URL

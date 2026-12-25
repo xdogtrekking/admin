@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { recordOfflinePickup, rupees, type BookingDoc } from "@/lib/bookings";
+import { FilePick } from "@/components/FilePick";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import styles from "./bookings.module.css";
 
@@ -85,17 +86,15 @@ export function BookingLifecycle({
                 onChange={(event) => setPickupNotes(event.target.value)}
               />
             </label>
-            <label className={catalog.label}>
+            <div className={catalog.label}>
               Assets
-              <input
-                className={catalog.fileInput}
-                type="file"
+              <FilePick
                 accept="image/jpeg,image/png,image/webp,image/gif"
                 multiple
                 disabled={busy}
-                onChange={(event) => setPickupPhotos(Array.from(event.target.files ?? []).slice(0, 4))}
+                onFiles={(files) => setPickupPhotos(files.slice(0, 4))}
               />
-            </label>
+            </div>
           </div>
         </section>
       ) : null}

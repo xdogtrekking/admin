@@ -19,6 +19,7 @@ import {
   type OfflinePaymentMethod,
   type RefundChoice,
 } from "@/lib/bookings";
+import { FilePick } from "@/components/FilePick";
 import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingStatusStepper, nextBookingStatus } from "./BookingStatus";
@@ -284,17 +285,15 @@ export function BookingStatusActions({
                   onChange={(event) => setNotes(event.target.value)}
                 />
               </label>
-              <label className={catalog.label}>
+              <div className={catalog.label}>
                 Assets (optional)
-                <input
-                  className={catalog.fileInput}
-                  type="file"
+                <FilePick
                   accept="image/jpeg,image/png,image/webp,image/gif"
                   multiple
                   disabled={busy}
-                  onChange={(event) => setPhotos(Array.from(event.target.files ?? []).slice(0, 4))}
+                  onFiles={(files) => setPhotos(files.slice(0, 4))}
                 />
-              </label>
+              </div>
             </div>
             <div className={catalog.confirmActions}>
               <button ref={dismissRef} type="button" className={catalog.confirmCancel} disabled={busy} onClick={() => setTarget(null)}>
