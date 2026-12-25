@@ -135,7 +135,7 @@ export function BookingStatusStepper({
   const [branch, setBranch] = useState<Branch | null>(null);
   const showCancel = Boolean(onCancel) && (status === "requested" || status === "pending" || status === "confirmed");
   const branchFrom = status === "confirmed" ? "confirmed" : status === "requested" ? "requested" : "pending";
-  const branchUnder = status === "confirmed" ? "delivered" : branchFrom;
+  const branchUnder = status === "confirmed" ? "delivered" : status === "pending" ? "confirmed" : branchFrom;
 
   useLayoutEffect(() => {
     const flow = flowRef.current;
