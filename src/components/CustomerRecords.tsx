@@ -18,7 +18,7 @@ import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch
 import { openAppPath } from "@/lib/appPath";
 import { bookingsCreatePath } from "@/lib/bookings";
 import { customerDetailPath, openCustomer, type RecordSection } from "@/lib/customerRoute";
-import { presentCartLines, type CartLineView } from "@/lib/customers/cartView";
+import { isCartConfigDoc, presentCartLines, type CartLineView } from "@/lib/customers/cartView";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { formatStoredPhone, telHref } from "@/lib/phone";
 import { useAuth } from "./AuthProvider";
@@ -762,7 +762,9 @@ export function CustomerDetail({ id }: { id: string }) {
     try {
       const snap = await getDocs(collection(getFirebaseFirestore(), "customers", customer.docId, "cart"));
       if (ticket !== cartRequest.current) return;
-      const lines = snap.docs.map((item) => cartLineFromData(item.id, item.data() as Record<string, unknown>));
+      const lines = snap.docs
+        .filter((item) => !isCartConfigDoc(item.id))
+        .map((item) => cartLineFromData(item.id, item.data() as Record<string, unknown>));
       const presented = await presentCartLines(lines);
       if (ticket !== cartRequest.current) return;
       setCartLines(presented);

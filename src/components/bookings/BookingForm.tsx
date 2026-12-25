@@ -21,6 +21,7 @@ import {
 } from "@/lib/bookings";
 import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset, type DayPrice } from "@/lib/catalog";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
+import { isCartConfigDoc } from "@/lib/customers/cartView";
 import { isIsoDate } from "@/lib/deskDate";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
@@ -243,6 +244,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         if (cancelled) return;
         const next: DraftLine[] = [];
         for (const row of snap.docs) {
+          if (isCartConfigDoc(row.id)) continue;
           const data = row.data() as Record<string, unknown>;
           const qty = typeof data.quantity === "number" && Number.isInteger(data.quantity) && data.quantity >= 1 ? data.quantity : 1;
           const productId = text(data.productId);

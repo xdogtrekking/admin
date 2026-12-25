@@ -65,10 +65,16 @@ async function loadRecords(collectionName: string, ids: string[]) {
   return Promise.all(ids.map(async (id) => [id, await readRecord(collectionName, id)] as const));
 }
 
+/** Sibling of cart lines. Dates live here; it is not a product or combo row. */
+export function isCartConfigDoc(docId: string): boolean {
+  return docId === "config";
+}
+
 /** Catalogue names and photos for lines already read from the cart. Does not write. */
 export async function presentCartLines(
   lines: Omit<CartLineView, "name" | "image" | "collectionName" | "pageUrl" | "members">[],
 ): Promise<CartLineView[]> {
+  lines = lines.filter((line) => !isCartConfigDoc(line.docId));
   const productIds = uniqueIds(lines.map((line) => line.productId));
   const comboIds = uniqueIds(lines.map((line) => line.comboId));
   const collectionIds = uniqueIds(lines.map((line) => line.collectionId));
