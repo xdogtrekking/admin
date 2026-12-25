@@ -204,7 +204,7 @@ export function BookingStatusActions({
         >
           <div className={catalog.confirm} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={trap}>
             <h2 id={titleId} className={catalog.confirmTitle}>
-              Move to {target}
+              Move to {target.charAt(0).toUpperCase() + target.slice(1)}
             </h2>
             {target === "pending" ? <p className={catalog.note}>Check stock, then set pending.</p> : null}
             {target === "confirmed" ? (
@@ -257,7 +257,7 @@ export function BookingStatusActions({
               {target === "completed" && booking.totalPrices.security <= 0 ? (
                 <p className={catalog.note}>No deposit, so the refund type is none.</p>
               ) : null}
-              <label className={catalog.label}>
+              <label className={`${catalog.label} ${catalog.fieldsWide}`}>
                 Notes (optional)
                 <textarea
                   className={catalog.textarea}
@@ -267,7 +267,7 @@ export function BookingStatusActions({
                   onChange={(event) => setNotes(event.target.value)}
                 />
               </label>
-              <div className={catalog.label}>
+              <div className={`${catalog.label} ${catalog.fieldsWide}`}>
                 Assets (optional)
                 <FilePick
                   accept="image/jpeg,image/png,image/webp,image/gif"
