@@ -24,7 +24,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
 import { Icon } from "@/components/Icon";
 import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
-import { Shimmer } from "@/components/Shimmer";
+import { Shimmer, shimmerClass } from "@/components/Shimmer";
 import { openAppPath } from "@/lib/appPath";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingLifecycle } from "./BookingLifecycle";
@@ -61,6 +61,139 @@ function BookingSection({ title, children }: { title: string; children: ReactNod
       <h3 className={styles.sectionTitle}>{title}</h3>
       {children}
     </section>
+  );
+}
+
+const HOLD_CRUMBS = ["pending", "confirmed", "delivered", "returned", "completed"] as const;
+const HOLD_AMOUNTS = ["Rental", "Delivery", "Pickup", "Security deposit", "GST"] as const;
+
+function BookingDetailHold({ id }: { id: string }) {
+  return (
+    <div className={`${styles.desk} ${styles.deskFill}`} aria-busy="true">
+      <div className={styles.statusTrack}>
+        <nav aria-label="Booking status">
+          <div className={styles.crumbFlow}>
+            <ol className={styles.breadcrumb}>
+              {HOLD_CRUMBS.map((step, index) => (
+                <li
+                  key={step}
+                  className={styles.crumb}
+                  data-place={index === 0 ? "start" : index === HOLD_CRUMBS.length - 1 ? "end" : "mid"}
+                >
+                  <span className={styles.crumbShape}>
+                    <span className={styles.crumbLabel}>
+                      <Shimmer className={styles.holdCrumb} />
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </nav>
+        <Shimmer width="6.5rem" />
+      </div>
+      <div className={styles.deskActions}>
+        <Shimmer className={styles.holdAction} />
+        <Shimmer className={styles.holdAction} />
+      </div>
+      <div className={styles.identityStrip}>
+        <Shimmer width="5.5rem" />
+        <Shimmer width="3.5rem" />
+        <Shimmer width="4.5rem" />
+        <Shimmer className={styles.holdPill} />
+      </div>
+
+      <div className={styles.deskGrid}>
+        <div className={styles.deskFacts}>
+          <BookingSection title="Dates">
+            <div className={styles.dateCard}>
+              <div className={styles.datePoint}>
+                <span className={styles.dateLabel}>Delivery</span>
+                <Shimmer className={styles.holdDate} />
+              </div>
+              <span className={styles.dateJoin} aria-hidden>
+                →
+              </span>
+              <div className={styles.datePoint}>
+                <span className={styles.dateLabel}>Pickup</span>
+                <Shimmer className={styles.holdDate} />
+              </div>
+            </div>
+          </BookingSection>
+
+          <BookingSection title="Customer">
+            <div className={styles.chosen}>
+              <div className={styles.identity}>
+                <Shimmer className={shimmerClass.photo} />
+                <span className={styles.itemCopy}>
+                  <Shimmer width="48%" />
+                  <Shimmer width="64%" />
+                  <Shimmer width="56%" />
+                </span>
+              </div>
+            </div>
+          </BookingSection>
+
+          <BookingSection title="Products">
+            <ul className={styles.items}>
+              <li className={styles.item}>
+                <div className={styles.itemHead}>
+                  <Shimmer className={catalog.productThumbHold} />
+                  <span className={styles.itemCopy}>
+                    <Shimmer width="52%" />
+                    <Shimmer width="72%" />
+                  </span>
+                </div>
+              </li>
+            </ul>
+          </BookingSection>
+        </div>
+
+        <div className={styles.deskMoney}>
+          <BookingSection title="Prices & Total">
+            <div className={styles.breakdown}>
+              <Shimmer width="4.5rem" />
+              <ul className={styles.breakdownList}>
+                <li className={styles.breakdownLine}>
+                  <Shimmer width="40%" />
+                  <Shimmer width="28%" />
+                  <Shimmer width="64%" />
+                </li>
+              </ul>
+              {HOLD_AMOUNTS.map((label) => (
+                <p key={label} className={styles.breakdownRow}>
+                  <span>{label}</span>
+                  <Shimmer width="4.5rem" />
+                </p>
+              ))}
+              <p className={styles.breakdownTotal}>
+                <span>Total</span>
+                <Shimmer width="5rem" />
+              </p>
+            </div>
+          </BookingSection>
+        </div>
+      </div>
+
+      <BookingSection title="Status changes">
+        <ul className={styles.statusAuditList}>
+          <li className={styles.statusAuditRow}>
+            <Shimmer className={styles.holdPill} />
+            <Shimmer width="8rem" />
+          </li>
+          <li className={styles.statusAuditRow}>
+            <Shimmer className={styles.holdPill} />
+            <Shimmer width="8rem" />
+          </li>
+        </ul>
+      </BookingSection>
+
+      <div className={styles.eventsAction}>
+        <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(id))}>
+          Audit Events
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -260,13 +393,7 @@ export function BookingDetail({ id }: { id: string }) {
   }
 
   if (status === "loading") {
-    return (
-      <div className={styles.desk} aria-busy="true">
-        <Shimmer width="40%" />
-        <Shimmer width="68%" />
-        <Shimmer width="54%" />
-      </div>
-    );
+    return <BookingDetailHold id={id} />;
   }
 
   if (status !== "ready" || !booking) {

@@ -123,6 +123,28 @@
   }
 }
 
+.holdCrumb {
+  width: 4.5rem;
+  height: var(--font-size-12);
+}
+
+.holdAction {
+  width: 8.5rem;
+  height: 36px; /* Admin density control height */
+  border-radius: var(--radius-pill);
+}
+
+.holdPill {
+  width: 5.5rem;
+  height: var(--space-24);
+  border-radius: var(--radius-pill);
+}
+
+.holdDate {
+  width: 7rem;
+  height: calc(var(--font-size-20) * var(--line-height-tight));
+}
+
 .eventsAction {
   display: flex;
   justify-content: center;
