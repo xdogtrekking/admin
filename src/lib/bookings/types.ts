@@ -2,6 +2,7 @@ export const BOOKING_TYPES = ["online", "offline"] as const;
 export const BOOKING_SOURCES = ["cart", "bookings", "payment gateway"] as const;
 export const OFFLINE_SOURCES = ["cart", "bookings"] as const;
 export const BOOKING_STATUSES = [
+  "requested",
   "pending",
   "confirmed",
   "delivered",
@@ -11,6 +12,7 @@ export const BOOKING_STATUSES = [
 ] as const;
 export const OFFLINE_PAYMENT_METHODS = ["offline", "upi", "credit_card", "debit_card"] as const;
 export const AUDIT_EVENT_TYPES = [
+  "requested",
   "pending",
   "confirmed",
   "delivered",

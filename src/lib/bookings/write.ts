@@ -286,22 +286,22 @@ export async function markOfflineDelivered(input: {
   photos?: File[];
   override?: boolean;
 }): Promise<void> {
-  if (input.booking.type !== "offline") throw new Error("Only an offline booking can be marked delivered here.");
   if (!input.override && input.booking.status !== "confirmed") {
     throw new Error("Mark delivered from confirmed, or use an admin override.");
   }
   if (input.override && input.booking.status !== "confirmed" && input.booking.status !== "returned") {
     throw new Error("Override to delivered from confirmed or returned.");
   }
-  if (!input.person.name.trim() || !input.person.phone.trim()) {
-    throw new Error("Link a delivery person name and phone before delivered.");
-  }
+  const notes =
+    input.person.name.trim() || input.person.phone.trim() || input.assetTags.trim()
+      ? deliveryNotes(input.person, input.assetTags, input.notes)
+      : input.notes?.trim() || undefined;
   await patchBooking(input.booking.id, { status: "delivered" satisfies BookingStatus });
   await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "delivered",
     recordedBy: input.recordedBy,
-    notes: deliveryNotes(input.person, input.assetTags, input.notes),
+    notes,
     photos: input.photos,
   });
 }
@@ -315,30 +315,40 @@ export async function markOfflineReturned(input: {
   photos?: File[];
   override?: boolean;
 }): Promise<void> {
-  if (input.booking.type !== "offline") throw new Error("Only an offline booking can be returned here.");
   if (!input.override && input.booking.status !== "delivered") {
     throw new Error("Return a delivered booking, or use an admin override.");
   }
+  if (input.refundAmount != null) {
+    throw new Error("Refund waits for completed.");
+  }
   const notes = input.notes.trim();
-  if (!notes) throw new Error("Return notes are required.");
-  const auditId = await writeStatusAudit({
+  await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "returned",
     recordedBy: input.recordedBy,
-    notes: input.override ? `${notes} (admin override)` : notes,
+    notes: input.override ? `${notes} (admin override)`.trim() : notes || undefined,
     photos: input.photos,
   });
-  const patch: Record<string, unknown> = { status: "returned" satisfies BookingStatus };
-  if (input.booking.totalPrices.security > 0) {
-    if (input.refundAmount == null || !Number.isFinite(input.refundAmount) || input.refundAmount < 0) {
-      throw new Error("Enter the deposit refund amount. Use 0 to withhold the full deposit.");
-    }
-    const refund: Record<string, unknown> = { amount: input.refundAmount, auditId };
-    const externalId = input.refundExternalId?.trim();
-    if (externalId) refund.externalId = externalId;
-    patch.refund = refund;
+  await patchBooking(input.booking.id, { status: "returned" satisfies BookingStatus });
+}
+
+export async function markRequestedPending(input: {
+  booking: BookingDoc;
+  recordedBy: string;
+  notes?: string;
+  photos?: File[];
+}): Promise<void> {
+  if (input.booking.type !== "online" || input.booking.status !== "requested") {
+    throw new Error("Set pending from an online requested booking.");
   }
-  await patchBooking(input.booking.id, patch);
+  await patchBooking(input.booking.id, { status: "pending" satisfies BookingStatus });
+  await writeStatusAudit({
+    bookingId: input.booking.id,
+    eventType: "pending",
+    recordedBy: input.recordedBy,
+    notes: input.notes,
+    photos: input.photos,
+  });
 }
 
 export async function markOfflineCompleted(input: {
@@ -346,19 +356,30 @@ export async function markOfflineCompleted(input: {
   recordedBy: string;
   notes?: string;
   photos?: File[];
+  refundAmount?: number | null;
+  refundExternalId?: string;
 }): Promise<void> {
-  if (input.booking.type !== "offline") throw new Error("Only an offline booking can be completed here.");
   if (input.booking.status !== "returned") {
     throw new Error("Complete a returned booking.");
   }
-  await patchBooking(input.booking.id, { status: "completed" satisfies BookingStatus });
-  await writeStatusAudit({
+  const auditId = await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "completed",
     recordedBy: input.recordedBy,
     notes: input.notes,
     photos: input.photos,
   });
+  const patch: Record<string, unknown> = { status: "completed" satisfies BookingStatus };
+  if (input.booking.totalPrices.security > 0 && input.refundAmount != null) {
+    if (!Number.isFinite(input.refundAmount) || input.refundAmount < 0) {
+      throw new Error("Enter a refund amount of zero or more.");
+    }
+    const refund: Record<string, unknown> = { amount: input.refundAmount, auditId };
+    const externalId = input.refundExternalId?.trim();
+    if (externalId) refund.externalId = externalId;
+    patch.refund = refund;
+  }
+  await patchBooking(input.booking.id, patch);
 }
 
 export async function markOfflineCancelled(input: {
@@ -369,11 +390,11 @@ export async function markOfflineCancelled(input: {
   refundAmount?: number | null;
   refundExternalId?: string;
 }): Promise<void> {
-  if (input.booking.type !== "offline" || (input.booking.status !== "pending" && input.booking.status !== "confirmed")) {
-    throw new Error("Cancel an offline booking from pending or confirmed.");
+  if (input.booking.status !== "requested" && input.booking.status !== "pending" && input.booking.status !== "confirmed") {
+    throw new Error("Cancel from requested, pending, or confirmed.");
   }
   const notes = input.notes?.trim() || undefined;
-  const photos = input.booking.status === "pending" ? undefined : input.photos;
+  const photos = input.photos;
   const auditId = await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "cancelled",

@@ -9,6 +9,7 @@ import styles from "./bookings.module.css";
 
 /** Locked schema order. Display only. */
 const STATUS_ICONS: Record<BookingStatus, DocsIconName> = {
+  requested: "document",
   pending: "clock",
   confirmed: "check",
   delivered: "truck",
@@ -17,15 +18,24 @@ const STATUS_ICONS: Record<BookingStatus, DocsIconName> = {
   cancelled: "ban",
 };
 
-const FULFILLMENT_PATH: BookingStatus[] = ["pending", "confirmed", "delivered", "returned", "completed"];
+const OFFLINE_PATH: BookingStatus[] = ["pending", "confirmed", "delivered", "returned", "completed"];
+const ONLINE_PATH: BookingStatus[] = ["requested", "pending", "confirmed", "delivered", "returned", "completed"];
+
+function fulfillmentPath(type: BookingType): BookingStatus[] {
+  return type === "online" ? ONLINE_PATH : OFFLINE_PATH;
+}
 
 /**
- * Shared path: pending → confirmed → delivered → returned → completed.
+ * Online: requested → pending → confirmed → delivered → returned → completed.
+ * Offline: pending → confirmed → delivered → returned → completed.
  * cancelled appears on the breadcrumb when that is the current status.
  */
-export function statusSteps(_type: BookingType, status: BookingStatus, paid = true): BookingStatus[] {
-  if (status === "cancelled") return paid ? ["pending", "confirmed", "cancelled"] : ["pending", "cancelled"];
-  return FULFILLMENT_PATH;
+export function statusSteps(type: BookingType, status: BookingStatus, paid = true): BookingStatus[] {
+  if (status === "cancelled") {
+    if (type === "online") return paid ? ["requested", "pending", "confirmed", "cancelled"] : ["requested", "pending", "cancelled"];
+    return paid ? ["pending", "confirmed", "cancelled"] : ["pending", "cancelled"];
+  }
+  return fulfillmentPath(type);
 }
 
 export function BookingStatusIcon({ status, size = 16 }: { status: BookingStatus; size?: number }) {
@@ -77,10 +87,16 @@ export function CrumbOutline({ place }: { place: CrumbPlace }) {
   );
 }
 
+export function nextBookingStatus(type: BookingType, status: BookingStatus): BookingStatus | null {
+  if (type === "online" && status === "pending") return null;
+  const path = fulfillmentPath(type);
+  const index = path.indexOf(status);
+  if (index < 0 || index >= path.length - 1) return null;
+  return path[index + 1] ?? null;
+}
+
 export function nextOfflineStatus(status: BookingStatus): BookingStatus | null {
-  const index = FULFILLMENT_PATH.indexOf(status);
-  if (index < 0 || index >= FULFILLMENT_PATH.length - 1) return null;
-  return FULFILLMENT_PATH[index + 1] ?? null;
+  return nextBookingStatus("offline", status);
 }
 
 export function BookingStatusStepper({

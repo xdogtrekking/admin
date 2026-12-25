@@ -176,7 +176,7 @@ export function BookingDetail({ id }: { id: string }) {
         loadCustomer(next.customerId),
         loadLines(next),
         getDocs(collection(getFirebaseFirestore(), "bookings", next.id, "audits")),
-        next.status === "pending" ? Promise.resolve(null) : invoiceDownloadUrl(next.id),
+        next.status === "pending" || next.status === "requested" ? Promise.resolve(null) : invoiceDownloadUrl(next.id),
       ]);
       setBooking(next);
       setCustomer(chosen);
@@ -203,7 +203,9 @@ export function BookingDetail({ id }: { id: string }) {
     void reload();
   }, [id]);
 
-  const canInvoice = Boolean(booking && booking.type === "offline" && booking.payment && booking.status !== "pending");
+  const canInvoice = Boolean(
+    booking && booking.type === "offline" && booking.payment && booking.status !== "pending" && booking.status !== "requested",
+  );
   const gstPreview = booking ? quotedGst(lines, booking.days) : null;
 
   async function staffId(): Promise<string> {

@@ -7,16 +7,16 @@ import {
   markOfflineCompleted,
   markOfflineDelivered,
   markOfflineReturned,
+  markRequestedPending,
   OFFLINE_PAYMENT_METHODS,
   parseMoneyInput,
-  rupees,
   type BookingDoc,
   type BookingStatus,
   type OfflinePaymentMethod,
 } from "@/lib/bookings";
 import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
-import { BookingStatusStepper, nextOfflineStatus } from "./BookingStatus";
+import { BookingStatusStepper, nextBookingStatus } from "./BookingStatus";
 import styles from "./bookings.module.css";
 
 type Transition = BookingStatus;
@@ -34,17 +34,13 @@ export function BookingStatusActions({
   onConfirmed?: () => Promise<void>;
   onError: (message: string) => void;
 }) {
-  const next = booking.type === "offline" ? nextOfflineStatus(booking.status) : null;
-  const canCancel = booking.type === "offline" && (booking.status === "pending" || booking.status === "confirmed");
+  const next = nextBookingStatus(booking.type, booking.status);
+  const canCancel = booking.status === "requested" || booking.status === "pending" || booking.status === "confirmed";
   const [target, setTarget] = useState<Transition | null>(null);
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
   const [method, setMethod] = useState<OfflinePaymentMethod>("upi");
-  const [personName, setPersonName] = useState("");
-  const [personPhone, setPersonPhone] = useState("");
-  const [personAlt, setPersonAlt] = useState("");
-  const [assetTags, setAssetTags] = useState("");
   const [refundAmount, setRefundAmount] = useState("");
   const [refundExternalId, setRefundExternalId] = useState("");
   const titleId = useId();
@@ -56,13 +52,9 @@ export function BookingStatusActions({
     setPhotos([]);
     setNotes("");
     setMethod("upi");
-    setPersonName("");
-    setPersonPhone("");
-    setPersonAlt("");
-    setAssetTags("");
-    setRefundAmount(booking.totalPrices.security > 0 ? String(booking.totalPrices.security) : "");
+    setRefundAmount("");
     setRefundExternalId("");
-  }, [booking.id, booking.status, booking.totalPrices.security]);
+  }, [booking.id, booking.status]);
 
   useEffect(() => {
     if (!target) return;
@@ -76,7 +68,7 @@ export function BookingStatusActions({
 
   function trap(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "Tab") return;
-    const nodes = event.currentTarget.querySelectorAll<HTMLElement>("button, input, [href]");
+    const nodes = event.currentTarget.querySelectorAll<HTMLElement>("button, input, textarea, [href]");
     const first = nodes[0];
     const last = nodes[nodes.length - 1];
     if (!first || !last) return;
@@ -98,45 +90,54 @@ export function BookingStatusActions({
     }
     setBusy(true);
     try {
-      if (target === "confirmed") {
+      const noteText = notes.trim() || undefined;
+      if (target === "pending") {
+        await markRequestedPending({
+          booking,
+          recordedBy: staffId,
+          notes: noteText,
+          photos,
+        });
+      } else if (target === "confirmed") {
         await confirmOfflineBooking({
           booking,
           recordedBy: staffId,
           method,
           photos,
-          notes: notes.trim() || undefined,
+          notes: noteText,
         });
         await onConfirmed?.();
       } else if (target === "delivered") {
         await markOfflineDelivered({
           booking,
           recordedBy: staffId,
-          person: { name: personName, phone: personPhone, alternate: personAlt },
-          assetTags,
-          notes,
+          person: { name: "", phone: "", alternate: "" },
+          assetTags: "",
+          notes: noteText,
           photos,
         });
       } else if (target === "returned") {
+        await markOfflineReturned({
+          booking,
+          recordedBy: staffId,
+          refundAmount: null,
+          notes: notes.trim(),
+          photos,
+        });
+      } else if (target === "completed") {
         let amount: number | null = null;
-        if (booking.totalPrices.security > 0) {
+        if (booking.totalPrices.security > 0 && refundAmount.trim()) {
           const parsed = parseMoneyInput(refundAmount);
           if (!parsed.ok) throw new Error(parsed.error);
           amount = parsed.value;
         }
-        await markOfflineReturned({
-          booking,
-          recordedBy: staffId,
-          refundAmount: amount,
-          refundExternalId,
-          notes: notes.trim() || "returned",
-          photos,
-        });
-      } else if (target === "completed") {
         await markOfflineCompleted({
           booking,
           recordedBy: staffId,
-          notes: notes.trim() || undefined,
+          notes: noteText,
           photos,
+          refundAmount: amount,
+          refundExternalId,
         });
       } else if (target === "cancelled") {
         let amount: number | null = null;
@@ -148,8 +149,8 @@ export function BookingStatusActions({
         await markOfflineCancelled({
           booking,
           recordedBy: staffId,
-          notes: notes.trim() || undefined,
-          photos: booking.status === "pending" ? undefined : photos,
+          notes: noteText,
+          photos,
           refundAmount: amount,
           refundExternalId,
         });
@@ -163,9 +164,8 @@ export function BookingStatusActions({
     }
   }
 
-  const collectAssets = target !== "cancelled" || booking.status === "confirmed";
   const collectRefund =
-    (target === "returned" && booking.totalPrices.security > 0) || (target === "cancelled" && booking.status === "confirmed");
+    (target === "completed" && booking.totalPrices.security > 0) || (target === "cancelled" && booking.status === "confirmed");
 
   return (
     <>
@@ -194,36 +194,16 @@ export function BookingStatusActions({
             if (event.target === event.currentTarget && !busy) setTarget(null);
           }}
         >
-          <div
-            className={catalog.confirm}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            onKeyDown={trap}
-          >
+          <div className={catalog.confirm} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={trap}>
             <h2 id={titleId} className={catalog.confirmTitle}>
               Move to {target}
             </h2>
+            {target === "pending" ? <p className={catalog.note}>Check stock, then set pending.</p> : null}
             {target === "confirmed" ? (
               <p className={catalog.note}>Check overlapping dates before confirm. The product does not block confirm.</p>
             ) : null}
-            {target === "delivered" ? (
-              <p className={catalog.note}>Link a delivery person before delivered. Asset tags stay on this audit.</p>
-            ) : null}
-            {target === "returned" ? (
-              <>
-                <p className={catalog.note}>Balance is the deposit collected at confirm. Late fee is parked and is not charged here.</p>
-                <p className={styles.hitMeta}>
-                  Rental {rupees(booking.totalPrices.rental)} · Delivery {rupees(booking.totalPrices.delivery)} · Pickup{" "}
-                  {rupees(booking.totalPrices.pickup)} · Deposit {rupees(booking.totalPrices.security)}
-                </p>
-              </>
-            ) : null}
-            {target === "cancelled" && booking.status === "pending" ? (
-              <p className={catalog.note}>Cancel from pending writes no refund and needs no documents.</p>
-            ) : null}
             <div className={catalog.fields}>
-              {target === "confirmed" ? (
+              {target === "confirmed" && booking.type === "offline" ? (
                 <label className={catalog.label}>
                   <span id={methodId}>Payment method</span>
                   <OptionMenu
@@ -235,36 +215,10 @@ export function BookingStatusActions({
                   />
                 </label>
               ) : null}
-              {target === "delivered" ? (
-                <>
-                  <label className={catalog.label}>
-                    Delivery person
-                    <input className={catalog.input} value={personName} disabled={busy} onChange={(event) => setPersonName(event.target.value)} />
-                  </label>
-                  <label className={catalog.label}>
-                    Phone
-                    <input className={catalog.input} value={personPhone} disabled={busy} onChange={(event) => setPersonPhone(event.target.value)} />
-                  </label>
-                  <label className={catalog.label}>
-                    Alternate phone
-                    <input className={catalog.input} value={personAlt} disabled={busy} onChange={(event) => setPersonAlt(event.target.value)} />
-                  </label>
-                  <label className={catalog.label}>
-                    Asset tags
-                    <input
-                      className={catalog.input}
-                      value={assetTags}
-                      disabled={busy}
-                      placeholder="One tag per reserved size"
-                      onChange={(event) => setAssetTags(event.target.value)}
-                    />
-                  </label>
-                </>
-              ) : null}
               {collectRefund ? (
                 <>
                   <label className={catalog.label}>
-                    {target === "returned" ? "Deposit refund" : "Refund amount (optional)"}
+                    Refund amount (optional)
                     <input
                       className={catalog.input}
                       inputMode="decimal"
@@ -284,28 +238,30 @@ export function BookingStatusActions({
                   </label>
                 </>
               ) : null}
-              {target === "returned" && booking.totalPrices.security <= 0 ? (
+              {target === "completed" && booking.totalPrices.security <= 0 ? (
                 <p className={catalog.note}>No deposit, so no refund is written.</p>
               ) : null}
-              {target !== "cancelled" || booking.status === "confirmed" || booking.status === "pending" ? (
-                <label className={catalog.label}>
-                  Notes {target === "returned" ? "" : "(optional)"}
-                  <input className={catalog.input} value={notes} disabled={busy} onChange={(event) => setNotes(event.target.value)} />
-                </label>
-              ) : null}
-              {collectAssets ? (
-                <label className={catalog.label}>
-                  Assets {target === "confirmed" ? "" : "(optional)"}
-                  <input
-                    className={catalog.fileInput}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    multiple
-                    disabled={busy}
-                    onChange={(event) => setPhotos(Array.from(event.target.files ?? []).slice(0, 4))}
-                  />
-                </label>
-              ) : null}
+              <label className={catalog.label}>
+                Notes (optional)
+                <textarea
+                  className={catalog.textarea}
+                  value={notes}
+                  disabled={busy}
+                  rows={4}
+                  onChange={(event) => setNotes(event.target.value)}
+                />
+              </label>
+              <label className={catalog.label}>
+                Assets (optional)
+                <input
+                  className={catalog.fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  multiple
+                  disabled={busy}
+                  onChange={(event) => setPhotos(Array.from(event.target.files ?? []).slice(0, 4))}
+                />
+              </label>
             </div>
             <div className={catalog.confirmActions}>
               <button ref={dismissRef} type="button" className={catalog.confirmCancel} disabled={busy} onClick={() => setTarget(null)}>

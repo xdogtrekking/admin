@@ -12,34 +12,39 @@ type StatusGuide = {
 };
 
 const STATUS_GUIDE: Record<BookingStatus, StatusGuide> = {
+  requested: {
+    meaning: "Online only. Send Inquiry creates the booking here. Ops checks stock and photos, then sets pending.",
+    inbound: ["Online Send Inquiry"],
+    outbound: ["pending, after ops stock and photos", "cancelled, from requested"],
+  },
   pending: {
-    meaning: "The booking exists and payment is not confirmed. Online bookings start here on Send Inquiry. Offline bookings start here when staff create them.",
-    inbound: ["Start of every booking"],
+    meaning: "Offline create starts here. Online bookings reach pending after ops. Payment is not confirmed.",
+    inbound: ["Offline create", "Online: requested"],
     outbound: ["confirmed, after payment or a human confirm", "cancelled, from pending"],
   },
   confirmed: {
-    meaning: "Payment is verified and the dates are held. Online: payment-gateway success. Offline: a human confirms after assets and notes.",
+    meaning: "Payment is verified and the dates are held. Online: payment-gateway success. Offline: a human confirms.",
     inbound: ["pending"],
     outbound: ["delivered", "cancelled, from confirmed"],
   },
   delivered: {
     meaning: "The gear has been handed over.",
-    inbound: ["confirmed", "Admin override from returned"],
+    inbound: ["confirmed"],
     outbound: ["returned"],
   },
   returned: {
-    meaning: "The gear is back after pickup.",
+    meaning: "The gear is back. Deposit refund waits for completed.",
     inbound: ["delivered"],
-    outbound: ["completed", "Admin override to delivered"],
+    outbound: ["completed"],
   },
   completed: {
-    meaning: "The booking is finished after return.",
+    meaning: "Terminal. Partial or full deposit refund is written here.",
     inbound: ["returned"],
     outbound: ["None"],
   },
   cancelled: {
-    meaning: "Cancelled from pending or confirmed. Delivered, returned, and completed bookings cannot be cancelled.",
-    inbound: ["pending", "confirmed"],
+    meaning: "Terminal. Cancelled from requested, pending, or confirmed.",
+    inbound: ["requested", "pending", "confirmed"],
     outbound: ["None"],
   },
 };
@@ -107,28 +112,34 @@ function StatusTrail({
 
 /** Display-only status map. Does not change booking transitions. */
 export function BookingStatusGuide({ status, type }: { status: BookingStatus | ""; type: BookingType | "" }) {
-  const [selected, setSelected] = useState<BookingStatus>(status || "pending");
+  const [selected, setSelected] = useState<BookingStatus>(status || (type === "online" ? "requested" : "pending"));
   const detail = STATUS_GUIDE[selected];
   const showOnline = type !== "offline";
   const showOffline = type !== "online";
 
   return (
     <div className={styles.desk}>
-      <p className={styles.intro}>Statuses in locked order. Fulfillment ends at completed. Cancel only from pending or confirmed.</p>
+      <p className={styles.intro}>Fulfillment ends at completed. Cancel from requested, pending, or confirmed.</p>
 
       {showOnline ? (
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>Online</h3>
           <StatusTrail
             label="Online booking status trail"
-            steps={["pending", "confirmed", "delivered", "returned", "completed"]}
+            steps={["requested", "pending", "confirmed", "delivered", "returned", "completed"]}
             selected={selected}
             onSelect={setSelected}
           />
-          <StatusTrail label="Online cancel from pending" steps={["pending", "cancelled"]} selected={selected} onSelect={setSelected} />
+          <StatusTrail label="Online cancel from requested" steps={["requested", "cancelled"]} selected={selected} onSelect={setSelected} />
+          <StatusTrail
+            label="Online cancel from pending"
+            steps={["requested", "pending", "cancelled"]}
+            selected={selected}
+            onSelect={setSelected}
+          />
           <StatusTrail
             label="Online cancel from confirmed"
-            steps={["pending", "confirmed", "cancelled"]}
+            steps={["requested", "pending", "confirmed", "cancelled"]}
             selected={selected}
             onSelect={setSelected}
           />

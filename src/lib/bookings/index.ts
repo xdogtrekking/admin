@@ -34,6 +34,7 @@ export {
   markOfflineReturned,
   markOfflineCancelled,
   markOfflineCompleted,
+  markRequestedPending,
   uploadOfflineInvoice,
   saveBookingInvoice,
   invoiceDownloadUrl,
