@@ -155,7 +155,7 @@ export function BookingDetail({ id }: { id: string }) {
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
 
   async function reload() {
-    setStatus("loading");
+    setStatus((current) => (current === "ready" ? "ready" : "loading"));
     try {
       const snap = await getDoc(doc(getFirebaseFirestore(), "bookings", id));
       if (!snap.exists()) {

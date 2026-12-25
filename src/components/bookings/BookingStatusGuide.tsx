@@ -58,10 +58,12 @@ function TrailCrumb({
   status,
   selected,
   onSelect,
+  place,
 }: {
   status: BookingStatus;
   selected: BookingStatus;
   onSelect: (status: BookingStatus) => void;
+  place: "only" | "start" | "mid" | "end";
 }) {
   return (
     <li
@@ -69,16 +71,19 @@ function TrailCrumb({
       data-status={status}
       data-current={status === selected ? "true" : "false"}
       data-next="true"
+      data-place={place}
     >
-      <button
-        type="button"
-        className={`${styles.crumbLabel} ${styles.crumbButton}`}
-        aria-pressed={status === selected}
-        onClick={() => onSelect(status)}
-      >
-        <BookingStatusIcon status={status} />
-        <span>{status}</span>
-      </button>
+      <span className={styles.crumbShape}>
+        <button
+          type="button"
+          className={`${styles.crumbLabel} ${styles.crumbButton}`}
+          aria-pressed={status === selected}
+          onClick={() => onSelect(status)}
+        >
+          <BookingStatusIcon status={status} />
+          <span>{status}</span>
+        </button>
+      </span>
     </li>
   );
 }
@@ -96,8 +101,14 @@ function StatusTrail({
 }) {
   return (
     <ol className={styles.breadcrumb} aria-label={label}>
-      {steps.map((status) => (
-        <TrailCrumb key={status} status={status} selected={selected} onSelect={onSelect} />
+      {steps.map((status, index) => (
+        <TrailCrumb
+          key={status}
+          status={status}
+          selected={selected}
+          onSelect={onSelect}
+          place={steps.length === 1 ? "only" : index === 0 ? "start" : index === steps.length - 1 ? "end" : "mid"}
+        />
       ))}
     </ol>
   );

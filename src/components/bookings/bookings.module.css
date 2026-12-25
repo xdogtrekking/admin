@@ -19,23 +19,67 @@
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-16);
+  align-items: stretch;
+  gap: var(--space-2);
   margin: 0;
-  padding: var(--space-8) var(--space-16);
+  padding: 0;
   list-style: none;
-  background: var(--bg-card);
-  border-radius: var(--radius-pill);
 }
 
 .crumb {
   display: flex;
+  flex: 0 0 auto;
   color: var(--text-gray);
   font-size: var(--font-size-12);
+  transition: color var(--duration-base) var(--ease-standard);
 }
 
-.crumb[data-current="true"] {
-  color: var(--color-brand-primary);
+.crumbShape {
+  display: flex;
+  padding: 1px;
+  background: var(--bg-card);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--space-12)) 0,
+    100% 50%,
+    calc(100% - var(--space-12)) 100%,
+    0 100%,
+    var(--space-12) 50%
+  );
+  transition: background-color var(--duration-base) var(--ease-standard);
+}
+
+.crumb[data-place="start"] .crumbShape {
+  clip-path: polygon(
+    var(--radius-lg) 0,
+    calc(100% - var(--space-12)) 0,
+    100% 50%,
+    calc(100% - var(--space-12)) 100%,
+    var(--radius-lg) 100%,
+    0 calc(100% - var(--radius-lg)),
+    0 var(--radius-lg)
+  );
+}
+
+.crumb[data-place="end"] .crumbShape {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--radius-lg)) 0,
+    100% var(--radius-lg),
+    100% calc(100% - var(--radius-lg)),
+    calc(100% - var(--radius-lg)) 100%,
+    0 100%,
+    var(--space-12) 50%
+  );
+}
+
+.crumb[data-place="only"] .crumbShape {
+  clip-path: none;
+  border-radius: var(--radius-lg);
+}
+
+.crumb[data-current="true"] .crumbShape {
+  background: var(--color-brand-primary);
 }
 
 .crumbLabel {
@@ -43,12 +87,25 @@
   align-items: center;
   gap: var(--space-4);
   min-height: 36px;
-  padding: 0;
+  padding: 0 calc(var(--space-16) + var(--space-12)) 0 calc(var(--space-16) + var(--space-12));
   border: 0;
-  background: transparent;
+  background: var(--bg-card);
   color: inherit;
   font: inherit;
   white-space: nowrap;
+  transition:
+    color var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base) var(--ease-standard);
+}
+
+.crumb[data-place="start"] .crumbLabel,
+.crumb[data-place="only"] .crumbLabel {
+  padding-left: var(--space-16);
+}
+
+.crumb[data-place="end"] .crumbLabel,
+.crumb[data-place="only"] .crumbLabel {
+  padding-right: var(--space-16);
 }
 
 .crumb[data-current="true"] .crumbLabel {
@@ -60,7 +117,14 @@
 }
 
 .crumbButton:hover {
-  color: var(--color-brand-primary);
+  background: var(--bg-main);
+}
+
+@media (max-width: 743px) {
+  .breadcrumb {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
 }
 
 .crumbButton:focus-visible {
@@ -77,6 +141,7 @@
 .statusTrack nav {
   flex: 1 1 auto;
   min-width: 0;
+  overflow-x: auto;
 }
 
 .statusInfo {

@@ -63,9 +63,10 @@ export function BookingStatusStepper({
     <div className={styles.statusTrack}>
       <nav aria-label="Booking status">
         <ol className={styles.breadcrumb}>
-          {steps.map((step) => {
+          {steps.map((step, index) => {
             const current = step === status;
             const canMove = Boolean(onNext && next && step === next);
+            const place = steps.length === 1 ? "only" : index === 0 ? "start" : index === steps.length - 1 ? "end" : "mid";
             return (
               <li
                 key={step}
@@ -73,23 +74,26 @@ export function BookingStatusStepper({
                 data-status={step}
                 data-current={current ? "true" : "false"}
                 data-next={canMove ? "true" : "false"}
+                data-place={place}
               >
-                {canMove ? (
-                  <button
-                    type="button"
-                    className={`${styles.crumbLabel} ${styles.crumbButton}`}
-                    disabled={busy}
-                    onClick={() => onNext?.(step)}
-                  >
-                    <BookingStatusIcon status={step} />
-                    <span>{step}</span>
-                  </button>
-                ) : (
-                  <span className={styles.crumbLabel} aria-current={current ? "step" : undefined}>
-                    <BookingStatusIcon status={step} />
-                    <span>{step}</span>
-                  </span>
-                )}
+                <span className={styles.crumbShape}>
+                  {canMove ? (
+                    <button
+                      type="button"
+                      className={`${styles.crumbLabel} ${styles.crumbButton}`}
+                      disabled={busy}
+                      onClick={() => onNext?.(step)}
+                    >
+                      <BookingStatusIcon status={step} />
+                      <span>{step}</span>
+                    </button>
+                  ) : (
+                    <span className={styles.crumbLabel} aria-current={current ? "step" : undefined}>
+                      <BookingStatusIcon status={step} />
+                      <span>{step}</span>
+                    </span>
+                  )}
+                </span>
               </li>
             );
           })}
