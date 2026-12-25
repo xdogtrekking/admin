@@ -161,7 +161,7 @@ export function BookingsPanel() {
                   <button type="button" className={styles.rowOpen} onClick={() => openAppPath(bookingsDetailPath(row.id))}>
                     <span className={catalog.rowName}>{row.id}</span>
                     <span className={catalog.meta}>{row.type}</span>
-                    <span className={`${catalog.meta} ${styles.statusMark}`}>
+                    <span className={`${catalog.meta} ${styles.statusMark}`} data-status={row.status}>
                       <BookingStatusIcon status={row.status} />
                       <span>{row.status}</span>
                     </span>
