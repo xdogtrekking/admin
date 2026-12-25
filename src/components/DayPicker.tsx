@@ -103,7 +103,6 @@ export function DayPicker({
         ref={triggerRef}
         type="button"
         className={styles.trigger}
-        disabled={!value}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={gridId}

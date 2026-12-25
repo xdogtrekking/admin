@@ -1,15 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { collection, doc, getDoc, getDocs, orderBy, query } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
-import { bookingFromData, bookingsCreatePath, bookingsDetailPath, markOfflineDelivered, rupees, type BookingDoc } from "@/lib/bookings";
+import {
+  BOOKING_STATUSES,
+  BOOKING_TYPES,
+  bookingFromData,
+  bookingsCreatePath,
+  bookingsDetailPath,
+  markOfflineDelivered,
+  rupees,
+  type BookingDoc,
+  type BookingStatus,
+  type BookingType,
+} from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
+import { DayPicker } from "@/components/DayPicker";
+import { OptionMenu } from "@/components/OptionMenu";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingStatusIcon } from "./BookingStatus";
 import styles from "./bookings.module.css";
+
+const STATUS_FILTERS = ["all", ...BOOKING_STATUSES] as const;
+const TYPE_FILTERS = ["all", ...BOOKING_TYPES] as const;
 
 function readError(error: unknown): "denied" | "index" | "error" {
   const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "";
@@ -35,6 +51,14 @@ export function BookingsPanel() {
   const [personPhone, setPersonPhone] = useState("");
   const [personAlt, setPersonAlt] = useState("");
   const [batchBusy, setBatchBusy] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
+  const [typeFilter, setTypeFilter] = useState<(typeof TYPE_FILTERS)[number]>("all");
+  const [deliveryFilter, setDeliveryFilter] = useState<string | null>(null);
+  const [pickupFilter, setPickupFilter] = useState<string | null>(null);
+  const statusFilterId = useId();
+  const typeFilterId = useId();
+  const deliveryFilterId = useId();
+  const pickupFilterId = useId();
 
   useEffect(() => {
     let cancelled = false;
@@ -116,7 +140,17 @@ export function BookingsPanel() {
     }
   }
 
-  const confirmedOffline = rows.filter((row) => row.type === "offline" && row.status === "confirmed");
+  const visible = useMemo(() => {
+    return rows.filter((row) => {
+      if (statusFilter !== "all" && row.status !== statusFilter) return false;
+      if (typeFilter !== "all" && row.type !== typeFilter) return false;
+      if (deliveryFilter && row.deliveryDate.slice(0, 10) !== deliveryFilter) return false;
+      if (pickupFilter && row.pickupDate.slice(0, 10) !== pickupFilter) return false;
+      return true;
+    });
+  }, [rows, statusFilter, typeFilter, deliveryFilter, pickupFilter]);
+  const confirmedOffline = visible.filter((row) => row.type === "offline" && row.status === "confirmed");
+  const filtersOn = statusFilter !== "all" || typeFilter !== "all" || Boolean(deliveryFilter) || Boolean(pickupFilter);
 
   return (
     <div className={styles.desk}>
@@ -126,6 +160,50 @@ export function BookingsPanel() {
           New booking
         </button>
       </div>
+      {status === "ready" && rows.length > 0 ? (
+        <div className={styles.auditFilters}>
+          <div className={catalog.filter}>
+            <span id={statusFilterId}>Status</span>
+            <OptionMenu
+              labelledBy={statusFilterId}
+              value={statusFilter}
+              options={STATUS_FILTERS}
+              onChange={(value) => setStatusFilter(value as BookingStatus | "all")}
+            />
+          </div>
+          <div className={catalog.filter}>
+            <span id={typeFilterId}>Type</span>
+            <OptionMenu
+              labelledBy={typeFilterId}
+              value={typeFilter}
+              options={TYPE_FILTERS}
+              onChange={(value) => setTypeFilter(value as BookingType | "all")}
+            />
+          </div>
+          <div className={catalog.filter}>
+            <span id={deliveryFilterId}>Delivery</span>
+            <DayPicker labelledBy={deliveryFilterId} value={deliveryFilter} onChange={setDeliveryFilter} />
+          </div>
+          <div className={catalog.filter}>
+            <span id={pickupFilterId}>Pickup</span>
+            <DayPicker labelledBy={pickupFilterId} value={pickupFilter} onChange={setPickupFilter} />
+          </div>
+          {filtersOn ? (
+            <button
+              type="button"
+              className={catalog.ghost}
+              onClick={() => {
+                setStatusFilter("all");
+                setTypeFilter("all");
+                setDeliveryFilter(null);
+                setPickupFilter(null);
+              }}
+            >
+              Clear filters
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {status === "ready" && confirmedOffline.length > 0 ? (
         <div className={styles.batchBar}>
           <p className={catalog.note}>After the run, mark delivered bookings together. Link one delivery person for this batch.</p>
@@ -174,7 +252,10 @@ export function BookingsPanel() {
           {message}
         </p>
       ) : null}
-      {status === "ready" && rows.length > 0 ? (
+      {status === "ready" && rows.length > 0 && visible.length === 0 ? (
+        <p className={catalog.note}>No bookings match these filters.</p>
+      ) : null}
+      {status === "ready" && visible.length > 0 ? (
         <div className={styles.listTable}>
           <div className={`${styles.listHead}${confirmedOffline.length > 0 ? ` ${styles.listHeadPick}` : ""}`}>
             {confirmedOffline.length > 0 ? <span>Select</span> : null}
@@ -188,7 +269,7 @@ export function BookingsPanel() {
             <span>Total</span>
           </div>
           <ul className={styles.listRows}>
-            {rows.map((row) => (
+            {visible.map((row) => (
               <li key={row.id}>
                 <div className={`${styles.listRow}${confirmedOffline.length > 0 ? ` ${styles.listRowPick}` : ""}`}>
                   {confirmedOffline.length > 0 ? (
