@@ -259,9 +259,13 @@ export function BookingAudits({ id }: { id: string }) {
                     <span className={styles.auditEmpty} />
                   )}
                   {audit.notes ? <p className={styles.auditNotes}>{audit.notes}</p> : null}
-                  {audit.assets?.map((asset) => (
-                    <AuditAsset key={asset.url} stored={asset.url} />
-                  ))}
+                  {audit.assets && audit.assets.length > 0 ? (
+                    <div className={styles.auditAssets}>
+                      {audit.assets.map((asset) => (
+                        <AuditAsset key={asset.url} stored={asset.url} />
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </li>
             ))}

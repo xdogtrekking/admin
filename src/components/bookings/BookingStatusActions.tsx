@@ -12,12 +12,14 @@ import {
   markRequestedPending,
   refundOnlineConfirmedCancel,
   resolveRefundAmount,
+  MAX_AUDIT_PHOTOS,
   REFUND_CHOICES,
   type BookingDoc,
   type BookingStatus,
   type RefundChoice,
 } from "@/lib/bookings";
 import { FilePick } from "@/components/FilePick";
+import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingStatusStepper, nextBookingStatus } from "./BookingStatus";
@@ -43,6 +45,7 @@ export function BookingStatusActions({
   const [busy, setBusy] = useState(false);
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [refundType, setRefundType] = useState<RefundChoice>("none");
   const [refundAmount, setRefundAmount] = useState("");
   const [refundExternalId, setRefundExternalId] = useState("");
@@ -58,6 +61,14 @@ export function BookingStatusActions({
     setRefundAmount("");
     setRefundExternalId("");
   }, [booking.id, booking.status]);
+
+  useEffect(() => {
+    const urls = photos.map((file) => URL.createObjectURL(file));
+    setPreviews(urls);
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url);
+    };
+  }, [photos]);
 
   useEffect(() => {
     if (!target) return;
@@ -272,9 +283,36 @@ export function BookingStatusActions({
                 <FilePick
                   accept="image/jpeg,image/png,image/webp,image/gif"
                   multiple
-                  disabled={busy}
-                  onFiles={(files) => setPhotos(files.slice(0, 4))}
+                  disabled={busy || photos.length >= MAX_AUDIT_PHOTOS}
+                  onFiles={(files) =>
+                    setPhotos((current) => {
+                      const next = [...current];
+                      for (const file of files) {
+                        if (next.length >= MAX_AUDIT_PHOTOS) break;
+                        next.push(file);
+                      }
+                      return next;
+                    })
+                  }
                 />
+                {photos.length > 0 ? (
+                  <div className={catalog.assetPreviews}>
+                    {photos.map((file, index) => (
+                      <figure key={`${file.name}-${file.size}-${file.lastModified}-${index}`} className={catalog.assetPreview}>
+                        {previews[index] ? <img src={previews[index]} alt="" /> : null}
+                        <button
+                          type="button"
+                          className={catalog.assetRemove}
+                          aria-label={`Remove ${file.name}`}
+                          disabled={busy}
+                          onClick={() => setPhotos((current) => current.filter((_, photoIndex) => photoIndex !== index))}
+                        >
+                          <Icon name="delete" size={16} />
+                        </button>
+                      </figure>
+                    ))}
+                  </div>
+                ) : null}
               </div>
             </div>
             <div className={catalog.confirmActions}>

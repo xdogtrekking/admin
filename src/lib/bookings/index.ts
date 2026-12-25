@@ -28,6 +28,7 @@ export {
   clearCustomerCart,
   pendingOfflineBody,
   evidencePhotoError,
+  MAX_AUDIT_PHOTOS,
   confirmOfflineBooking,
   clearCartAfterConfirm,
   markOfflineDelivered,

@@ -85,6 +85,7 @@ export async function clearCartAfterConfirm(booking: BookingDoc): Promise<void> 
 }
 
 const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
+export const MAX_AUDIT_PHOTOS = 5;
 
 export function evidencePhotoError(file: File | null): string | null {
   if (!file) return "Attach an asset.";
@@ -185,7 +186,7 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
   if (booking.status !== "pending") {
     throw new Error("Only a pending booking can be confirmed here.");
   }
-  const photos = [...(input.photos ?? []), ...(input.photo ? [input.photo] : [])].slice(0, 4);
+  const photos = [...(input.photos ?? []), ...(input.photo ? [input.photo] : [])].slice(0, MAX_AUDIT_PHOTOS);
   const notes = input.notes?.trim().slice(0, 3999) || undefined;
   const confirmedId = newAuditId();
   const firestore = getFirebaseFirestore();
@@ -237,7 +238,7 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
 async function uploadAuditPhotos(bookingId: string, auditId: string, photos: File[]): Promise<Array<{ type: "photo"; url: string }>> {
   const storage = getFirebaseStorage();
   const assets: Array<{ type: "photo"; url: string }> = [];
-  for (const [index, photo] of photos.slice(0, 4).entries()) {
+  for (const [index, photo] of photos.slice(0, MAX_AUDIT_PHOTOS).entries()) {
     const photoError = evidencePhotoError(photo);
     if (photoError && photoError !== "Attach an asset.") throw new Error(photoError);
     const ext = catalogImageExtension(photo);

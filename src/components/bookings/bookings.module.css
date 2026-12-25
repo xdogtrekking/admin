@@ -797,8 +797,20 @@
 }
 
 .auditRow .auditNotes,
+.auditRow .auditAssets,
 .auditRow .evidenceImg {
   grid-column: 1 / -1;
+}
+
+.auditAssets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.auditAssets .evidenceImg {
+  width: 7.5rem;
+  max-width: 7.5rem;
 }
 
 @media (min-width: 744px) {
