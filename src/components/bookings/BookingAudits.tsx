@@ -48,29 +48,32 @@ function isBookingStatus(value: AuditEventType): value is BookingStatus {
   return value !== "others";
 }
 
-/** Older confirm writes put photos on a following others row. Show those assets on the status event. */
+/** Older writes put confirm photos or invoice-forfeit notes on a following others row. */
 function attachStatusAssets(audits: BookingAudit[]): BookingAudit[] {
   const skip = new Set<string>();
-  const extra = new Map<string, NonNullable<BookingAudit["assets"]>>();
+  const folded = new Map<string, BookingAudit>();
   for (let index = 0; index < audits.length; index += 1) {
     const audit = audits[index];
-    if (!audit || audit.eventType === "others" || (audit.assets && audit.assets.length > 0)) continue;
+    if (!audit || audit.eventType === "others") continue;
     const older = audits[index + 1];
-    if (
-      older &&
-      older.eventType === "others" &&
-      older.assets &&
-      older.assets.length > 0 &&
-      older.customerId === audit.customerId
-    ) {
-      extra.set(audit.id, older.assets);
-      skip.add(older.id);
-    }
+    if (!older || older.eventType !== "others" || older.customerId !== audit.customerId) continue;
+    const photoFold = !(audit.assets && audit.assets.length > 0) && Boolean(older.assets && older.assets.length > 0);
+    const forfeitFold = audit.eventType === "cancelled" && Boolean(older.notes?.includes("invoice forfeited"));
+    if (!photoFold && !forfeitFold) continue;
+    const notes =
+      audit.notes && older.notes && audit.notes === older.notes
+        ? audit.notes
+        : [audit.notes, older.notes].filter(Boolean).join(". ");
+    folded.set(audit.id, {
+      ...audit,
+      ...(notes ? { notes } : {}),
+      ...(photoFold && older.assets ? { assets: older.assets } : {}),
+    });
+    skip.add(older.id);
   }
   return audits.flatMap((audit) => {
     if (skip.has(audit.id)) return [];
-    const assets = extra.get(audit.id);
-    return assets ? [{ ...audit, assets }] : [audit];
+    return [folded.get(audit.id) ?? audit];
   });
 }
 

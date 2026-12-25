@@ -525,11 +525,15 @@ export async function markOfflineCancelled(input: {
   const photos = input.photos;
   const slice = cancelRefundSlice(input.booking);
   const record = input.booking.status === "confirmed" ? refundRecord(input.refundAmount, slice) : undefined;
+  const forfeiting = input.booking.status === "confirmed" && Boolean(input.booking.invoice);
+  const notes = forfeiting
+    ? [input.notes?.trim(), "invoice forfeited"].filter(Boolean).join(". ").slice(0, 3999)
+    : input.notes;
   const auditId = await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "cancelled",
     recordedBy: input.recordedBy,
-    notes: input.notes,
+    notes,
     photos,
     refundType: record?.refundType,
     refundAmount: record?.refundAmount,
@@ -542,15 +546,7 @@ export async function markOfflineCancelled(input: {
     patch.refund = refund;
   }
   await patchBooking(input.booking.id, patch);
-  if (input.booking.status === "confirmed" && input.booking.invoice) {
-    await forfeitBookingInvoice(input.booking.id);
-    await writeStatusAudit({
-      bookingId: input.booking.id,
-      eventType: "others",
-      recordedBy: input.recordedBy,
-      notes: "invoice forfeited",
-    });
-  }
+  if (forfeiting) await forfeitBookingInvoice(input.booking.id);
 }
 
 export async function uploadOfflineInvoice(bookingId: string, pdf: Uint8Array): Promise<void> {
