@@ -72,6 +72,7 @@ function TrailCrumb({
       <span className={styles.crumbShape}>
         <button
           type="button"
+          data-crumb-label
           className={`${styles.crumbLabel} ${styles.crumbButton}`}
           aria-pressed={status === selected}
           onClick={() => onSelect(status)}

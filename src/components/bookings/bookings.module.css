@@ -74,7 +74,9 @@
 }
 
 .crumb[data-place="end"] .crumbShape,
-.crumb[data-place="end"] .crumbLabel {
+.crumb[data-place="end"] .crumbLabel,
+.crumb[data-status="completed"] .crumbShape,
+.crumb[data-status="completed"] .crumbLabel {
   clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 12px 50%);
   border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
 }

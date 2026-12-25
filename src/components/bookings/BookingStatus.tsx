@@ -71,9 +71,13 @@ export function CrumbOutline({ place }: { place: CrumbPlace }) {
     const host = ref.current?.parentElement;
     if (!host) return;
     const read = () => {
-      const label = host.querySelector<HTMLElement>("[data-crumb-label]");
+      const label =
+        host.querySelector<HTMLElement>("[data-crumb-label]") ?? host.querySelector<HTMLElement>(`.${styles.crumbLabel}`);
       const css = label ? getComputedStyle(label) : null;
-      const r = css ? parseFloat(css.borderTopLeftRadius) || parseFloat(css.borderTopRightRadius) || 0 : 0;
+      const corners = css
+        ? [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomRightRadius, css.borderBottomLeftRadius]
+        : [];
+      const r = Math.max(0, ...corners.map((value) => parseFloat(value) || 0));
       setBox({ w: host.clientWidth, h: host.clientHeight, r });
     };
     read();
