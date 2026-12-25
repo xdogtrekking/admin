@@ -182,8 +182,8 @@ export async function regenerateBookingInvoice(booking: BookingDoc, refund?: Inv
 /** Evidence, invoice.pdf, then one confirm write with payment and invoice path, then a confirmed audit. */
 export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise<void> {
   const booking = input.booking;
-  if (booking.type !== "offline" || booking.status !== "pending") {
-    throw new Error("Only a pending offline booking can be confirmed here.");
+  if (booking.status !== "pending") {
+    throw new Error("Only a pending booking can be confirmed here.");
   }
   const photos = [...(input.photos ?? []), ...(input.photo ? [input.photo] : [])].slice(0, 4);
   const notes = input.notes?.trim().slice(0, 3999) || undefined;
@@ -209,7 +209,7 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
   }
   const at = new Date().toISOString();
   const payment: Record<string, unknown> = {
-    method: input.method ?? methodFromNotes(notes),
+    method: input.method ?? (booking.type === "online" ? "online" : methodFromNotes(notes)),
     amount: booking.totalPrices.amount,
     recordedBy: input.recordedBy,
     recordedAt: at,

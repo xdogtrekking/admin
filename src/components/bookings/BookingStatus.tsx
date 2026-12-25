@@ -102,7 +102,6 @@ export function CrumbOutline({ place }: { place: CrumbPlace }) {
 }
 
 export function nextBookingStatus(type: BookingType, status: BookingStatus): BookingStatus | null {
-  if (type === "online" && status === "pending") return null;
   const path = fulfillmentPath(type);
   const index = path.indexOf(status);
   if (index < 0 || index >= path.length - 1) return null;
