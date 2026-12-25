@@ -71,6 +71,7 @@ export function BookingAudits({ id }: { id: string }) {
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
   const [booking, setBooking] = useState<BookingDoc | null>(null);
   const [audits, setAudits] = useState<BookingAudit[]>([]);
+  const [recorderNames, setRecorderNames] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [eventFilter, setEventFilter] = useState<(typeof EVENT_FILTERS)[number]>("all");
   const [refundFilter, setRefundFilter] = useState<(typeof REFUND_FILTERS)[number]>("all");
@@ -101,15 +102,28 @@ export function BookingAudits({ id }: { id: string }) {
         }
         const auditSnap = await getDocs(collection(getFirebaseFirestore(), "bookings", next.id, "audits"));
         if (!alive) return;
-        setBooking(next);
-        setAudits(
-          auditSnap.docs
-            .flatMap((row) => {
-              const audit = auditFromData(row.id, row.data() as Record<string, unknown>);
-              return audit ? [audit] : [];
-            })
-            .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)),
+        const nextAudits = auditSnap.docs
+          .flatMap((row) => {
+            const audit = auditFromData(row.id, row.data() as Record<string, unknown>);
+            return audit ? [audit] : [];
+          })
+          .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+        const names: Record<string, string> = {};
+        await Promise.all(
+          [...new Set(nextAudits.map((audit) => audit.customerId))].map(async (customerId) => {
+            try {
+              const customer = await getDoc(doc(getFirebaseFirestore(), "customers", customerId));
+              const billingName = customer.exists() ? customer.data().billingName : "";
+              names[customerId] = typeof billingName === "string" && billingName.trim() ? billingName.trim() : "Unnamed customer";
+            } catch {
+              names[customerId] = "Unnamed customer";
+            }
+          }),
         );
+        if (!alive) return;
+        setBooking(next);
+        setAudits(nextAudits);
+        setRecorderNames(names);
         setMessage("");
         setStatus("ready");
       } catch (error) {
@@ -226,7 +240,7 @@ export function BookingAudits({ id }: { id: string }) {
                   </span>
                   <span>
                     <span className={styles.cellLabel}>Recorded by</span>
-                    {audit.customerId}
+                    {recorderNames[audit.customerId] || "Unnamed customer"}
                   </span>
                   {audit.refundType ? (
                     <span>
