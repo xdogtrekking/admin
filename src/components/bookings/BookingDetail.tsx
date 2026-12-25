@@ -320,7 +320,7 @@ export function BookingDetail({ id }: { id: string }) {
       const [chosen, lineRows, invoice, audits] = await Promise.all([
         loadCustomer(next.customerId),
         loadLines(next),
-        invoiceDownloadUrl(next.id),
+        invoiceDownloadUrl(next.id).catch(() => null),
         loadStatusAudits(next.id),
       ]);
       setBooking(next);
