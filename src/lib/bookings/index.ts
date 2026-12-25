@@ -18,7 +18,8 @@ export {
   MAX_RENTAL_DAYS,
 } from "./dates";
 export { auditFromData, bookingFromData, bookingTotalPrices, lockedDepositSum, parseMoneyInput, rupees } from "./parse";
-export { bookingInvoicePath, latLngFrom, mapsGoogleUrl, offlineInvoicePdf } from "./invoice";
+export { bookingInvoicePath, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf } from "./invoice";
+export type { InvoiceRefund } from "./invoice";
 export { sizesFromAttributes } from "./sizes";
 export {
   newAuditId,
@@ -40,6 +41,7 @@ export {
   resolveRefundAmount,
   uploadOfflineInvoice,
   saveBookingInvoice,
+  regenerateBookingInvoice,
   invoiceDownloadUrl,
 } from "./write";
 export type { ConfirmOfflineWrite, DeliveryPerson } from "./write";

@@ -3,7 +3,7 @@ import { httpsCallable } from "firebase/functions";
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { catalogImageExtension, isCatalogImageFile, newCatalogId } from "@/lib/catalog";
 import { getFirebaseFirestore, getFirebaseFunctions, getFirebaseStorage } from "@/lib/firebase";
-import { bookingInvoicePath, latLngFrom, mapsGoogleUrl, offlineInvoicePdf } from "./invoice";
+import { bookingInvoicePath, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf, type InvoiceRefund } from "./invoice";
 import { bookingTotalPrices, parseMoneyInput } from "./parse";
 import type {
   AuditEventType,
@@ -137,7 +137,7 @@ function textField(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-async function confirmInvoicePdf(booking: BookingDoc, billedAt: string): Promise<Uint8Array> {
+async function confirmInvoicePdf(booking: BookingDoc, billedAt: string, refund?: InvoiceRefund): Promise<Uint8Array> {
   const firestore = getFirebaseFirestore();
   const customerSnap = await getDoc(doc(firestore, "customers", booking.customerId));
   const customer = customerSnap.exists() ? (customerSnap.data() as Record<string, unknown>) : {};
@@ -167,7 +167,16 @@ async function confirmInvoicePdf(booking: BookingDoc, billedAt: string): Promise
     mapUrl: pin ? mapsGoogleUrl(pin) : "",
     lineNames,
     lineGst,
+    refund,
   });
+}
+
+/** Overwrite bookings/{id}/invoice.pdf from the live customer, including completed refund details. */
+export async function regenerateBookingInvoice(booking: BookingDoc, refund?: InvoiceRefund): Promise<void> {
+  const billedAt = booking.payment?.recordedAt || booking.updatedAt;
+  const pdf = await confirmInvoicePdf(booking, billedAt, refund ?? invoiceRefundFromBooking(booking));
+  await uploadOfflineInvoice(booking.id, pdf);
+  await saveBookingInvoice(booking.id);
 }
 
 /** Evidence, invoice.pdf, then one confirm write with payment and invoice path, then a confirmed audit. */
@@ -456,6 +465,25 @@ export async function markOfflineCompleted(input: {
     patch.refund = refund;
   }
   await patchBooking(input.booking.id, patch);
+  if (input.booking.invoice || input.booking.type === "offline") {
+    const completed: BookingDoc = {
+      ...input.booking,
+      status: "completed",
+      refund:
+        record.refundAmount != null
+          ? {
+              amount: record.refundAmount,
+              auditId,
+              ...(input.refundExternalId?.trim() ? { externalId: input.refundExternalId.trim() } : {}),
+            }
+          : undefined,
+    };
+    await regenerateBookingInvoice(completed, {
+      refundType: record.refundType,
+      refundAmount: record.refundAmount,
+      externalId: input.refundExternalId?.trim() || undefined,
+    });
+  }
 }
 
 export async function refundOnlineConfirmedCancel(input: {

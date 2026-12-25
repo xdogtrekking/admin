@@ -7,6 +7,7 @@ import {
   bookingFromData,
   bookingsAuditsPath,
   invoiceDownloadUrl,
+  invoiceRefundFromBooking,
   latLngFrom,
   mapsGoogleUrl,
   offlineInvoicePdf,
@@ -205,6 +206,7 @@ export function BookingDetail({ id }: { id: string }) {
         mapUrl: customer?.mapUrl || "",
         lineNames: names,
         lineGst,
+        refund: invoiceRefundFromBooking(booking),
       });
       await uploadOfflineInvoice(booking.id, pdf);
       await saveBookingInvoice(booking.id);

@@ -1,7 +1,25 @@
 import QRCode from "qrcode";
 import { gstOnAmount, rentalAmountForDays } from "@/lib/catalog";
 import { formatStoredPhone } from "@/lib/phone";
-import type { BookingDoc, BookingItem } from "./types";
+import type { BookingDoc, BookingItem, RefundChoice } from "./types";
+
+export type InvoiceRefund = {
+  refundType: RefundChoice;
+  refundAmount?: number;
+  externalId?: string;
+};
+
+/** Completed deposit refund for the invoice. None when the booking has no refund row. */
+export function invoiceRefundFromBooking(booking: BookingDoc): InvoiceRefund | undefined {
+  if (booking.status !== "completed" && !booking.refund) return undefined;
+  if (!booking.refund) return { refundType: "none" };
+  const slice = booking.totalPrices.security;
+  return {
+    refundType: slice > 0 && booking.refund.amount === slice ? "full" : "partial",
+    refundAmount: booking.refund.amount,
+    externalId: booking.refund.externalId,
+  };
+}
 
 export function bookingInvoicePath(bookingId: string): string {
   return `bookings/${bookingId}/invoice.pdf`;
@@ -46,6 +64,24 @@ function pdfEscape(value: string): string {
 
 function money(amount: number): string {
   return `Rs. ${amount.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+}
+
+/** Helvetica / Helvetica-Bold widths for WinAnsi 32–126, in 1000-unit ems. */
+const HELVETICA = [
+  278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+];
+const HELVETICA_BOLD = [
+  278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584,
+];
+
+function textWidth(value: string, size: number, bold = false): number {
+  const widths = bold ? HELVETICA_BOLD : HELVETICA;
+  let units = 0;
+  for (const ch of pdfEscape(value)) {
+    const code = ch.charCodeAt(0);
+    units += code >= 32 && code <= 126 ? widths[code - 32] : 500;
+  }
+  return (units * size) / 1000;
 }
 
 function clip(value: string, max: number): string {
@@ -116,8 +152,7 @@ function text(x: number, y: number, size: number, value: string, color = INK, bo
 }
 
 function textRight(right: number, y: number, size: number, value: string, color = INK, bold = false): string {
-  const width = value.length * size * 0.5;
-  return text(right - width, y, size, value, color, bold);
+  return text(right - textWidth(value, size, bold), y, size, value, color, bold);
 }
 
 function rule(y: number): string {
@@ -159,7 +194,7 @@ type InvoiceLine = {
 /**
  * Offline invoice PDF. Bill-to is the live customer at generate:
  * name, phone, alternate phone, email, address, map URL, and a QR of that Maps pin.
- * GSTIN stays off until config has one. Tax uses each catalogue GST percent.
+ * GSTIN stays off until config has one. GST uses each catalogue GST percent.
  */
 export function offlineInvoicePdf(input: {
   booking: BookingDoc;
@@ -172,6 +207,7 @@ export function offlineInvoicePdf(input: {
   mapUrl?: string;
   lineNames: Record<string, string>;
   lineGst?: Record<string, number | null>;
+  refund?: InvoiceRefund;
 }): Uint8Array {
   const { booking } = input;
   const mapUrl = input.mapUrl?.trim() ?? "";
@@ -190,28 +226,27 @@ export function offlineInvoicePdf(input: {
   if (booking.totalPrices.pickup > 0) {
     lines.push({ name: "Pickup", size: "", qty: "", days: "", amount: booking.totalPrices.pickup });
   }
-  if (booking.totalPrices.security > 0) {
-    lines.push({ name: "Security deposit", size: "", qty: "", days: "", amount: booking.totalPrices.security });
-  }
 
   const gstPercents = new Set<number>();
-  let tax = 0;
+  let gst = 0;
   for (const item of booking.items) {
     const id = item.productId || item.comboId || "";
     const percent = input.lineGst?.[id] ?? null;
     const rental = lineRental(item, booking.days);
-    const lineTax = gstOnAmount(rental, percent);
-    tax += lineTax;
+    const lineGst = gstOnAmount(rental, percent);
+    gst += lineGst;
     if (typeof percent === "number" && percent > 0) gstPercents.add(percent);
   }
-  tax = Math.round(tax * 100) / 100;
-  const subtotal = booking.totalPrices.amount;
-  const total = Math.round((subtotal + tax) * 100) / 100;
-  const taxLabel = gstPercents.size === 1 ? `Tax (${[...gstPercents][0]}% GST)` : tax > 0 ? "Tax (GST)" : "Tax";
+  gst = Math.round(gst * 100) / 100;
+  const deposit = booking.totalPrices.security;
+  const subtotal = Math.round((booking.totalPrices.amount - deposit) * 100) / 100;
+  const total = Math.round((subtotal + gst + deposit) * 100) / 100;
+  const gstLabel = gstPercents.size === 1 ? `GST (${[...gstPercents][0]}%)` : "GST";
 
   const ops: string[] = [];
   ops.push(tentLogo(MARGIN, PAGE_H - MARGIN - 52, 52));
   ops.push(textRight(PAGE_W - MARGIN, PAGE_H - MARGIN - 14, 10, `Invoice for ${booking.id}`, MUTED));
+  const billedMax = qr ? 48 : 78;
   ops.push(text(MARGIN, PAGE_H - MARGIN - 72, 12, "X-Dog Trekking", INK, true));
 
   let y = PAGE_H - MARGIN - 108;
@@ -221,7 +256,7 @@ export function offlineInvoicePdf(input: {
   ops.push(text(MARGIN, y, 13, clip(input.billingName || booking.customerId, 42), INK, true));
   y -= 16;
   if (input.address.trim()) {
-    ops.push(text(MARGIN, y, 9, clip(input.address, 78), MUTED));
+    ops.push(text(MARGIN, y, 9, clip(input.address, billedMax), MUTED));
     y -= 13;
   }
   if (input.phone.trim()) {
@@ -233,11 +268,11 @@ export function offlineInvoicePdf(input: {
     y -= 13;
   }
   if (input.email?.trim()) {
-    ops.push(text(MARGIN, y, 9, clip(input.email, 60), MUTED));
+    ops.push(text(MARGIN, y, 9, clip(input.email, billedMax), MUTED));
     y -= 13;
   }
   if (mapUrl) {
-    ops.push(text(MARGIN, y, 9, clip(mapUrl, 62), MUTED));
+    ops.push(text(MARGIN, y, 9, clip(mapUrl, billedMax), MUTED));
     y -= 13;
   }
   y -= 6;
@@ -256,16 +291,19 @@ export function offlineInvoicePdf(input: {
   ops.push(text(MARGIN, y, 9, "BREAKDOWN", MUTED, true));
   y -= 22;
   const tableW = PAGE_W - MARGIN * 2;
+  const labelX = MARGIN + 8;
+  const amountRight = PAGE_W - MARGIN - 8;
   ops.push(fillRect(MARGIN, y - 6, tableW, 20, HEAD));
-  const cols = [MARGIN + 8, MARGIN + 230, MARGIN + 290, MARGIN + 350, PAGE_W - MARGIN - 8];
-  ops.push(text(cols[0], y, 8, "ITEM", MUTED, true));
-  ops.push(text(cols[1], y, 8, "SIZE", MUTED, true));
-  ops.push(text(cols[2], y, 8, "QTY", MUTED, true));
-  ops.push(text(cols[3], y, 8, "DAYS", MUTED, true));
-  ops.push(textRight(cols[4], y, 8, "AMOUNT", MUTED, true));
+  const cols = [labelX, MARGIN + 248, MARGIN + 318, MARGIN + 378, amountRight];
+  const headerY = y - 1;
+  ops.push(text(cols[0], headerY, 8, "ITEM", MUTED, true));
+  ops.push(text(cols[1], headerY, 8, "SIZE", MUTED, true));
+  ops.push(text(cols[2], headerY, 8, "QTY", MUTED, true));
+  ops.push(text(cols[3], headerY, 8, "DAYS", MUTED, true));
+  ops.push(textRight(cols[4], headerY, 8, "AMOUNT", MUTED, true));
   y -= 20;
   for (const line of lines) {
-    ops.push(text(cols[0], y, 9, clip(line.name, 34), INK));
+    ops.push(text(cols[0], y, 9, clip(line.name, 36), INK));
     ops.push(text(cols[1], y, 9, clip(line.size, 8), INK));
     ops.push(text(cols[2], y, 9, line.qty, INK));
     ops.push(text(cols[3], y, 9, line.days, INK));
@@ -275,16 +313,41 @@ export function offlineInvoicePdf(input: {
 
   y -= 8;
   ops.push(rule(y + 12));
-  ops.push(text(MARGIN, y, 10, "Subtotal", INK));
-  ops.push(textRight(PAGE_W - MARGIN, y, 10, money(subtotal), INK));
+  ops.push(text(labelX, y, 10, "Subtotal", INK));
+  ops.push(textRight(amountRight, y, 10, money(subtotal), INK));
   y -= 16;
-  ops.push(text(MARGIN, y, 10, taxLabel, INK));
-  ops.push(textRight(PAGE_W - MARGIN, y, 10, money(tax), INK));
+  ops.push(text(labelX, y, 10, gstLabel, INK));
+  ops.push(textRight(amountRight, y, 10, money(gst), INK));
+  if (deposit > 0) {
+    y -= 16;
+    ops.push(text(labelX, y, 10, "Security deposit", INK));
+    ops.push(textRight(amountRight, y, 10, money(deposit), INK));
+  }
   y -= 10;
   ops.push(rule(y));
   y -= 18;
-  ops.push(text(MARGIN, y, 12, "Total", INK, true));
-  ops.push(textRight(PAGE_W - MARGIN, y, 12, money(total), INK, true));
+  ops.push(text(labelX, y, 12, "Total", INK, true));
+  ops.push(textRight(amountRight, y, 12, money(total), INK, true));
+
+  if (input.refund) {
+    y -= 28;
+    ops.push(rule(y + 16));
+    ops.push(text(labelX, y, 9, "REFUND", MUTED, true));
+    y -= 16;
+    ops.push(text(labelX, y, 10, "Type", INK));
+    ops.push(textRight(amountRight, y, 10, input.refund.refundType, INK));
+    y -= 14;
+    ops.push(text(labelX, y, 10, "Amount", INK));
+    if (input.refund.refundType === "none" || input.refund.refundAmount == null) {
+      ops.push(textRight(amountRight, y, 10, "none", INK));
+    } else {
+      ops.push(textRight(amountRight, y, 10, money(input.refund.refundAmount), INK));
+    }
+    if (input.refund.externalId?.trim()) {
+      y -= 14;
+      ops.push(text(labelX, y, 9, clip(input.refund.externalId, 62), MUTED));
+    }
+  }
 
   y -= 36;
   ops.push(text(MARGIN, y, 9, "OUR DETAILS", MUTED, true));
