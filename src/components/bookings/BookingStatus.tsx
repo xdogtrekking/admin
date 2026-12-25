@@ -133,6 +133,7 @@ export function BookingStatusStepper({
   busy?: boolean;
 }) {
   const steps = statusSteps(type, status, paid);
+  const navRef = useRef<HTMLElement>(null);
   const flowRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLDivElement>(null);
   const [branch, setBranch] = useState<Branch | null>(null);
@@ -168,9 +169,31 @@ export function BookingStatusStepper({
     return () => observer.disconnect();
   }, [showCancel, type, status, paid, branchFrom, branchUnder]);
 
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const flow = flowRef.current;
+    if (!nav || !flow) return;
+    const active =
+      status === "cancelled" && showCancel
+        ? cancelRef.current
+        : flow.querySelector<HTMLElement>(`li[data-status="${status}"][data-current="true"]`);
+    if (!active) return;
+    const reveal = () => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const navBox = nav.getBoundingClientRect();
+      const activeBox = active.getBoundingClientRect();
+      const left = nav.scrollLeft + (activeBox.left - navBox.left) - (nav.clientWidth - activeBox.width) / 2;
+      const max = Math.max(0, nav.scrollWidth - nav.clientWidth);
+      nav.scrollTo({ left: Math.min(max, Math.max(0, left)), behavior: reduce ? "auto" : "smooth" });
+    };
+    reveal();
+    const frame = requestAnimationFrame(reveal);
+    return () => cancelAnimationFrame(frame);
+  }, [status, type, paid, showCancel, branch]);
+
   return (
     <div className={styles.statusTrack}>
-      <nav aria-label="Booking status">
+      <nav ref={navRef} aria-label="Booking status">
         <div ref={flowRef} className={styles.crumbFlow}>
           <ol className={styles.breadcrumb}>
             {steps.map((step, index) => {
