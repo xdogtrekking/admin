@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import {
-  auditFromData,
   bookingDay,
   bookingFromData,
   bookingsAuditsPath,
@@ -14,11 +13,10 @@ import {
   rupees,
   saveBookingInvoice,
   uploadOfflineInvoice,
-  type BookingAudit,
   type BookingDoc,
 } from "@/lib/bookings";
 import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset } from "@/lib/catalog";
-import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
+import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
 import { Icon } from "@/components/Icon";
@@ -125,32 +123,12 @@ function quotedGst(lines: LineView[], days: number): number | null {
   return Math.round(total * 100) / 100;
 }
 
-function EvidenceThumb({ stored }: { stored: string }) {
-  const [src, setSrc] = useState("");
-  useEffect(() => {
-    let alive = true;
-    void storageDownloadUrl(stored)
-      .then((url) => {
-        if (alive) setSrc(url);
-      })
-      .catch(() => {
-        if (alive) setSrc("");
-      });
-    return () => {
-      alive = false;
-    };
-  }, [stored]);
-  if (!src) return <Shimmer width="40%" />;
-  return <img className={styles.evidenceImg} src={src} alt="" />;
-}
-
 export function BookingDetail({ id }: { id: string }) {
   const { user } = useAuth();
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
   const [booking, setBooking] = useState<BookingDoc | null>(null);
   const [customer, setCustomer] = useState<ChosenCustomer | null>(null);
   const [lines, setLines] = useState<LineView[]>([]);
-  const [audits, setAudits] = useState<BookingAudit[]>([]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<"invoice" | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
@@ -172,23 +150,14 @@ export function BookingDetail({ id }: { id: string }) {
         setMessage("This booking record is not valid.");
         return;
       }
-      const [chosen, lineRows, auditSnap, invoice] = await Promise.all([
+      const [chosen, lineRows, invoice] = await Promise.all([
         loadCustomer(next.customerId),
         loadLines(next),
-        getDocs(collection(getFirebaseFirestore(), "bookings", next.id, "audits")),
         next.status === "pending" || next.status === "requested" ? Promise.resolve(null) : invoiceDownloadUrl(next.id),
       ]);
       setBooking(next);
       setCustomer(chosen);
       setLines(lineRows);
-      setAudits(
-        auditSnap.docs
-          .flatMap((row) => {
-            const audit = auditFromData(row.id, row.data() as Record<string, unknown>);
-            return audit ? [audit] : [];
-          })
-          .sort((a, b) => (a.at < b.at ? 1 : -1)),
-      );
       setInvoiceUrl(invoice);
       setMessage("");
       setStatus("ready");
@@ -404,28 +373,6 @@ export function BookingDetail({ id }: { id: string }) {
             {booking.payment.method} · {rupees(booking.payment.amount)}
           </p>
           {booking.payment.externalId ? <p className={styles.hitMeta}>{booking.payment.externalId}</p> : null}
-        </BookingSection>
-      ) : null}
-
-      {audits.length > 0 ? (
-        <BookingSection title="Event timeline">
-          <ol className={styles.timeline}>
-            {audits
-              .slice()
-              .sort((a, b) => (a.at < b.at ? -1 : 1))
-              .map((audit) => (
-                <li key={audit.id} className={styles.timelineItem}>
-                  <p className={styles.hitName}>{audit.eventType}</p>
-                  <p className={styles.hitMeta}>
-                    {audit.at} · {audit.customerId}
-                  </p>
-                  {audit.notes ? <p className={styles.hitMeta}>{audit.notes}</p> : null}
-                  {audit.assets?.map((asset) => (
-                    <EvidenceThumb key={asset.url} stored={asset.url} />
-                  ))}
-                </li>
-              ))}
-          </ol>
         </BookingSection>
       ) : null}
 
