@@ -488,6 +488,10 @@
   flex: 1 1 auto;
 }
 
+.desk .chosen .identity {
+  align-items: flex-start;
+}
+
 .hits {
   list-style: none;
   margin: 0;
