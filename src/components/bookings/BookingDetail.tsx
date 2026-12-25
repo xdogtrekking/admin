@@ -236,7 +236,6 @@ export function BookingDetail({ id }: { id: string }) {
         booking={booking}
         recordedBy={staffId}
         onDone={reload}
-        onConfirmed={() => onInvoice()}
         onError={setMessage}
       />
       <BookingSection title="Dates">

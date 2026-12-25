@@ -1,9 +1,9 @@
-import { collection, deleteDoc, deleteField, doc, getDocs, setDoc, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { catalogImageExtension, isCatalogImageFile, newCatalogId } from "@/lib/catalog";
 import { getFirebaseFirestore, getFirebaseFunctions, getFirebaseStorage } from "@/lib/firebase";
-import { bookingInvoicePath } from "./invoice";
+import { bookingInvoicePath, latLngFrom, mapsGoogleUrl, offlineInvoicePdf } from "./invoice";
 import { bookingTotalPrices, parseMoneyInput } from "./parse";
 import type {
   AuditEventType,
@@ -125,7 +125,47 @@ function methodFromNotes(notes: string | undefined, fallback: OfflinePaymentMeth
   return fallback;
 }
 
-/** Optional evidence assets and notes, then status confirmed with one payment, then a confirmed audit. */
+function evidenceContentType(file: File): string {
+  const ext = catalogImageExtension(file);
+  if (ext === "png") return "image/png";
+  if (ext === "webp") return "image/webp";
+  if (ext === "gif") return "image/gif";
+  return "image/jpeg";
+}
+
+function textField(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+async function confirmInvoicePdf(booking: BookingDoc, billedAt: string): Promise<Uint8Array> {
+  const firestore = getFirebaseFirestore();
+  const customerSnap = await getDoc(doc(firestore, "customers", booking.customerId));
+  const customer = customerSnap.exists() ? (customerSnap.data() as Record<string, unknown>) : {};
+  const pin = latLngFrom(customer.location);
+  const lineNames: Record<string, string> = {};
+  await Promise.all(
+    booking.items.map(async (item) => {
+      const catalogId = item.comboId || item.productId || "";
+      if (!catalogId || lineNames[catalogId]) return;
+      const snap = await getDoc(doc(firestore, item.comboId ? "combos" : "products", catalogId));
+      const name = snap.exists() ? textField((snap.data() as Record<string, unknown>).name) : "";
+      lineNames[catalogId] = name || catalogId;
+    }),
+  );
+  return offlineInvoicePdf({
+    booking,
+    billedAt,
+    billingName: textField(customer.billingName),
+    phone: textField(customer.phone),
+    alternatePhone: textField(customer.alternatePhone),
+    email: textField(customer.email),
+    address: textField(customer.address),
+    mapUrl: pin ? mapsGoogleUrl(pin) : "",
+    lineNames,
+  });
+}
+
+/** Evidence, invoice.pdf, then one confirm write with payment and invoice path, then a confirmed audit. */
 export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise<void> {
   const booking = input.booking;
   if (booking.type !== "offline" || booking.status !== "pending") {
@@ -161,9 +201,12 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
     recordedAt: at,
   };
   if (paymentAuditId) payment.auditId = paymentAuditId;
+  const pdf = await confirmInvoicePdf(booking, at);
+  await uploadOfflineInvoice(booking.id, pdf);
   await updateDoc(doc(firestore, "bookings", booking.id), {
     status: "confirmed",
     payment,
+    invoice: bookingInvoicePath(booking.id),
     updatedAt: at,
   });
   await setDoc(
@@ -185,7 +228,7 @@ async function uploadAuditPhotos(bookingId: string, auditId: string, photos: Fil
     if (photoError && photoError !== "Attach an asset.") throw new Error(photoError);
     const ext = catalogImageExtension(photo);
     const assetPath = `bookings/${bookingId}/audits/${auditId}/photo-${index + 1}.${ext}`;
-    await uploadBytes(ref(storage, assetPath), photo, { contentType: photo.type || "image/jpeg" });
+    await uploadBytes(ref(storage, assetPath), photo, { contentType: evidenceContentType(photo) });
     assets.push({ type: "photo", url: assetPath });
   }
   return assets;
