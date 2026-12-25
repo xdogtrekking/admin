@@ -63,7 +63,7 @@ export function BookingStatusStepper({
     <div className={styles.statusTrack}>
       <nav aria-label="Booking status">
         <ol className={styles.breadcrumb}>
-          {steps.map((step, index) => {
+          {steps.map((step) => {
             const current = step === status;
             const canMove = Boolean(onNext && next && step === next);
             return (
@@ -73,7 +73,6 @@ export function BookingStatusStepper({
                 data-status={step}
                 data-current={current ? "true" : "false"}
                 data-next={canMove ? "true" : "false"}
-                data-place={index === 0 ? "start" : "mid"}
               >
                 {canMove ? (
                   <button

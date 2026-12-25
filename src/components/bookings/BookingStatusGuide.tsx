@@ -58,12 +58,10 @@ function TrailCrumb({
   status,
   selected,
   onSelect,
-  start,
 }: {
   status: BookingStatus;
   selected: BookingStatus;
   onSelect: (status: BookingStatus) => void;
-  start: boolean;
 }) {
   return (
     <li
@@ -71,7 +69,6 @@ function TrailCrumb({
       data-status={status}
       data-current={status === selected ? "true" : "false"}
       data-next="true"
-      data-place={start ? "start" : "mid"}
     >
       <button
         type="button"
@@ -99,8 +96,8 @@ function StatusTrail({
 }) {
   return (
     <ol className={styles.breadcrumb} aria-label={label}>
-      {steps.map((status, index) => (
-        <TrailCrumb key={status} status={status} selected={selected} onSelect={onSelect} start={index === 0} />
+      {steps.map((status) => (
+        <TrailCrumb key={status} status={status} selected={selected} onSelect={onSelect} />
       ))}
     </ol>
   );

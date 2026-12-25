@@ -19,11 +19,13 @@
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-16);
   margin: 0;
-  padding: 0;
+  padding: var(--space-8) var(--space-16);
   list-style: none;
+  background: var(--bg-card);
+  border-radius: var(--radius-pill);
 }
 
 .crumb {
@@ -41,37 +43,15 @@
   align-items: center;
   gap: var(--space-4);
   min-height: 36px;
-  padding: 0 calc(var(--space-16) + var(--space-12)) 0 calc(var(--space-16) + var(--space-12));
+  padding: 0;
   border: 0;
-  background: var(--bg-card);
+  background: transparent;
   color: inherit;
   font: inherit;
   white-space: nowrap;
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--space-12)) 0,
-    100% 50%,
-    calc(100% - var(--space-12)) 100%,
-    0 100%,
-    var(--space-12) 50%
-  );
-}
-
-.crumb[data-place="start"] .crumbLabel {
-  padding-left: var(--space-16);
-  clip-path: polygon(
-    var(--radius-lg) 0,
-    calc(100% - var(--space-12)) 0,
-    100% 50%,
-    calc(100% - var(--space-12)) 100%,
-    var(--radius-lg) 100%,
-    0 calc(100% - var(--radius-lg)),
-    0 var(--radius-lg)
-  );
 }
 
 .crumb[data-current="true"] .crumbLabel {
-  background: var(--color-brand-soft);
   font-weight: var(--font-weight-semibold);
 }
 
@@ -80,11 +60,7 @@
 }
 
 .crumbButton:hover {
-  background: var(--bg-main);
-}
-
-.crumb[data-current="true"] .crumbButton:hover {
-  background: var(--color-brand-soft);
+  color: var(--color-brand-primary);
 }
 
 .crumbButton:focus-visible {
