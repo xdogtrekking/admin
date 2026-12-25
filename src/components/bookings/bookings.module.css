@@ -817,7 +817,7 @@
   .auditHead,
   .auditRow {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 0.7fr);
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.7fr) minmax(0, 0.7fr);
     align-items: start;
     column-gap: var(--space-12);
     row-gap: var(--space-8);

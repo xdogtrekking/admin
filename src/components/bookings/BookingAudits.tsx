@@ -15,6 +15,7 @@ import {
   type RefundChoice,
 } from "@/lib/bookings";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
+import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
 import { OptionMenu } from "@/components/OptionMenu";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
@@ -100,7 +101,7 @@ export function BookingAudits({ id }: { id: string }) {
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
   const [booking, setBooking] = useState<BookingDoc | null>(null);
   const [audits, setAudits] = useState<BookingAudit[]>([]);
-  const [recorderNames, setRecorderNames] = useState<Record<string, string>>({});
+  const [recorders, setRecorders] = useState<Record<string, { name: string; photo: string }>>({});
   const [message, setMessage] = useState("");
   const [eventFilter, setEventFilter] = useState<(typeof EVENT_FILTERS)[number]>("all");
   const [refundFilter, setRefundFilter] = useState<(typeof REFUND_FILTERS)[number]>("all");
@@ -137,22 +138,27 @@ export function BookingAudits({ id }: { id: string }) {
             return audit ? [audit] : [];
           })
           .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-        const names: Record<string, string> = {};
+        const people: Record<string, { name: string; photo: string }> = {};
         await Promise.all(
           [...new Set(nextAudits.map((audit) => audit.customerId))].map(async (customerId) => {
             try {
               const customer = await getDoc(doc(getFirebaseFirestore(), "customers", customerId));
-              const billingName = customer.exists() ? customer.data().billingName : "";
-              names[customerId] = typeof billingName === "string" && billingName.trim() ? billingName.trim() : "Unnamed customer";
+              const data = customer.exists() ? customer.data() : {};
+              const billingName = data.billingName;
+              const photo = data.photo;
+              people[customerId] = {
+                name: typeof billingName === "string" && billingName.trim() ? billingName.trim() : "Unnamed customer",
+                photo: typeof photo === "string" ? photo : "",
+              };
             } catch {
-              names[customerId] = "Unnamed customer";
+              people[customerId] = { name: "Unnamed customer", photo: "" };
             }
           }),
         );
         if (!alive) return;
         setBooking(next);
         setAudits(attachStatusAssets(nextAudits));
-        setRecorderNames(names);
+        setRecorders(people);
         setMessage("");
         setStatus("ready");
       } catch (error) {
@@ -184,9 +190,9 @@ export function BookingAudits({ id }: { id: string }) {
         <Shimmer width="40%" />
         <div className={styles.listTable}>
           <div className={`${styles.listHead} ${styles.auditHead}`}>
+            <span>Reported by</span>
             <span>Event</span>
             <span>When</span>
-            <span>Recorded by</span>
             <span>Refund</span>
             <span>Amount</span>
           </div>
@@ -248,16 +254,25 @@ export function BookingAudits({ id }: { id: string }) {
       ) : (
         <div className={styles.listTable}>
           <div className={`${styles.listHead} ${styles.auditHead}`}>
+            <span>Reported by</span>
             <span>Event</span>
             <span>When</span>
-            <span>Recorded by</span>
             <span>Refund</span>
             <span>Amount</span>
           </div>
           <ul className={styles.listRows}>
-            {visible.map((audit) => (
+            {visible.map((audit) => {
+              const person = recorders[audit.customerId] ?? { name: "Unnamed customer", photo: "" };
+              return (
               <li key={audit.id}>
                 <div className={`${styles.listRow} ${styles.auditRow}`}>
+                  <span className={styles.identity}>
+                    <CustomerPhoto stored={person.photo} />
+                    <span>
+                      <span className={styles.cellLabel}>Reported by</span>
+                      <span className={styles.hitName}>{person.name}</span>
+                    </span>
+                  </span>
                   <span className={styles.statusMark} data-status={audit.eventType}>
                     {isBookingStatus(audit.eventType) ? <BookingStatusIcon status={audit.eventType} /> : null}
                     <span className={styles.cellLabel}>Event</span>
@@ -266,10 +281,6 @@ export function BookingAudits({ id }: { id: string }) {
                   <span>
                     <span className={styles.cellLabel}>When</span>
                     {auditWhen(audit.at)}
-                  </span>
-                  <span>
-                    <span className={styles.cellLabel}>Recorded by</span>
-                    {recorderNames[audit.customerId] || "Unnamed customer"}
                   </span>
                   {audit.refundType ? (
                     <span>
@@ -297,7 +308,8 @@ export function BookingAudits({ id }: { id: string }) {
                   ) : null}
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </div>
       )}
