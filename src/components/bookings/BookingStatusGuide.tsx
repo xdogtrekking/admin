@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BOOKING_STATUSES, type BookingStatus, type BookingType } from "@/lib/bookings";
-import { BookingStatusIcon } from "./BookingStatus";
+import { BookingStatusIcon, CrumbOutline } from "./BookingStatus";
 import styles from "./bookings.module.css";
 
 type StatusGuide = {
@@ -73,6 +73,7 @@ function TrailCrumb({
       data-next="true"
       data-place={place}
     >
+      {status === selected ? <CrumbOutline place={place} /> : null}
       <span className={styles.crumbShape}>
         <button
           type="button"

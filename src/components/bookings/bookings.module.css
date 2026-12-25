@@ -23,22 +23,32 @@
   align-items: stretch;
   gap: var(--space-2);
   margin: 0;
-  padding: 0;
+  padding: 3px;
   list-style: none;
 }
 
 .crumb {
   display: flex;
   flex: 0 0 auto;
+  position: relative;
   color: var(--text-gray);
   font-size: var(--font-size-12);
   transition: color var(--duration-base) var(--ease-standard);
 }
 
+.crumbOutline {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  overflow: visible;
+  color: var(--color-brand-primary);
+  pointer-events: none;
+}
+
 .crumbShape {
   display: flex;
-  padding: 1px;
-  background: var(--bg-card);
   clip-path: polygon(
     0 0,
     calc(100% - var(--space-12)) 0,
@@ -47,10 +57,10 @@
     0 100%,
     var(--space-12) 50%
   );
-  transition: background-color var(--duration-base) var(--ease-standard);
 }
 
-.crumb[data-place="start"] .crumbShape {
+.crumb[data-place="start"] .crumbShape,
+.crumb[data-place="start"] .crumbLabel {
   clip-path: polygon(
     var(--radius-lg) 0,
     calc(100% - var(--space-12)) 0,
@@ -62,7 +72,8 @@
   );
 }
 
-.crumb[data-place="end"] .crumbShape {
+.crumb[data-place="end"] .crumbShape,
+.crumb[data-place="end"] .crumbLabel {
   clip-path: polygon(
     0 0,
     calc(100% - var(--radius-lg)) 0,
@@ -74,13 +85,10 @@
   );
 }
 
-.crumb[data-place="only"] .crumbShape {
+.crumb[data-place="only"] .crumbShape,
+.crumb[data-place="only"] .crumbLabel {
   clip-path: none;
   border-radius: var(--radius-lg);
-}
-
-.crumb[data-current="true"] .crumbShape {
-  background: var(--color-brand-primary);
 }
 
 .crumbLabel {
@@ -107,37 +115,14 @@
     background-color var(--duration-base) var(--ease-standard);
 }
 
-.crumb[data-place="start"] .crumbLabel {
-  padding-left: var(--space-16);
-  clip-path: polygon(
-    var(--radius-lg) 0,
-    calc(100% - var(--space-12)) 0,
-    100% 50%,
-    calc(100% - var(--space-12)) 100%,
-    var(--radius-lg) 100%,
-    0 calc(100% - var(--radius-lg)),
-    0 var(--radius-lg)
-  );
-}
-
-.crumb[data-place="end"] .crumbLabel {
-  padding-right: var(--space-16);
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--radius-lg)) 0,
-    100% var(--radius-lg),
-    100% calc(100% - var(--radius-lg)),
-    calc(100% - var(--radius-lg)) 100%,
-    0 100%,
-    var(--space-12) 50%
-  );
-}
-
+.crumb[data-place="start"] .crumbLabel,
 .crumb[data-place="only"] .crumbLabel {
   padding-left: var(--space-16);
+}
+
+.crumb[data-place="end"] .crumbLabel,
+.crumb[data-place="only"] .crumbLabel {
   padding-right: var(--space-16);
-  clip-path: none;
-  border-radius: var(--radius-lg);
 }
 
 .crumb[data-current="true"] .crumbLabel {
@@ -174,6 +159,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
+  padding: 3px 0;
 }
 
 .statusInfo {
