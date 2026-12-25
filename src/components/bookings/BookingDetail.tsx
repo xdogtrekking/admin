@@ -444,7 +444,7 @@ export function BookingDetail({ id }: { id: string }) {
 
       <div className={styles.eventsAction}>
         <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(booking.id))}>
-          Show Events
+          Audit Events
         </button>
       </div>
     </div>

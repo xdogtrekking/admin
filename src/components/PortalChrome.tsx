@@ -122,7 +122,7 @@ export function PortalChrome({ children }: { children: ReactNode }) {
             : bookingStatuses
               ? "Booking statuses"
               : bookingAudits
-                ? "Audits"
+                ? "Audit Events"
                 : bookingDetail
                   ? "Booking"
                   : "Bookings"
