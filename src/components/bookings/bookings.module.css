@@ -4,6 +4,18 @@
   gap: var(--space-12);
 }
 
+.deskFill {
+  flex: 1 1 auto;
+}
+
+.eventsAction {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  margin-top: auto;
+  padding-top: var(--space-24);
+}
+
 /* Arrow segments. Notch uses --space-12. Shape is the requested stepper; docs has no stepper token. */
 .stepper {
   display: flex;

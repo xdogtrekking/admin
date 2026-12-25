@@ -260,7 +260,7 @@ export function BookingDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className={styles.desk}>
+    <div className={`${styles.desk} ${styles.deskFill}`}>
       <BookingStatusActions booking={booking} recordedBy={staffId} onDone={reload} onError={setMessage} />
       <BookingSection title="Dates">
         <div className={styles.dateCard}>
@@ -280,11 +280,6 @@ export function BookingDetail({ id }: { id: string }) {
           {booking.type} · {booking.status} · {booking.source}
         </p>
         <p className={styles.hitMeta}>{booking.id}</p>
-        <div className={catalog.formActions}>
-          <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(booking.id))}>
-            Audits
-          </button>
-        </div>
       </BookingSection>
 
       {booking.type === "offline" ? (
@@ -447,6 +442,11 @@ export function BookingDetail({ id }: { id: string }) {
         </p>
       ) : null}
 
+      <div className={styles.eventsAction}>
+        <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(booking.id))}>
+          Show Events
+        </button>
+      </div>
     </div>
   );
 }
