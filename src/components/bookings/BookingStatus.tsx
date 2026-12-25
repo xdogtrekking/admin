@@ -125,7 +125,7 @@ export function BookingStatusStepper({
   paid?: boolean;
   next?: BookingStatus | null;
   onNext?: (status: BookingStatus) => void;
-  /** When set, a cancel crumb branches off pending on a second line. */
+  /** When set, a cancelled crumb branches on a second line. */
   onCancel?: () => void;
   busy?: boolean;
 }) {
@@ -133,7 +133,9 @@ export function BookingStatusStepper({
   const flowRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLDivElement>(null);
   const [branch, setBranch] = useState<Branch | null>(null);
-  const showCancel = Boolean(onCancel) && status !== "cancelled" && steps.includes("pending");
+  const showCancel = Boolean(onCancel) && (status === "requested" || status === "pending" || status === "confirmed");
+  const branchFrom = status === "confirmed" ? "confirmed" : status === "requested" ? "requested" : "pending";
+  const branchUnder = status === "confirmed" ? "delivered" : branchFrom;
 
   useLayoutEffect(() => {
     const flow = flowRef.current;
@@ -142,13 +144,13 @@ export function BookingStatusStepper({
       return;
     }
     const read = () => {
-      const pending = flow.querySelector<HTMLElement>('li[data-status="pending"]');
-      const anchor = flow.querySelector<HTMLElement>('li[data-status="confirmed"]') ?? pending;
+      const origin = flow.querySelector<HTMLElement>(`li[data-status="${branchFrom}"]`);
+      const under = flow.querySelector<HTMLElement>(`li[data-status="${branchUnder}"]`) ?? origin;
       const cancel = cancelRef.current;
-      if (!pending || !anchor || !cancel) return;
-      const x = pending.offsetLeft + pending.offsetWidth / 2;
-      const y0 = pending.offsetTop + pending.offsetHeight;
-      const left = anchor.offsetLeft;
+      if (!origin || !under || !cancel) return;
+      const x = origin.offsetLeft + origin.offsetWidth / 2;
+      const y0 = origin.offsetTop + origin.offsetHeight;
+      const left = under.offsetLeft;
       const y1 = cancel.offsetTop + cancel.offsetHeight / 2;
       setBranch({
         left,
@@ -161,7 +163,7 @@ export function BookingStatusStepper({
     const observer = new ResizeObserver(read);
     observer.observe(flow);
     return () => observer.disconnect();
-  }, [showCancel, type, status, paid]);
+  }, [showCancel, type, status, paid, branchFrom, branchUnder]);
 
   return (
     <div className={styles.statusTrack}>
@@ -219,7 +221,7 @@ export function BookingStatusStepper({
                 </svg>
               ) : null}
               <div className={styles.crumbBranch} style={{ paddingLeft: branch?.left ?? 0 }}>
-                <div ref={cancelRef} className={styles.crumb} data-status="cancelled" data-place="only" data-next="true">
+                <div ref={cancelRef} className={styles.crumb} data-status="cancelled" data-place="end" data-next="true">
                   <span className={styles.crumbShape}>
                     <button
                       type="button"
@@ -229,7 +231,7 @@ export function BookingStatusStepper({
                       onClick={() => onCancel?.()}
                     >
                       <BookingStatusIcon status="cancelled" />
-                      <span>cancel</span>
+                      <span>cancelled</span>
                     </button>
                   </span>
                 </div>
@@ -240,11 +242,10 @@ export function BookingStatusStepper({
       </nav>
       <button
         type="button"
-        className={styles.statusInfo}
-        aria-label="Booking statuses"
+        className={styles.statusDetails}
         onClick={() => openAppPath(bookingsStatusesPath(status, type))}
       >
-        i
+        status details
       </button>
     </div>
   );
