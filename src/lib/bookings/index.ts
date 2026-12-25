@@ -35,6 +35,7 @@ export {
   markOfflineCancelled,
   markOfflineRefunded,
   uploadOfflineInvoice,
+  saveBookingInvoice,
   invoiceDownloadUrl,
 } from "./write";
 export type { ConfirmOfflineWrite, DeliveryPerson } from "./write";
@@ -47,6 +48,7 @@ export type {
   BookingItem,
   BookingPayment,
   BookingRefund,
+  BookingInvoice,
   BookingTotalPrices,
   BookingSource,
   BookingStatus,

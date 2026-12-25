@@ -12,6 +12,7 @@ import {
   mapsGoogleUrl,
   offlineInvoicePdf,
   rupees,
+  saveBookingInvoice,
   uploadOfflineInvoice,
   type BookingAudit,
   type BookingDoc,
@@ -232,6 +233,7 @@ export function BookingDetail({ id }: { id: string }) {
         lineNames: names,
       });
       await uploadOfflineInvoice(booking.id, pdf);
+      await saveBookingInvoice(booking.id);
       const url = await invoiceDownloadUrl(booking.id);
       setInvoiceUrl(url);
     } catch {
@@ -261,7 +263,13 @@ export function BookingDetail({ id }: { id: string }) {
 
   return (
     <div className={`${styles.desk} ${styles.deskFill}`}>
-      <BookingStatusActions booking={booking} recordedBy={staffId} onDone={reload} onError={setMessage} />
+      <BookingStatusActions
+        booking={booking}
+        recordedBy={staffId}
+        onDone={reload}
+        onConfirmed={() => onInvoice()}
+        onError={setMessage}
+      />
       <BookingSection title="Dates">
         <div className={styles.dateCard}>
           <div className={styles.datePoint}>
@@ -443,6 +451,16 @@ export function BookingDetail({ id }: { id: string }) {
       ) : null}
 
       <div className={styles.eventsAction}>
+        {invoiceUrl || booking.invoice ? (
+          <button
+            type="button"
+            className={catalog.ghost}
+            disabled={!invoiceUrl}
+            onClick={() => invoiceUrl && window.open(invoiceUrl, "_blank", "noopener")}
+          >
+            View invoice
+          </button>
+        ) : null}
         <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(booking.id))}>
           Audit Events
         </button>

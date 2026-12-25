@@ -11,6 +11,7 @@
 .eventsAction {
   display: flex;
   justify-content: center;
+  gap: var(--space-8);
   width: 100%;
   margin-top: auto;
   padding-top: var(--space-24);

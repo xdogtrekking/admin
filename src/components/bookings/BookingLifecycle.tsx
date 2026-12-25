@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { recordOfflinePickup, rupees, type BookingDoc } from "@/lib/bookings";
+import { markOfflineCancelled, recordOfflinePickup, rupees, type BookingDoc } from "@/lib/bookings";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import styles from "./bookings.module.css";
 
@@ -22,10 +22,11 @@ export function BookingLifecycle({
 
   const offline = booking.type === "offline";
   const canPickup = offline && (booking.status === "confirmed" || booking.status === "delivered");
+  const canCancel = offline && booking.status === "confirmed";
   const showRefund = booking.status === "cancelled" || booking.status === "refunded" || Boolean(booking.refund);
 
   if (!offline) return null;
-  if (!canPickup && !showRefund) return null;
+  if (!canPickup && !canCancel && !showRefund) return null;
 
   return (
     <>
@@ -37,6 +38,39 @@ export function BookingLifecycle({
             {booking.refund ? ` · refund ${rupees(booking.refund.amount)}` : ""}
           </p>
           {booking.refund?.externalId ? <p className={styles.hitMeta}>{booking.refund.externalId}</p> : null}
+        </section>
+      ) : null}
+
+      {canCancel ? (
+        <section className={styles.section}>
+          <h3 className={styles.sectionTitle}>Cancel</h3>
+          <div className={catalog.formActions}>
+            <button
+              type="button"
+              className={catalog.ghost}
+              disabled={busy}
+              onClick={() => {
+                void (async () => {
+                  const staffId = await recordedBy();
+                  if (!staffId) {
+                    onError("This phone cannot update a booking.");
+                    return;
+                  }
+                  setBusy(true);
+                  try {
+                    await markOfflineCancelled({ booking, recordedBy: staffId });
+                    await onDone();
+                  } catch (error) {
+                    onError(error instanceof Error ? error.message : "Could not update this booking.");
+                  } finally {
+                    setBusy(false);
+                  }
+                })();
+              }}
+            >
+              {busy ? "Saving…" : "Cancel"}
+            </button>
+          </div>
         </section>
       ) : null}
 

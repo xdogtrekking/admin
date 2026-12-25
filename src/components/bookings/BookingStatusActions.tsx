@@ -18,11 +18,13 @@ export function BookingStatusActions({
   booking,
   recordedBy,
   onDone,
+  onConfirmed,
   onError,
 }: {
   booking: BookingDoc;
   recordedBy: () => Promise<string>;
   onDone: () => Promise<void>;
+  onConfirmed?: () => Promise<void>;
   onError: (message: string) => void;
 }) {
   const next = booking.type === "offline" ? nextOfflineStatus(booking.status) : null;
@@ -69,6 +71,7 @@ export function BookingStatusActions({
           photos,
           notes: notes.trim() || undefined,
         });
+        await onConfirmed?.();
       } else if (next === "delivered") {
         await markOfflineDelivered({
           booking,

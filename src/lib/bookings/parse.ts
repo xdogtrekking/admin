@@ -8,6 +8,7 @@ import {
   type BookingAuditAsset,
   type BookingDayPrice,
   type BookingDoc,
+  type BookingInvoice,
   type BookingItem,
   type BookingPayment,
   type BookingRefund,
@@ -113,6 +114,15 @@ function refundFrom(value: unknown): BookingRefund | undefined {
   return refund;
 }
 
+function invoiceFrom(value: unknown): BookingInvoice | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const row = value as Record<string, unknown>;
+  const path = text(row.path);
+  const generatedAt = text(row.generatedAt);
+  if (!path || !generatedAt) return undefined;
+  return { path, generatedAt };
+}
+
 export function bookingFromData(id: string, data: Record<string, unknown>): BookingDoc | null {
   const type = asType(data.type);
   const source = asSource(data.source);
@@ -143,6 +153,7 @@ export function bookingFromData(id: string, data: Record<string, unknown>): Book
     totalPrices,
     payment: paymentFrom(data.payment),
     refund: refundFrom(data.refund),
+    invoice: invoiceFrom(data.invoice),
     status,
     createdBy,
     createdAt,

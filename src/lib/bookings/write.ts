@@ -1,5 +1,5 @@
-import { collection, deleteDoc, doc, getDocs, setDoc, updateDoc } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { collection, deleteDoc, deleteField, doc, getDocs, setDoc, updateDoc } from "firebase/firestore";
+import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { catalogImageExtension, isCatalogImageFile, newCatalogId } from "@/lib/catalog";
 import { getFirebaseFirestore, getFirebaseStorage } from "@/lib/firebase";
 import { bookingInvoicePath } from "./invoice";
@@ -360,6 +360,15 @@ export async function markOfflineCancelled(input: {
     notes,
     photos,
   });
+  if (input.booking.status === "confirmed" && input.booking.invoice) {
+    await forfeitBookingInvoice(input.booking.id);
+    await writeStatusAudit({
+      bookingId: input.booking.id,
+      eventType: "others",
+      recordedBy: input.recordedBy,
+      notes: "invoice forfeited",
+    });
+  }
 }
 
 export async function markOfflineRefunded(input: {
@@ -387,6 +396,25 @@ export async function markOfflineRefunded(input: {
 export async function uploadOfflineInvoice(bookingId: string, pdf: Uint8Array): Promise<void> {
   const path = bookingInvoicePath(bookingId);
   await uploadBytes(ref(getFirebaseStorage(), path), pdf, { contentType: "application/pdf" });
+}
+
+export async function saveBookingInvoice(bookingId: string): Promise<void> {
+  await patchBooking(bookingId, {
+    invoice: {
+      path: bookingInvoicePath(bookingId),
+      generatedAt: new Date().toISOString(),
+    },
+  });
+}
+
+async function forfeitBookingInvoice(bookingId: string): Promise<void> {
+  await patchBooking(bookingId, { invoice: deleteField() });
+  try {
+    await deleteObject(ref(getFirebaseStorage(), bookingInvoicePath(bookingId)));
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "";
+    if (!code.includes("object-not-found") && !code.includes("storage/object-not-found")) throw error;
+  }
 }
 
 export async function invoiceDownloadUrl(bookingId: string): Promise<string | null> {
