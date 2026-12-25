@@ -16,31 +16,36 @@
   padding-top: var(--space-24);
 }
 
-/* Arrow segments. Notch uses --space-12. Shape is the requested stepper; docs has no stepper token. */
-.stepper {
+.breadcrumb {
   display: flex;
+  flex-wrap: wrap;
   align-items: stretch;
-  gap: 1px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
-  overflow-x: auto;
-  background: var(--border-color);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
 }
 
-.step {
+.crumb {
   display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  flex: 1 0 auto;
-  min-height: 36px;
-  margin: 0;
-  padding: 0 var(--space-16) 0 calc(var(--space-12) + var(--space-12));
-  background: var(--bg-card);
   color: var(--text-gray);
   font-size: var(--font-size-12);
+}
+
+.crumb[data-current="true"] {
+  color: var(--color-brand-primary);
+}
+
+.crumbLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 36px;
+  padding: 0 calc(var(--space-16) + var(--space-12)) 0 calc(var(--space-16) + var(--space-12));
+  border: 0;
+  background: var(--bg-card);
+  color: inherit;
+  font: inherit;
   white-space: nowrap;
   clip-path: polygon(
     0 0,
@@ -52,51 +57,17 @@
   );
 }
 
-.step[data-place="start"] {
-  padding-left: var(--space-12);
-  clip-path: polygon(0 0, calc(100% - var(--space-12)) 0, 100% 50%, calc(100% - var(--space-12)) 100%, 0 100%);
-}
-
-.step[data-current="true"] {
-  background: var(--color-brand-soft);
-  color: var(--text-dark);
-  font-weight: var(--font-weight-semibold);
-}
-
-.breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  color: var(--text-gray);
-  font-size: var(--font-size-12);
-}
-
-.crumb[data-current="true"] {
-  color: var(--color-brand-primary);
-}
-
-.crumbSep {
-  display: inline-flex;
-  color: var(--text-gray);
-}
-
-.crumbLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 36px;
-  padding: 0 var(--space-8);
-  border-radius: var(--radius-md);
+.crumb[data-place="start"] .crumbLabel {
+  padding-left: var(--space-16);
+  clip-path: polygon(
+    var(--radius-lg) 0,
+    calc(100% - var(--space-12)) 0,
+    100% 50%,
+    calc(100% - var(--space-12)) 100%,
+    var(--radius-lg) 100%,
+    0 calc(100% - var(--radius-lg)),
+    0 var(--radius-lg)
+  );
 }
 
 .crumb[data-current="true"] .crumbLabel {
@@ -105,10 +76,6 @@
 }
 
 .crumbButton {
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
   cursor: pointer;
 }
 

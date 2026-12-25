@@ -73,12 +73,8 @@ export function BookingStatusStepper({
                 data-status={step}
                 data-current={current ? "true" : "false"}
                 data-next={canMove ? "true" : "false"}
+                data-place={index === 0 ? "start" : "mid"}
               >
-                {index > 0 ? (
-                  <span className={styles.crumbSep} aria-hidden="true">
-                    <Icon name="chevron-right" size={14} />
-                  </span>
-                ) : null}
                 {canMove ? (
                   <button
                     type="button"

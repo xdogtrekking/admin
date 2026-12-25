@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { BOOKING_STATUSES, type BookingStatus, type BookingType } from "@/lib/bookings";
-import { Icon } from "@/components/Icon";
 import { BookingStatusIcon } from "./BookingStatus";
 import styles from "./bookings.module.css";
 
@@ -55,28 +54,25 @@ const STATUS_GUIDE: Record<BookingStatus, StatusGuide> = {
   },
 };
 
-function CrumbSep() {
-  return (
-    <span className={styles.crumbSep} aria-hidden="true">
-      <Icon name="chevron-right" size={14} />
-    </span>
-  );
-}
-
 function TrailCrumb({
   status,
   selected,
   onSelect,
-  separated,
+  start,
 }: {
   status: BookingStatus;
   selected: BookingStatus;
   onSelect: (status: BookingStatus) => void;
-  separated: boolean;
+  start: boolean;
 }) {
   return (
-    <li className={styles.crumb} data-status={status} data-current={status === selected ? "true" : "false"} data-next="true">
-      {separated ? <CrumbSep /> : null}
+    <li
+      className={styles.crumb}
+      data-status={status}
+      data-current={status === selected ? "true" : "false"}
+      data-next="true"
+      data-place={start ? "start" : "mid"}
+    >
       <button
         type="button"
         className={`${styles.crumbLabel} ${styles.crumbButton}`}
@@ -104,7 +100,7 @@ function StatusTrail({
   return (
     <ol className={styles.breadcrumb} aria-label={label}>
       {steps.map((status, index) => (
-        <TrailCrumb key={status} status={status} selected={selected} onSelect={onSelect} separated={index > 0} />
+        <TrailCrumb key={status} status={status} selected={selected} onSelect={onSelect} start={index === 0} />
       ))}
     </ol>
   );
