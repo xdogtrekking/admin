@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
-import { auditFromData, bookingFromData, type BookingAudit, type BookingDoc } from "@/lib/bookings";
+import { auditFromData, bookingFromData, rupees, type BookingAudit, type BookingDoc } from "@/lib/bookings";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
@@ -112,6 +112,12 @@ export function BookingAudits({ id }: { id: string }) {
             <li key={audit.id} className={styles.timelineItem}>
               <p className={styles.hitName}>{audit.eventType}</p>
               <p className={styles.hitMeta}>{audit.at}</p>
+              {audit.refundType ? (
+                <p className={styles.hitMeta}>
+                  refund {audit.refundType}
+                  {audit.refundAmount != null ? ` · ${rupees(audit.refundAmount)}` : ""}
+                </p>
+              ) : null}
               {audit.notes ? <p className={styles.auditNotes}>{audit.notes}</p> : null}
               {audit.assets?.map((asset) => (
                 <AuditAsset key={asset.url} stored={asset.url} />

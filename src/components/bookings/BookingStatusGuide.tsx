@@ -25,7 +25,7 @@ const STATUS_GUIDE: Record<BookingStatus, StatusGuide> = {
   confirmed: {
     meaning: "Payment is verified and the dates are held. Online: payment-gateway success. Offline: a human confirms.",
     inbound: ["pending"],
-    outbound: ["delivered", "cancelled, from confirmed; offline refund optional, online refund partial, full, or zero"],
+    outbound: ["delivered", "cancelled, from confirmed; refund none, partial, or full"],
   },
   delivered: {
     meaning: "The gear has been handed over.",
@@ -38,7 +38,7 @@ const STATUS_GUIDE: Record<BookingStatus, StatusGuide> = {
     outbound: ["completed"],
   },
   completed: {
-    meaning: "Terminal. Partial or full deposit refund is written here.",
+    meaning: "Terminal. Deposit refund is none, partial, or full.",
     inbound: ["returned"],
     outbound: ["None"],
   },

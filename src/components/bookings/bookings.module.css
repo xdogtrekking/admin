@@ -23,7 +23,7 @@
   align-items: stretch;
   gap: var(--space-2);
   margin: 0;
-  padding: 3px;
+  padding: 8px;
   list-style: none;
 }
 
@@ -38,10 +38,10 @@
 
 .crumbOutline {
   position: absolute;
-  top: -3px;
-  left: -3px;
-  width: calc(100% + 6px);
-  height: calc(100% + 6px);
+  top: -8px;
+  left: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
   overflow: visible;
   color: var(--color-brand-primary);
   pointer-events: none;
@@ -159,7 +159,7 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
-  padding: 3px 0;
+  padding: 8px;
 }
 
 .statusInfo {

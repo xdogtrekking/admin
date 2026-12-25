@@ -4,7 +4,7 @@ import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage
 import { catalogImageExtension, isCatalogImageFile, newCatalogId } from "@/lib/catalog";
 import { getFirebaseFirestore, getFirebaseFunctions, getFirebaseStorage } from "@/lib/firebase";
 import { bookingInvoicePath } from "./invoice";
-import { bookingTotalPrices } from "./parse";
+import { bookingTotalPrices, parseMoneyInput } from "./parse";
 import type {
   AuditEventType,
   BookingDayPrice,
@@ -13,6 +13,7 @@ import type {
   BookingStatus,
   OfflinePaymentMethod,
   PendingOfflineWrite,
+  RefundChoice,
 } from "./types";
 
 export function newBookingId(): string {
@@ -197,6 +198,8 @@ function statusAuditBody(input: {
   at: string;
   notes?: string;
   assets?: Array<{ type: "photo"; url: string }>;
+  refundType?: RefundChoice;
+  refundAmount?: number;
 }): Record<string, unknown> {
   const row: Record<string, unknown> = {
     id: input.id,
@@ -207,6 +210,10 @@ function statusAuditBody(input: {
   };
   if (input.notes) row.notes = input.notes;
   if (input.assets && input.assets.length > 0) row.assets = input.assets;
+  if (input.refundType) {
+    row.refundType = input.refundType;
+    if (input.refundType !== "none" && input.refundAmount != null) row.refundAmount = input.refundAmount;
+  }
   return row;
 }
 
@@ -216,6 +223,8 @@ async function writeStatusAudit(input: {
   recordedBy: string;
   notes?: string;
   photos?: File[];
+  refundType?: RefundChoice;
+  refundAmount?: number;
 }): Promise<string> {
   const id = newAuditId();
   const at = new Date().toISOString();
@@ -230,6 +239,8 @@ async function writeStatusAudit(input: {
       at,
       notes,
       assets,
+      refundType: input.refundType,
+      refundAmount: input.refundAmount,
     }),
   );
   return id;
@@ -352,6 +363,37 @@ export async function markRequestedPending(input: {
   });
 }
 
+export function cancelRefundSlice(booking: BookingDoc): number {
+  return booking.payment?.amount ?? booking.totalPrices.amount;
+}
+
+export function depositRefundSlice(booking: BookingDoc): number {
+  return booking.totalPrices.security;
+}
+
+export function resolveRefundAmount(choice: RefundChoice, amountRaw: string, slice: number): number | null {
+  if (choice === "none") return null;
+  if (!(slice > 0)) throw new Error("This refund slice is empty, so the refund is none.");
+  const parsed = parseMoneyInput(amountRaw);
+  if (!parsed.ok) throw new Error(parsed.error);
+  if (choice === "full") {
+    if (parsed.value !== slice) throw new Error("Full refund must equal the full amount.");
+    return slice;
+  }
+  if (!(parsed.value > 0) || parsed.value >= slice) {
+    throw new Error("Partial refund must be more than zero and less than the full amount.");
+  }
+  return parsed.value;
+}
+
+function refundRecord(amount: number | null | undefined, slice: number): { refundType: RefundChoice; refundAmount?: number } {
+  if (amount == null) return { refundType: "none" };
+  if (!Number.isFinite(amount) || !(amount > 0) || amount > slice) {
+    throw new Error("Refund must be a partial or full amount.");
+  }
+  return { refundType: amount === slice ? "full" : "partial", refundAmount: amount };
+}
+
 export async function markOfflineCompleted(input: {
   booking: BookingDoc;
   recordedBy: string;
@@ -363,34 +405,28 @@ export async function markOfflineCompleted(input: {
   if (input.booking.status !== "returned") {
     throw new Error("Complete a returned booking.");
   }
+  const slice = depositRefundSlice(input.booking);
+  if (input.refundAmount != null && !(slice > 0)) {
+    throw new Error("No deposit, so no refund is written.");
+  }
+  const record = refundRecord(slice > 0 ? input.refundAmount : null, slice);
   const auditId = await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "completed",
     recordedBy: input.recordedBy,
     notes: input.notes,
     photos: input.photos,
+    refundType: record.refundType,
+    refundAmount: record.refundAmount,
   });
   const patch: Record<string, unknown> = { status: "completed" satisfies BookingStatus };
-  if (input.booking.totalPrices.security > 0 && input.refundAmount != null) {
-    if (!Number.isFinite(input.refundAmount) || input.refundAmount < 0) {
-      throw new Error("Enter a refund amount of zero or more.");
-    }
-    const refund: Record<string, unknown> = { amount: input.refundAmount, auditId };
+  if (record.refundAmount != null) {
+    const refund: Record<string, unknown> = { amount: record.refundAmount, auditId };
     const externalId = input.refundExternalId?.trim();
     if (externalId) refund.externalId = externalId;
     patch.refund = refund;
   }
   await patchBooking(input.booking.id, patch);
-}
-
-function refundDecisionNote(amount: number, paid: number | undefined): string {
-  const decision = amount === 0 ? "zero" : paid != null && amount === paid ? "full" : "partial";
-  return `refund ${decision} ${amount}`;
-}
-
-function cancelAuditNotes(staffNotes: string | undefined, refundLine: string | undefined): string | undefined {
-  const parts = [refundLine, staffNotes?.trim() || ""].filter(Boolean);
-  return parts.length > 0 ? parts.join(". ").slice(0, 3999) : undefined;
 }
 
 export async function refundOnlineConfirmedCancel(input: {
@@ -401,15 +437,16 @@ export async function refundOnlineConfirmedCancel(input: {
   if (input.booking.type !== "online" || input.booking.status !== "confirmed") {
     throw new Error("Online confirmed cancel uses refundBooking.");
   }
-  if (!Number.isFinite(input.amount) || input.amount < 0) {
-    throw new Error("Enter the online cancel refund amount.");
-  }
+  const slice = cancelRefundSlice(input.booking);
+  const record = refundRecord(input.amount, slice);
   const call = httpsCallable(getFirebaseFunctions(), "refundBooking");
   try {
     await call({
       bookingId: input.booking.id,
       amount: input.amount,
-      notes: cancelAuditNotes(input.notes, refundDecisionNote(input.amount, input.booking.payment?.amount)),
+      refundType: record.refundType,
+      refundAmount: record.refundAmount,
+      notes: input.notes,
     });
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "";
@@ -434,29 +471,24 @@ export async function markOfflineCancelled(input: {
   if (input.booking.status !== "confirmed" && input.refundAmount != null) {
     throw new Error("Cancel from requested or pending writes no refund.");
   }
-  if (input.booking.type === "online" && input.booking.status === "confirmed") {
+  if (input.booking.type === "online" && input.booking.status === "confirmed" && input.refundAmount != null) {
     throw new Error("Online confirmed cancel uses refundBooking.");
   }
   const photos = input.photos;
-  let refundLine: string | undefined;
-  if (input.booking.status === "confirmed" && input.booking.type === "offline" && input.refundAmount != null) {
-    if (!Number.isFinite(input.refundAmount) || input.refundAmount < 0) {
-      throw new Error("Enter a refund amount of zero or more.");
-    }
-    refundLine = refundDecisionNote(input.refundAmount, input.booking.payment?.amount);
-  } else if (input.booking.status === "confirmed" && input.booking.type === "offline") {
-    refundLine = "refund none";
-  }
+  const slice = cancelRefundSlice(input.booking);
+  const record = input.booking.status === "confirmed" ? refundRecord(input.refundAmount, slice) : undefined;
   const auditId = await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "cancelled",
     recordedBy: input.recordedBy,
-    notes: cancelAuditNotes(input.notes, refundLine),
+    notes: input.notes,
     photos,
+    refundType: record?.refundType,
+    refundAmount: record?.refundAmount,
   });
   const patch: Record<string, unknown> = { status: "cancelled" satisfies BookingStatus };
-  if (input.booking.status === "confirmed" && input.booking.type === "offline" && input.refundAmount != null) {
-    const refund: Record<string, unknown> = { amount: input.refundAmount, auditId };
+  if (record?.refundAmount != null) {
+    const refund: Record<string, unknown> = { amount: record.refundAmount, auditId };
     const externalId = input.refundExternalId?.trim();
     if (externalId) refund.externalId = externalId;
     patch.refund = refund;

@@ -47,7 +47,7 @@ export type CrumbPlace = "only" | "start" | "mid" | "end";
 function crumbOutlinePath(place: CrumbPlace, width: number, height: number): string {
   const notch = 12;
   const radius = 12;
-  const inset = 0.5;
+  const inset = 5;
   const left = inset;
   const top = inset;
   const right = width - inset;
@@ -67,12 +67,12 @@ function crumbOutlinePath(place: CrumbPlace, width: number, height: number): str
 
 export function CrumbOutline({ place }: { place: CrumbPlace }) {
   const ref = useRef<SVGSVGElement>(null);
-  const [box, setBox] = useState({ w: 0, h: 42 });
+  const [box, setBox] = useState({ w: 0, h: 52 });
 
   useEffect(() => {
     const host = ref.current?.parentElement;
     if (!host) return;
-    const read = () => setBox({ w: host.clientWidth + 6, h: host.clientHeight + 6 });
+    const read = () => setBox({ w: host.clientWidth + 16, h: host.clientHeight + 16 });
     read();
     const observer = new ResizeObserver(read);
     observer.observe(host);
@@ -82,7 +82,14 @@ export function CrumbOutline({ place }: { place: CrumbPlace }) {
   if (box.w < 8) return <svg ref={ref} className={styles.crumbOutline} aria-hidden="true" />;
   return (
     <svg ref={ref} className={styles.crumbOutline} viewBox={`0 0 ${box.w} ${box.h}`} aria-hidden="true">
-      <path d={crumbOutlinePath(place, box.w, box.h)} fill="none" stroke="currentColor" strokeWidth="1" />
+      <path
+        d={crumbOutlinePath(place, box.w, box.h)}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeLinejoin="miter"
+        strokeMiterlimit="8"
+      />
     </svg>
   );
 }

@@ -3,6 +3,7 @@ import {
   BOOKING_SOURCES,
   BOOKING_STATUSES,
   BOOKING_TYPES,
+  REFUND_CHOICES,
   type AuditEventType,
   type BookingAudit,
   type BookingAuditAsset,
@@ -15,6 +16,7 @@ import {
   type BookingSource,
   type BookingStatus,
   type BookingType,
+  type RefundChoice,
 } from "./types";
 
 function text(value: unknown): string {
@@ -196,6 +198,10 @@ function asEventType(value: unknown): AuditEventType | null {
   return AUDIT_EVENT_TYPES.includes(value as AuditEventType) ? (value as AuditEventType) : null;
 }
 
+function asRefundType(value: unknown): RefundChoice | null {
+  return REFUND_CHOICES.includes(value as RefundChoice) ? (value as RefundChoice) : null;
+}
+
 function audienceFrom(value: unknown): Array<"customer" | "admin"> | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > 2) return null;
   const rows: Array<"customer" | "admin"> = [];
@@ -230,6 +236,14 @@ export function auditFromData(id: string, data: Record<string, unknown>): Bookin
   };
   const notes = text(data.notes);
   if (notes) audit.notes = notes;
+  const refundType = asRefundType(data.refundType);
+  if (refundType) {
+    audit.refundType = refundType;
+    if (refundType !== "none") {
+      const refundAmount = money(data.refundAmount);
+      if (refundAmount != null) audit.refundAmount = refundAmount;
+    }
+  }
   if (Array.isArray(data.assets) && data.assets.length > 0) {
     const assets = data.assets.flatMap((row) => {
       const asset = auditAssetFrom(row);

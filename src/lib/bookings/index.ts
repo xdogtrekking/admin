@@ -36,6 +36,9 @@ export {
   markOfflineCompleted,
   markRequestedPending,
   refundOnlineConfirmedCancel,
+  cancelRefundSlice,
+  depositRefundSlice,
+  resolveRefundAmount,
   uploadOfflineInvoice,
   saveBookingInvoice,
   invoiceDownloadUrl,
@@ -57,6 +60,7 @@ export type {
   OfflinePaymentMethod,
   OfflineSource,
   PendingOfflineWrite,
+  RefundChoice,
 } from "./types";
 export {
   AUDIT_EVENT_TYPES,
@@ -65,4 +69,5 @@ export {
   BOOKING_TYPES,
   OFFLINE_PAYMENT_METHODS,
   OFFLINE_SOURCES,
+  REFUND_CHOICES,
 } from "./types";

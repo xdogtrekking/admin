@@ -2,23 +2,26 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import {
+  cancelRefundSlice,
   confirmOfflineBooking,
+  depositRefundSlice,
   markOfflineCancelled,
   markOfflineCompleted,
   markOfflineDelivered,
   markOfflineReturned,
   markRequestedPending,
   refundOnlineConfirmedCancel,
+  resolveRefundAmount,
   OFFLINE_PAYMENT_METHODS,
-  parseMoneyInput,
+  REFUND_CHOICES,
   type BookingDoc,
   type BookingStatus,
   type OfflinePaymentMethod,
+  type RefundChoice,
 } from "@/lib/bookings";
 import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingStatusStepper, nextBookingStatus } from "./BookingStatus";
-import styles from "./bookings.module.css";
 
 type Transition = BookingStatus;
 
@@ -42,10 +45,12 @@ export function BookingStatusActions({
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
   const [method, setMethod] = useState<OfflinePaymentMethod>("upi");
+  const [refundType, setRefundType] = useState<RefundChoice>("none");
   const [refundAmount, setRefundAmount] = useState("");
   const [refundExternalId, setRefundExternalId] = useState("");
   const titleId = useId();
   const methodId = useId();
+  const refundTypeId = useId();
   const dismissRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -53,6 +58,7 @@ export function BookingStatusActions({
     setPhotos([]);
     setNotes("");
     setMethod("upi");
+    setRefundType("none");
     setRefundAmount("");
     setRefundExternalId("");
   }, [booking.id, booking.status]);
@@ -81,6 +87,9 @@ export function BookingStatusActions({
       first.focus();
     }
   }
+
+  const refundSlice =
+    target === "completed" ? depositRefundSlice(booking) : target === "cancelled" && booking.status === "confirmed" ? cancelRefundSlice(booking) : 0;
 
   async function save() {
     if (!target) return;
@@ -126,12 +135,7 @@ export function BookingStatusActions({
           photos,
         });
       } else if (target === "completed") {
-        let amount: number | null = null;
-        if (booking.totalPrices.security > 0 && refundAmount.trim()) {
-          const parsed = parseMoneyInput(refundAmount);
-          if (!parsed.ok) throw new Error(parsed.error);
-          amount = parsed.value;
-        }
+        const amount = booking.totalPrices.security > 0 ? resolveRefundAmount(refundType, refundAmount, depositRefundSlice(booking)) : null;
         await markOfflineCompleted({
           booking,
           recordedBy: staffId,
@@ -141,28 +145,31 @@ export function BookingStatusActions({
           refundExternalId,
         });
       } else if (target === "cancelled") {
-        if (booking.type === "online" && booking.status === "confirmed") {
-          const parsed = parseMoneyInput(refundAmount);
-          if (!parsed.ok) throw new Error(parsed.error);
-          await refundOnlineConfirmedCancel({
-            booking,
-            amount: parsed.value,
-            notes: noteText,
-          });
-        } else {
-          let amount: number | null = null;
-          if (booking.type === "offline" && booking.status === "confirmed" && refundAmount.trim()) {
-            const parsed = parseMoneyInput(refundAmount);
-            if (!parsed.ok) throw new Error(parsed.error);
-            amount = parsed.value;
+        if (booking.status === "confirmed") {
+          const amount = resolveRefundAmount(refundType, refundAmount, cancelRefundSlice(booking));
+          if (booking.type === "online" && amount != null) {
+            await refundOnlineConfirmedCancel({
+              booking,
+              amount,
+              notes: noteText,
+            });
+          } else {
+            await markOfflineCancelled({
+              booking,
+              recordedBy: staffId,
+              notes: noteText,
+              photos,
+              refundAmount: amount,
+              refundExternalId,
+            });
           }
+        } else {
           await markOfflineCancelled({
             booking,
             recordedBy: staffId,
             notes: noteText,
             photos,
-            refundAmount: amount,
-            refundExternalId,
+            refundAmount: null,
           });
         }
       }
@@ -177,7 +184,7 @@ export function BookingStatusActions({
 
   const collectRefund =
     (target === "completed" && booking.totalPrices.security > 0) || (target === "cancelled" && booking.status === "confirmed");
-  const refundRequired = target === "cancelled" && booking.type === "online" && booking.status === "confirmed";
+  const showRefundAmount = collectRefund && (refundType === "partial" || refundType === "full");
 
   return (
     <>
@@ -214,12 +221,7 @@ export function BookingStatusActions({
             {target === "confirmed" ? (
               <p className={catalog.note}>Check overlapping dates before confirm. The product does not block confirm.</p>
             ) : null}
-            {refundRequired ? (
-              <p className={catalog.note}>Online confirmed cancel refund is partial, full, or zero, through the payment gateway.</p>
-            ) : null}
-            {target === "cancelled" && booking.type === "offline" && booking.status === "confirmed" ? (
-              <p className={catalog.note}>Offline confirmed cancel refund is optional: partial, full, or none.</p>
-            ) : null}
+            {collectRefund ? <p className={catalog.note}>Refund is none, partial, or full. Amount appears only for partial or full.</p> : null}
             <div className={catalog.fields}>
               {target === "confirmed" && booking.type === "offline" ? (
                 <label className={catalog.label}>
@@ -236,16 +238,33 @@ export function BookingStatusActions({
               {collectRefund ? (
                 <>
                   <label className={catalog.label}>
-                    {refundRequired ? "Refund amount" : "Refund amount (optional)"}
-                    <input
-                      className={catalog.input}
-                      inputMode="decimal"
-                      value={refundAmount}
+                    <span id={refundTypeId}>Refund type</span>
+                    <OptionMenu
+                      labelledBy={refundTypeId}
+                      value={refundType}
+                      options={REFUND_CHOICES}
                       disabled={busy}
-                      onChange={(event) => setRefundAmount(event.target.value)}
+                      onChange={(value) => {
+                        const nextType = value as RefundChoice;
+                        setRefundType(nextType);
+                        if (nextType === "full") setRefundAmount(String(refundSlice));
+                        if (nextType === "none") setRefundAmount("");
+                      }}
                     />
                   </label>
-                  {refundRequired ? null : (
+                  {showRefundAmount ? (
+                    <label className={catalog.label}>
+                      Refund amount
+                      <input
+                        className={catalog.input}
+                        inputMode="decimal"
+                        value={refundAmount}
+                        disabled={busy}
+                        onChange={(event) => setRefundAmount(event.target.value)}
+                      />
+                    </label>
+                  ) : null}
+                  {showRefundAmount && !(booking.type === "online" && booking.status === "confirmed" && target === "cancelled") ? (
                     <label className={catalog.label}>
                       Refund id
                       <input
@@ -255,11 +274,11 @@ export function BookingStatusActions({
                         onChange={(event) => setRefundExternalId(event.target.value)}
                       />
                     </label>
-                  )}
+                  ) : null}
                 </>
               ) : null}
               {target === "completed" && booking.totalPrices.security <= 0 ? (
-                <p className={catalog.note}>No deposit, so no refund is written.</p>
+                <p className={catalog.note}>No deposit, so the refund type is none.</p>
               ) : null}
               <label className={catalog.label}>
                 Notes (optional)
