@@ -1,12 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
-import { auditFromData, bookingFromData, rupees, type BookingAudit, type BookingDoc } from "@/lib/bookings";
+import {
+  AUDIT_EVENT_TYPES,
+  REFUND_CHOICES,
+  auditFromData,
+  bookingFromData,
+  rupees,
+  type AuditEventType,
+  type BookingAudit,
+  type BookingDoc,
+  type BookingStatus,
+  type RefundChoice,
+} from "@/lib/bookings";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
+import { OptionMenu } from "@/components/OptionMenu";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
+import { BookingStatusIcon } from "./BookingStatus";
 import styles from "./bookings.module.css";
+
+const EVENT_FILTERS = ["all", ...AUDIT_EVENT_TYPES] as const;
+const REFUND_FILTERS = ["all", "any", ...REFUND_CHOICES] as const;
+
+function auditWhen(iso: string): string {
+  const date = iso.slice(0, 10);
+  const time = iso.slice(11, 16);
+  return time ? `${date} ${time}` : date;
+}
+
+function isBookingStatus(value: AuditEventType): value is BookingStatus {
+  return value !== "others";
+}
 
 function AuditAsset({ stored }: { stored: string }) {
   const [src, setSrc] = useState("");
@@ -32,6 +58,10 @@ export function BookingAudits({ id }: { id: string }) {
   const [booking, setBooking] = useState<BookingDoc | null>(null);
   const [audits, setAudits] = useState<BookingAudit[]>([]);
   const [message, setMessage] = useState("");
+  const [eventFilter, setEventFilter] = useState<(typeof EVENT_FILTERS)[number]>("all");
+  const [refundFilter, setRefundFilter] = useState<(typeof REFUND_FILTERS)[number]>("all");
+  const eventFilterId = useId();
+  const refundFilterId = useId();
 
   useEffect(() => {
     let alive = true;
@@ -81,12 +111,42 @@ export function BookingAudits({ id }: { id: string }) {
     };
   }, [id]);
 
+  const visible = useMemo(() => {
+    return audits.filter((audit) => {
+      if (eventFilter !== "all" && audit.eventType !== eventFilter) return false;
+      if (refundFilter === "all") return true;
+      if (refundFilter === "any") return Boolean(audit.refundType && audit.refundType !== "none");
+      if (refundFilter === "none") return !audit.refundType || audit.refundType === "none";
+      return audit.refundType === refundFilter;
+    });
+  }, [audits, eventFilter, refundFilter]);
+
   if (status === "loading") {
     return (
       <div className={styles.desk} aria-busy="true">
         <Shimmer width="40%" />
-        <Shimmer width="68%" />
-        <Shimmer width="54%" />
+        <div className={styles.listTable}>
+          <div className={`${styles.listHead} ${styles.auditHead}`}>
+            <span>Event</span>
+            <span>When</span>
+            <span>Recorded by</span>
+            <span>Refund</span>
+            <span>Amount</span>
+          </div>
+          <ul className={styles.listRows}>
+            {Array.from({ length: 4 }, (_, index) => (
+              <li key={index}>
+                <div className={`${styles.listRow} ${styles.auditRow}`}>
+                  <Shimmer width="70%" />
+                  <Shimmer width="80%" />
+                  <Shimmer width="60%" />
+                  <Shimmer width="50%" />
+                  <Shimmer width="40%" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     );
   }
@@ -104,27 +164,81 @@ export function BookingAudits({ id }: { id: string }) {
       <p className={styles.hitMeta}>
         {booking.type} · {booking.status} · {booking.id}
       </p>
+      <div className={styles.auditFilters}>
+        <div className={catalog.filter}>
+          <span id={eventFilterId}>Event</span>
+          <OptionMenu
+            labelledBy={eventFilterId}
+            value={eventFilter}
+            options={EVENT_FILTERS}
+            onChange={(value) => setEventFilter(value as (typeof EVENT_FILTERS)[number])}
+          />
+        </div>
+        <div className={catalog.filter}>
+          <span id={refundFilterId}>Refund</span>
+          <OptionMenu
+            labelledBy={refundFilterId}
+            value={refundFilter}
+            options={REFUND_FILTERS}
+            onChange={(value) => setRefundFilter(value as RefundChoice | "all" | "any")}
+          />
+        </div>
+      </div>
       {audits.length === 0 ? (
         <p className={catalog.note}>No audit events on this booking.</p>
+      ) : visible.length === 0 ? (
+        <p className={catalog.note}>No audit events match these filters.</p>
       ) : (
-        <ol className={styles.timeline}>
-          {audits.map((audit) => (
-            <li key={audit.id} className={styles.timelineItem}>
-              <p className={styles.hitName}>{audit.eventType}</p>
-              <p className={styles.hitMeta}>{audit.at}</p>
-              {audit.refundType ? (
-                <p className={styles.hitMeta}>
-                  refund {audit.refundType}
-                  {audit.refundAmount != null ? ` · ${rupees(audit.refundAmount)}` : ""}
-                </p>
-              ) : null}
-              {audit.notes ? <p className={styles.auditNotes}>{audit.notes}</p> : null}
-              {audit.assets?.map((asset) => (
-                <AuditAsset key={asset.url} stored={asset.url} />
-              ))}
-            </li>
-          ))}
-        </ol>
+        <div className={styles.listTable}>
+          <div className={`${styles.listHead} ${styles.auditHead}`}>
+            <span>Event</span>
+            <span>When</span>
+            <span>Recorded by</span>
+            <span>Refund</span>
+            <span>Amount</span>
+          </div>
+          <ul className={styles.listRows}>
+            {visible.map((audit) => (
+              <li key={audit.id}>
+                <div className={`${styles.listRow} ${styles.auditRow}`}>
+                  <span className={styles.statusMark} data-status={audit.eventType}>
+                    {isBookingStatus(audit.eventType) ? <BookingStatusIcon status={audit.eventType} /> : null}
+                    <span className={styles.cellLabel}>Event</span>
+                    <span className={styles.listId}>{audit.eventType}</span>
+                  </span>
+                  <span>
+                    <span className={styles.cellLabel}>When</span>
+                    {auditWhen(audit.at)}
+                  </span>
+                  <span>
+                    <span className={styles.cellLabel}>Recorded by</span>
+                    {audit.customerId}
+                  </span>
+                  {audit.refundType ? (
+                    <span>
+                      <span className={styles.cellLabel}>Refund</span>
+                      {audit.refundType}
+                    </span>
+                  ) : (
+                    <span className={styles.auditEmpty} />
+                  )}
+                  {audit.refundAmount != null ? (
+                    <span>
+                      <span className={styles.cellLabel}>Amount</span>
+                      {rupees(audit.refundAmount)}
+                    </span>
+                  ) : (
+                    <span className={styles.auditEmpty} />
+                  )}
+                  {audit.notes ? <p className={styles.auditNotes}>{audit.notes}</p> : null}
+                  {audit.assets?.map((asset) => (
+                    <AuditAsset key={asset.url} stored={asset.url} />
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
