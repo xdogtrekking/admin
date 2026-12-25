@@ -400,10 +400,7 @@ export async function uploadOfflineInvoice(bookingId: string, pdf: Uint8Array): 
 
 export async function saveBookingInvoice(bookingId: string): Promise<void> {
   await patchBooking(bookingId, {
-    invoice: {
-      path: bookingInvoicePath(bookingId),
-      generatedAt: new Date().toISOString(),
-    },
+    invoice: bookingInvoicePath(bookingId),
   });
 }
 

@@ -48,7 +48,6 @@ export type {
   BookingItem,
   BookingPayment,
   BookingRefund,
-  BookingInvoice,
   BookingTotalPrices,
   BookingSource,
   BookingStatus,

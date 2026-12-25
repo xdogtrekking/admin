@@ -77,11 +77,6 @@ export type BookingRefund = {
   auditId?: string;
 };
 
-export type BookingInvoice = {
-  path: string;
-  generatedAt: string;
-};
-
 export type BookingTotalPrices = {
   amount: number;
   delivery: number;
@@ -102,7 +97,7 @@ export type BookingDoc = {
   totalPrices: BookingTotalPrices;
   payment?: BookingPayment;
   refund?: BookingRefund;
-  invoice?: BookingInvoice;
+  invoice?: string;
   status: BookingStatus;
   createdBy: string;
   createdAt: string;
