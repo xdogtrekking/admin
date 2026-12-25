@@ -1,0 +1,11 @@
+---
+description: Token efficiency rules
+globs: **/*
+alwaysApply: true
+---
+
+Never read node_modules, .next, out, migration, or full plan.md / large feature docs unless the user names a specific section.
+Read only the exact files required for the task.
+Do not generate preview images unless explicitly asked.
+No full repository scans.
+Keep responses short.
