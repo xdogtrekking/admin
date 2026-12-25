@@ -174,7 +174,12 @@ export function BookingDetail({ id }: { id: string }) {
   }, [id]);
 
   const canInvoice = Boolean(
-    booking && booking.type === "offline" && booking.payment && booking.status !== "pending" && booking.status !== "requested",
+    booking &&
+      booking.type === "offline" &&
+      booking.payment &&
+      booking.status !== "pending" &&
+      booking.status !== "requested" &&
+      booking.status !== "completed",
   );
   const gstPreview = booking ? quotedGst(lines, booking.days) : null;
 
@@ -185,7 +190,7 @@ export function BookingDetail({ id }: { id: string }) {
   }
 
   async function onInvoice() {
-    if (!booking) return;
+    if (!booking || booking.status === "completed") return;
     setBusy("invoice");
     setMessage("");
     try {
