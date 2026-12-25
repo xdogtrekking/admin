@@ -11,8 +11,7 @@ export function BookingLifecycle({ booking }: { booking: BookingDoc }) {
     <section className={styles.section}>
       <h3 className={styles.sectionTitle}>Cancel & refund</h3>
       <p className={styles.hitMeta}>
-        Status {booking.status}
-        {booking.refund ? ` · refund ${rupees(booking.refund.amount)}` : ""}
+        {booking.refund ? `Refund ${rupees(booking.refund.amount)}` : "No refund"}
       </p>
       {booking.refund?.externalId ? <p className={styles.hitMeta}>{booking.refund.externalId}</p> : null}
     </section>

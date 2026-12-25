@@ -23,6 +23,7 @@ import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingStatusStepper, nextBookingStatus } from "./BookingStatus";
+import styles from "./bookings.module.css";
 
 type Transition = BookingStatus;
 
@@ -206,6 +207,20 @@ export function BookingStatusActions({
         onCancel={canCancel ? () => setTarget("cancelled") : undefined}
         busy={busy}
       />
+      {next || canCancel ? (
+        <div className={styles.deskActions}>
+          {next ? (
+            <button type="button" className={catalog.primary} disabled={busy} onClick={() => setTarget(next)}>
+              Move to {next}
+            </button>
+          ) : null}
+          {canCancel ? (
+            <button type="button" className={catalog.ghost} disabled={busy} onClick={() => setTarget("cancelled")}>
+              Cancel
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       {target ? (
         <div
           className={catalog.confirmScrim}

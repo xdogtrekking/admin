@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { doc, getDoc } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import {
+  auditFromData,
   bookingDay,
   bookingFromData,
   bookingsAuditsPath,
@@ -14,6 +15,7 @@ import {
   rupees,
   saveBookingInvoice,
   uploadOfflineInvoice,
+  type BookingAudit,
   type BookingDoc,
 } from "@/lib/bookings";
 import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset } from "@/lib/catalog";
@@ -113,6 +115,36 @@ async function loadLines(booking: BookingDoc): Promise<LineView[]> {
   );
 }
 
+function auditWhen(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    const date = iso.slice(0, 10);
+    const time = iso.slice(11, 16);
+    return time ? `${date} ${time}` : date;
+  }
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(parsed);
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${value("year")}-${value("month")}-${value("day")} ${value("hour")}:${value("minute")} IST`;
+}
+
+async function loadStatusAudits(bookingId: string): Promise<BookingAudit[]> {
+  const snap = await getDocs(collection(getFirebaseFirestore(), "bookings", bookingId, "audits"));
+  return snap.docs
+    .flatMap((row) => {
+      const audit = auditFromData(row.id, row.data() as Record<string, unknown>);
+      return audit && audit.eventType !== "others" ? [audit] : [];
+    })
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
+}
+
 function quotedGst(lines: LineView[], days: number): number | null {
   if (lines.length === 0 || days < 1) return null;
   let total = 0;
@@ -133,6 +165,7 @@ export function BookingDetail({ id }: { id: string }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<"invoice" | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
+  const [statusAudits, setStatusAudits] = useState<BookingAudit[]>([]);
 
   async function reload() {
     setStatus((current) => (current === "ready" ? "ready" : "loading"));
@@ -151,15 +184,17 @@ export function BookingDetail({ id }: { id: string }) {
         setMessage("This booking record is not valid.");
         return;
       }
-      const [chosen, lineRows, invoice] = await Promise.all([
+      const [chosen, lineRows, invoice, audits] = await Promise.all([
         loadCustomer(next.customerId),
         loadLines(next),
         next.status === "pending" || next.status === "requested" ? Promise.resolve(null) : invoiceDownloadUrl(next.id),
+        loadStatusAudits(next.id),
       ]);
       setBooking(next);
       setCustomer(chosen);
       setLines(lineRows);
       setInvoiceUrl(invoice);
+      setStatusAudits(audits);
       setMessage("");
       setStatus("ready");
     } catch (error) {
@@ -173,14 +208,14 @@ export function BookingDetail({ id }: { id: string }) {
     void reload();
   }, [id]);
 
-  const canInvoice = Boolean(
+  const showInvoice = Boolean(
     booking &&
       booking.type === "offline" &&
       booking.payment &&
       booking.status !== "pending" &&
-      booking.status !== "requested" &&
-      booking.status !== "completed",
+      booking.status !== "requested",
   );
+  const canGenerate = Boolean(showInvoice && booking && booking.status !== "completed");
   const gstPreview = booking ? quotedGst(lines, booking.days) : null;
 
   async function staffId(): Promise<string> {
@@ -250,157 +285,173 @@ export function BookingDetail({ id }: { id: string }) {
         onDone={reload}
         onError={setMessage}
       />
-      <BookingSection title="Dates">
-        <div className={styles.dateCard}>
-          <div className={styles.datePoint}>
-            <span className={styles.dateLabel}>Delivery</span>
-            <span className={styles.dateValue}>{bookingDay(booking.deliveryDate)}</span>
-          </div>
-          <span className={styles.dateJoin} aria-hidden>
-            →
-          </span>
-          <div className={styles.datePoint}>
-            <span className={styles.dateLabel}>Pickup</span>
-            <span className={styles.dateValue}>{bookingDay(booking.pickupDate)}</span>
-          </div>
-        </div>
-        <p className={styles.hitMeta}>
-          {booking.type} · {booking.status} · {booking.source}
-        </p>
-        <p className={styles.hitMeta}>{booking.id}</p>
-      </BookingSection>
+      <div className={styles.identityStrip}>
+        <span className={styles.hitName}>{booking.id}</span>
+        <span className={styles.hitMeta}>{booking.type}</span>
+        <span className={styles.hitMeta}>{booking.source}</span>
+        <span className={styles.statusPill} data-status={booking.status}>
+          {booking.status}
+        </span>
+      </div>
 
-      {booking.type === "offline" ? (
-        <BookingLifecycle booking={booking} />
-      ) : null}
-
-      <BookingSection title="Customer">
-        {customer ? (
-          <div className={customer.mapUrl ? `${styles.chosen} ${styles.chosenMap}` : styles.chosen}>
-            <div className={styles.identity}>
-              <CustomerPhoto stored={customer.photo} />
-              <span className={styles.itemCopy}>
-                <span className={styles.hitName}>{customer.billingName}</span>
-                <span className={styles.hitMeta}>
-                  {customer.id} · {customer.phone}
-                </span>
-                {customer.alternatePhone ? (
-                  <span className={styles.hitMeta}>Alt {customer.alternatePhone}</span>
-                ) : null}
-                {customer.email ? <span className={styles.hitMeta}>{customer.email}</span> : null}
-                {customer.address ? <span className={styles.hitMeta}>{customer.address}</span> : null}
-              </span>
-            </div>
-            {customer.mapUrl ? (
-              <a
-                className={styles.mapLink}
-                href={customer.mapUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Open map"
-              >
-                <Icon name="map-pin" size={16} />
-              </a>
-            ) : null}
-          </div>
-        ) : (
-          <p className={catalog.note}>{booking.customerId}</p>
-        )}
-      </BookingSection>
-
-      <BookingSection title="Products">
-        <ul className={styles.items}>
-          {lines.map((line) => (
-            <li key={line.key} className={styles.item}>
-              <div className={styles.itemHead}>
-                <ProductThumb product={line} />
-                <span className={styles.itemCopy}>
-                  <span className={styles.hitName}>{line.name}</span>
-                  <span className={styles.hitMeta}>
-                    {line.kind} · {line.catalogId}
-                    {line.size ? ` · ${line.size}` : ""} · qty {line.qty}
-                  </span>
-                </span>
+      <div className={styles.deskGrid}>
+        <div className={styles.deskFacts}>
+          <BookingSection title="Dates">
+            <div className={styles.dateCard}>
+              <div className={styles.datePoint}>
+                <span className={styles.dateLabel}>Delivery</span>
+                <span className={styles.dateValue}>{bookingDay(booking.deliveryDate)}</span>
               </div>
-            </li>
-          ))}
-        </ul>
-      </BookingSection>
+              <span className={styles.dateJoin} aria-hidden>
+                →
+              </span>
+              <div className={styles.datePoint}>
+                <span className={styles.dateLabel}>Pickup</span>
+                <span className={styles.dateValue}>{bookingDay(booking.pickupDate)}</span>
+              </div>
+            </div>
+          </BookingSection>
 
-      <BookingSection title="Prices & Total">
-        <div className={styles.breakdown}>
-          <p className={styles.breakdownDays}>{booking.days} days</p>
-          <ul className={styles.breakdownList}>
-            {lines.map((line) => {
-              const perDay = rentalAmountForDays(line.dayPrices, booking.days);
-              const amount = perDay == null ? null : Math.round(perDay * line.qty * 100) / 100;
-              return (
-                <li key={line.key} className={styles.breakdownLine}>
-                  <p className={styles.breakdownName}>{line.name}</p>
-                  {amount != null && perDay != null ? (
-                    <>
-                      <p className={styles.hitMeta}>{rupees(perDay)} per day</p>
-                      <p className={styles.hitMeta}>
-                        {rupees(perDay)} × {booking.days} days × {line.qty} = {rupees(amount)}
-                      </p>
-                    </>
-                  ) : (
-                    <p className={styles.hitMeta}>No rental price is set for these days.</p>
-                  )}
+          <BookingSection title="Customer">
+            {customer ? (
+              <div className={customer.mapUrl ? `${styles.chosen} ${styles.chosenMap}` : styles.chosen}>
+                <div className={styles.identity}>
+                  <CustomerPhoto stored={customer.photo} />
+                  <span className={styles.itemCopy}>
+                    <span className={styles.hitName}>{customer.billingName}</span>
+                    <span className={styles.hitMeta}>
+                      {customer.id} · {customer.phone}
+                    </span>
+                    {customer.alternatePhone ? (
+                      <span className={styles.hitMeta}>Alt {customer.alternatePhone}</span>
+                    ) : null}
+                    {customer.email ? <span className={styles.hitMeta}>{customer.email}</span> : null}
+                    {customer.address ? <span className={styles.hitMeta}>{customer.address}</span> : null}
+                  </span>
+                </div>
+                {customer.mapUrl ? (
+                  <a
+                    className={styles.mapLink}
+                    href={customer.mapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Open map"
+                  >
+                    <Icon name="map-pin" size={16} />
+                  </a>
+                ) : null}
+              </div>
+            ) : (
+              <p className={catalog.note}>{booking.customerId}</p>
+            )}
+          </BookingSection>
+
+          <BookingSection title="Products">
+            <ul className={styles.items}>
+              {lines.map((line) => (
+                <li key={line.key} className={styles.item}>
+                  <div className={styles.itemHead}>
+                    <ProductThumb product={line} />
+                    <span className={styles.itemCopy}>
+                      <span className={styles.hitName}>{line.name}</span>
+                      <span className={styles.hitMeta}>
+                        {line.kind} · {line.catalogId}
+                        {line.size ? ` · ${line.size}` : ""} · qty {line.qty}
+                      </span>
+                    </span>
+                  </div>
                 </li>
-              );
-            })}
-          </ul>
-          <p className={styles.breakdownRow}>
-            <span>Rental</span>
-            <span>{rupees(booking.totalPrices.rental)}</span>
-          </p>
-          <p className={styles.breakdownRow}>
-            <span>Delivery</span>
-            <span>{rupees(booking.totalPrices.delivery)}</span>
-          </p>
-          <p className={styles.breakdownRow}>
-            <span>Pickup</span>
-            <span>{rupees(booking.totalPrices.pickup)}</span>
-          </p>
-          <p className={styles.breakdownRow}>
-            <span>Security deposit</span>
-            <span>{rupees(booking.totalPrices.security)}</span>
-          </p>
-          <p className={styles.breakdownRow}>
-            <span>GST</span>
-            <span>{gstPreview != null ? rupees(gstPreview) : "—"}</span>
-          </p>
-          <p className={styles.breakdownTotal}>
-            <span>Total</span>
-            <span>{rupees(booking.totalPrices.amount)}</span>
-          </p>
+              ))}
+            </ul>
+          </BookingSection>
         </div>
-      </BookingSection>
 
-      {booking.payment ? (
-        <BookingSection title="Payment">
-          <p className={styles.hitMeta}>
-            {booking.payment.method} · {rupees(booking.payment.amount)}
-          </p>
-          {booking.payment.externalId ? <p className={styles.hitMeta}>{booking.payment.externalId}</p> : null}
-        </BookingSection>
-      ) : null}
+        <div className={styles.deskMoney}>
+          <BookingSection title="Prices & Total">
+            <div className={styles.breakdown}>
+              <p className={styles.breakdownDays}>{booking.days} days</p>
+              <ul className={styles.breakdownList}>
+                {lines.map((line) => {
+                  const perDay = rentalAmountForDays(line.dayPrices, booking.days);
+                  const amount = perDay == null ? null : Math.round(perDay * line.qty * 100) / 100;
+                  return (
+                    <li key={line.key} className={styles.breakdownLine}>
+                      <p className={styles.breakdownName}>{line.name}</p>
+                      {amount != null && perDay != null ? (
+                        <>
+                          <p className={styles.hitMeta}>{rupees(perDay)} per day</p>
+                          <p className={styles.hitMeta}>
+                            {rupees(perDay)} × {booking.days} days × {line.qty} = {rupees(amount)}
+                          </p>
+                        </>
+                      ) : (
+                        <p className={styles.hitMeta}>No rental price is set for these days.</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className={styles.breakdownRow}>
+                <span>Rental</span>
+                <span>{rupees(booking.totalPrices.rental)}</span>
+              </p>
+              <p className={styles.breakdownRow}>
+                <span>Delivery</span>
+                <span>{rupees(booking.totalPrices.delivery)}</span>
+              </p>
+              <p className={styles.breakdownRow}>
+                <span>Pickup</span>
+                <span>{rupees(booking.totalPrices.pickup)}</span>
+              </p>
+              <p className={styles.breakdownRow}>
+                <span>Security deposit</span>
+                <span>{rupees(booking.totalPrices.security)}</span>
+              </p>
+              <p className={styles.breakdownRow}>
+                <span>GST</span>
+                <span>{gstPreview != null ? rupees(gstPreview) : "—"}</span>
+              </p>
+              <p className={styles.breakdownTotal}>
+                <span>Total</span>
+                <span>{rupees(booking.totalPrices.amount)}</span>
+              </p>
+            </div>
+          </BookingSection>
 
-      {canInvoice ? (
-        <BookingSection title="Invoice">
-          <div className={catalog.formActions}>
-            <button type="button" className={catalog.primary} disabled={busy !== null} onClick={() => void onInvoice()}>
-              {busy === "invoice" ? "Saving…" : invoiceUrl ? "Regenerate invoice" : "Generate invoice"}
-            </button>
-            {invoiceUrl ? (
-              <button type="button" className={catalog.ghost} onClick={() => window.open(invoiceUrl, "_blank", "noopener")}>
-                Open invoice
-              </button>
-            ) : null}
-          </div>
-        </BookingSection>
-      ) : null}
+          {booking.payment ? (
+            <BookingSection title="Payment">
+              <p className={styles.hitMeta}>
+                {booking.payment.method} · {rupees(booking.payment.amount)}
+              </p>
+              {booking.payment.externalId ? <p className={styles.hitMeta}>{booking.payment.externalId}</p> : null}
+            </BookingSection>
+          ) : null}
+
+          {booking.type === "offline" ? <BookingLifecycle booking={booking} /> : null}
+
+          {showInvoice ? (
+            <BookingSection title="Invoice">
+              <div className={catalog.formActions}>
+                {canGenerate ? (
+                  <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => void onInvoice()}>
+                    {busy === "invoice" ? "Saving…" : "Generate"}
+                  </button>
+                ) : null}
+                {invoiceUrl || booking.invoice ? (
+                  <button
+                    type="button"
+                    className={catalog.ghost}
+                    disabled={!invoiceUrl}
+                    onClick={() => invoiceUrl && window.open(invoiceUrl, "_blank", "noopener")}
+                  >
+                    Open
+                  </button>
+                ) : null}
+              </div>
+            </BookingSection>
+          ) : null}
+        </div>
+      </div>
 
       {message ? (
         <p className={catalog.error} role="alert">
@@ -408,17 +459,24 @@ export function BookingDetail({ id }: { id: string }) {
         </p>
       ) : null}
 
+      <BookingSection title="Status changes">
+        {statusAudits.length === 0 ? (
+          <p className={styles.hitMeta}>No status changes.</p>
+        ) : (
+          <ul className={styles.statusAuditList}>
+            {statusAudits.map((audit) => (
+              <li key={audit.id} className={styles.statusAuditRow}>
+                <span className={styles.statusPill} data-status={audit.eventType}>
+                  {audit.eventType}
+                </span>
+                <span className={styles.hitMeta}>{auditWhen(audit.at)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </BookingSection>
+
       <div className={styles.eventsAction}>
-        {invoiceUrl || booking.invoice ? (
-          <button
-            type="button"
-            className={catalog.ghost}
-            disabled={!invoiceUrl}
-            onClick={() => invoiceUrl && window.open(invoiceUrl, "_blank", "noopener")}
-          >
-            View invoice
-          </button>
-        ) : null}
         <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(booking.id))}>
           Audit Events
         </button>
