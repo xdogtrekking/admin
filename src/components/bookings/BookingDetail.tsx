@@ -264,7 +264,7 @@ export function BookingDetail({ id }: { id: string }) {
       </BookingSection>
 
       {booking.type === "offline" ? (
-        <BookingLifecycle booking={booking} recordedBy={staffId} onDone={reload} onError={setMessage} />
+        <BookingLifecycle booking={booking} />
       ) : null}
 
       <BookingSection title="Customer">

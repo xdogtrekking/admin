@@ -29,7 +29,6 @@ export {
   evidencePhotoError,
   confirmOfflineBooking,
   clearCartAfterConfirm,
-  recordOfflinePickup,
   markOfflineDelivered,
   markOfflineReturned,
   markOfflineCancelled,

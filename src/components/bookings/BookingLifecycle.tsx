@@ -1,103 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { recordOfflinePickup, rupees, type BookingDoc } from "@/lib/bookings";
-import { FilePick } from "@/components/FilePick";
-import catalog from "@/components/catalog/shared/catalog.module.css";
+import { rupees, type BookingDoc } from "@/lib/bookings";
 import styles from "./bookings.module.css";
 
-export function BookingLifecycle({
-  booking,
-  recordedBy,
-  onDone,
-  onError,
-}: {
-  booking: BookingDoc;
-  recordedBy: () => Promise<string>;
-  onDone: () => Promise<void>;
-  onError: (message: string) => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [pickupNotes, setPickupNotes] = useState("pickup");
-  const [pickupPhotos, setPickupPhotos] = useState<File[]>([]);
-
-  const offline = booking.type === "offline";
-  const canPickup = offline && (booking.status === "confirmed" || booking.status === "delivered");
+export function BookingLifecycle({ booking }: { booking: BookingDoc }) {
   const showRefund = booking.status === "cancelled" || Boolean(booking.refund);
-
-  if (!offline) return null;
-  if (!canPickup && !showRefund) return null;
+  if (booking.type !== "offline" || !showRefund) return null;
 
   return (
-    <>
-      {showRefund ? (
-        <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>Cancel & refund</h3>
-          <p className={styles.hitMeta}>
-            Status {booking.status}
-            {booking.refund ? ` · refund ${rupees(booking.refund.amount)}` : ""}
-          </p>
-          {booking.refund?.externalId ? <p className={styles.hitMeta}>{booking.refund.externalId}</p> : null}
-        </section>
-      ) : null}
-
-      {canPickup ? (
-        <section className={styles.section}>
-          <h3 className={styles.sectionTitle}>Pickup</h3>
-          <div className={catalog.formActions}>
-            <button
-              type="button"
-              className={catalog.primary}
-              disabled={busy}
-              onClick={() => {
-                void (async () => {
-                  const staffId = await recordedBy();
-                  if (!staffId) {
-                    onError("This phone cannot update a booking.");
-                    return;
-                  }
-                  setBusy(true);
-                  try {
-                    await recordOfflinePickup({
-                      booking,
-                      recordedBy: staffId,
-                      notes: pickupNotes,
-                      photos: pickupPhotos,
-                    });
-                    await onDone();
-                  } catch (error) {
-                    onError(error instanceof Error ? error.message : "Could not update this booking.");
-                  } finally {
-                    setBusy(false);
-                  }
-                })();
-              }}
-            >
-              {busy ? "Saving…" : "Record pickup"}
-            </button>
-          </div>
-          <div className={catalog.fields}>
-            <label className={catalog.label}>
-              Notes
-              <input
-                className={catalog.input}
-                value={pickupNotes}
-                disabled={busy}
-                onChange={(event) => setPickupNotes(event.target.value)}
-              />
-            </label>
-            <div className={catalog.label}>
-              Assets
-              <FilePick
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                multiple
-                disabled={busy}
-                onFiles={(files) => setPickupPhotos(files.slice(0, 4))}
-              />
-            </div>
-          </div>
-        </section>
-      ) : null}
-    </>
+    <section className={styles.section}>
+      <h3 className={styles.sectionTitle}>Cancel & refund</h3>
+      <p className={styles.hitMeta}>
+        Status {booking.status}
+        {booking.refund ? ` · refund ${rupees(booking.refund.amount)}` : ""}
+      </p>
+      {booking.refund?.externalId ? <p className={styles.hitMeta}>{booking.refund.externalId}</p> : null}
+    </section>
   );
 }

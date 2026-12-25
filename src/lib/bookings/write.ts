@@ -318,25 +318,6 @@ function deliveryNotes(person: DeliveryPerson, assetTags: string, extra?: string
   return lines.join(". ").slice(0, 3999);
 }
 
-/** Pickup stays `others`. Status does not change. */
-export async function recordOfflinePickup(input: {
-  booking: BookingDoc;
-  recordedBy: string;
-  notes?: string;
-  photos?: File[];
-}): Promise<void> {
-  if (input.booking.type !== "offline" || (input.booking.status !== "confirmed" && input.booking.status !== "delivered")) {
-    throw new Error("Pickup can be recorded on a confirmed or delivered offline booking.");
-  }
-  await writeStatusAudit({
-    bookingId: input.booking.id,
-    eventType: "others",
-    recordedBy: input.recordedBy,
-    notes: input.notes?.trim() || "pickup",
-    photos: input.photos,
-  });
-}
-
 export async function markOfflineDelivered(input: {
   booking: BookingDoc;
   recordedBy: string;
