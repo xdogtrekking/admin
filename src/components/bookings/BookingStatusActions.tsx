@@ -8,6 +8,7 @@ import {
   markOfflineDelivered,
   markOfflineReturned,
   markRequestedPending,
+  refundOnlineConfirmedCancel,
   OFFLINE_PAYMENT_METHODS,
   parseMoneyInput,
   type BookingDoc,
@@ -140,20 +141,30 @@ export function BookingStatusActions({
           refundExternalId,
         });
       } else if (target === "cancelled") {
-        let amount: number | null = null;
-        if (booking.status === "confirmed" && refundAmount.trim()) {
+        if (booking.type === "online" && booking.status === "confirmed") {
           const parsed = parseMoneyInput(refundAmount);
           if (!parsed.ok) throw new Error(parsed.error);
-          amount = parsed.value;
+          await refundOnlineConfirmedCancel({
+            booking,
+            amount: parsed.value,
+            notes: noteText,
+          });
+        } else {
+          let amount: number | null = null;
+          if (booking.type === "offline" && booking.status === "confirmed" && refundAmount.trim()) {
+            const parsed = parseMoneyInput(refundAmount);
+            if (!parsed.ok) throw new Error(parsed.error);
+            amount = parsed.value;
+          }
+          await markOfflineCancelled({
+            booking,
+            recordedBy: staffId,
+            notes: noteText,
+            photos,
+            refundAmount: amount,
+            refundExternalId,
+          });
         }
-        await markOfflineCancelled({
-          booking,
-          recordedBy: staffId,
-          notes: noteText,
-          photos,
-          refundAmount: amount,
-          refundExternalId,
-        });
       }
       setTarget(null);
       await onDone();
@@ -166,6 +177,7 @@ export function BookingStatusActions({
 
   const collectRefund =
     (target === "completed" && booking.totalPrices.security > 0) || (target === "cancelled" && booking.status === "confirmed");
+  const refundRequired = target === "cancelled" && booking.type === "online" && booking.status === "confirmed";
 
   return (
     <>
@@ -202,6 +214,12 @@ export function BookingStatusActions({
             {target === "confirmed" ? (
               <p className={catalog.note}>Check overlapping dates before confirm. The product does not block confirm.</p>
             ) : null}
+            {refundRequired ? (
+              <p className={catalog.note}>Online confirmed cancel refund is partial, full, or zero, through the payment gateway.</p>
+            ) : null}
+            {target === "cancelled" && booking.type === "offline" && booking.status === "confirmed" ? (
+              <p className={catalog.note}>Offline confirmed cancel refund is optional: partial, full, or none.</p>
+            ) : null}
             <div className={catalog.fields}>
               {target === "confirmed" && booking.type === "offline" ? (
                 <label className={catalog.label}>
@@ -218,7 +236,7 @@ export function BookingStatusActions({
               {collectRefund ? (
                 <>
                   <label className={catalog.label}>
-                    Refund amount (optional)
+                    {refundRequired ? "Refund amount" : "Refund amount (optional)"}
                     <input
                       className={catalog.input}
                       inputMode="decimal"
@@ -227,15 +245,17 @@ export function BookingStatusActions({
                       onChange={(event) => setRefundAmount(event.target.value)}
                     />
                   </label>
-                  <label className={catalog.label}>
-                    Refund id
-                    <input
-                      className={catalog.input}
-                      value={refundExternalId}
-                      disabled={busy}
-                      onChange={(event) => setRefundExternalId(event.target.value)}
-                    />
-                  </label>
+                  {refundRequired ? null : (
+                    <label className={catalog.label}>
+                      Refund id
+                      <input
+                        className={catalog.input}
+                        value={refundExternalId}
+                        disabled={busy}
+                        onChange={(event) => setRefundExternalId(event.target.value)}
+                      />
+                    </label>
+                  )}
                 </>
               ) : null}
               {target === "completed" && booking.totalPrices.security <= 0 ? (

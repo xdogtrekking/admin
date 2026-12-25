@@ -1,7 +1,8 @@
 import { collection, deleteDoc, deleteField, doc, getDocs, setDoc, updateDoc } from "firebase/firestore";
+import { httpsCallable } from "firebase/functions";
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { catalogImageExtension, isCatalogImageFile, newCatalogId } from "@/lib/catalog";
-import { getFirebaseFirestore, getFirebaseStorage } from "@/lib/firebase";
+import { getFirebaseFirestore, getFirebaseFunctions, getFirebaseStorage } from "@/lib/firebase";
 import { bookingInvoicePath } from "./invoice";
 import { bookingTotalPrices } from "./parse";
 import type {
@@ -382,6 +383,43 @@ export async function markOfflineCompleted(input: {
   await patchBooking(input.booking.id, patch);
 }
 
+function refundDecisionNote(amount: number, paid: number | undefined): string {
+  const decision = amount === 0 ? "zero" : paid != null && amount === paid ? "full" : "partial";
+  return `refund ${decision} ${amount}`;
+}
+
+function cancelAuditNotes(staffNotes: string | undefined, refundLine: string | undefined): string | undefined {
+  const parts = [refundLine, staffNotes?.trim() || ""].filter(Boolean);
+  return parts.length > 0 ? parts.join(". ").slice(0, 3999) : undefined;
+}
+
+export async function refundOnlineConfirmedCancel(input: {
+  booking: BookingDoc;
+  amount: number;
+  notes?: string;
+}): Promise<void> {
+  if (input.booking.type !== "online" || input.booking.status !== "confirmed") {
+    throw new Error("Online confirmed cancel uses refundBooking.");
+  }
+  if (!Number.isFinite(input.amount) || input.amount < 0) {
+    throw new Error("Enter the online cancel refund amount.");
+  }
+  const call = httpsCallable(getFirebaseFunctions(), "refundBooking");
+  try {
+    await call({
+      bookingId: input.booking.id,
+      amount: input.amount,
+      notes: cancelAuditNotes(input.notes, refundDecisionNote(input.amount, input.booking.payment?.amount)),
+    });
+  } catch (error) {
+    const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "";
+    if (code.includes("not-found") || code.includes("unavailable")) {
+      throw new Error("Online cancel refund is not available yet.");
+    }
+    throw error instanceof Error ? error : new Error("Could not refund this booking.");
+  }
+}
+
 export async function markOfflineCancelled(input: {
   booking: BookingDoc;
   recordedBy: string;
@@ -393,20 +431,31 @@ export async function markOfflineCancelled(input: {
   if (input.booking.status !== "requested" && input.booking.status !== "pending" && input.booking.status !== "confirmed") {
     throw new Error("Cancel from requested, pending, or confirmed.");
   }
-  const notes = input.notes?.trim() || undefined;
+  if (input.booking.status !== "confirmed" && input.refundAmount != null) {
+    throw new Error("Cancel from requested or pending writes no refund.");
+  }
+  if (input.booking.type === "online" && input.booking.status === "confirmed") {
+    throw new Error("Online confirmed cancel uses refundBooking.");
+  }
   const photos = input.photos;
+  let refundLine: string | undefined;
+  if (input.booking.status === "confirmed" && input.booking.type === "offline" && input.refundAmount != null) {
+    if (!Number.isFinite(input.refundAmount) || input.refundAmount < 0) {
+      throw new Error("Enter a refund amount of zero or more.");
+    }
+    refundLine = refundDecisionNote(input.refundAmount, input.booking.payment?.amount);
+  } else if (input.booking.status === "confirmed" && input.booking.type === "offline") {
+    refundLine = "refund none";
+  }
   const auditId = await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "cancelled",
     recordedBy: input.recordedBy,
-    notes,
+    notes: cancelAuditNotes(input.notes, refundLine),
     photos,
   });
   const patch: Record<string, unknown> = { status: "cancelled" satisfies BookingStatus };
-  if (input.booking.status === "confirmed" && input.refundAmount != null) {
-    if (!Number.isFinite(input.refundAmount) || input.refundAmount < 0) {
-      throw new Error("Enter a refund amount of zero or more.");
-    }
+  if (input.booking.status === "confirmed" && input.booking.type === "offline" && input.refundAmount != null) {
     const refund: Record<string, unknown> = { amount: input.refundAmount, auditId };
     const externalId = input.refundExternalId?.trim();
     if (externalId) refund.externalId = externalId;
