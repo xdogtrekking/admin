@@ -8,7 +8,7 @@ export function BookingLifecycle({ booking }: { booking: BookingDoc }) {
   if (booking.type !== "offline" || !showRefund) return null;
 
   return (
-    <section className={styles.section}>
+    <section className={styles.section} id="cancel_refund">
       <h3 className={styles.sectionTitle}>Cancel & refund</h3>
       <p className={styles.hitMeta}>
         {booking.refund ? `Refund ${rupees(booking.refund.amount)}` : "No refund"}

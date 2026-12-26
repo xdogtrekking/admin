@@ -42,3 +42,9 @@ export function openAppPath(path: string) {
   window.dispatchEvent(new Event("xdog-route"));
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
+
+export function replaceAppPath(path: string) {
+  window.history.replaceState(null, "", withBasePath(path));
+  window.dispatchEvent(new Event("xdog-route"));
+  window.dispatchEvent(new PopStateEvent("popstate"));
+}

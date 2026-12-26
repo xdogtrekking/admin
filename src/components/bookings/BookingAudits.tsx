@@ -4,11 +4,9 @@ import { useEffect, useState } from "react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import {
   auditFromData,
-  bookingFromData,
   rupees,
   type AuditEventType,
   type BookingAudit,
-  type BookingDoc,
   type BookingStatus,
 } from "@/lib/bookings";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
@@ -97,9 +95,8 @@ function AuditAsset({ stored }: { stored: string }) {
   return <img className={styles.evidenceImg} src={src} alt="" />;
 }
 
-export function BookingAudits({ id }: { id: string }) {
-  const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
-  const [booking, setBooking] = useState<BookingDoc | null>(null);
+export function BookingAudits({ id, reloadKey }: { id: string; reloadKey?: string }) {
+  const [status, setStatus] = useState<"loading" | "ready" | "denied" | "error">("loading");
   const [audits, setAudits] = useState<BookingAudit[]>([]);
   const [recorders, setRecorders] = useState<Record<string, { name: string; photo: string }>>({});
   const [message, setMessage] = useState("");
@@ -109,24 +106,7 @@ export function BookingAudits({ id }: { id: string }) {
     async function load() {
       setStatus("loading");
       try {
-        const snap = await getDoc(doc(getFirebaseFirestore(), "bookings", id));
-        if (!alive) return;
-        if (!snap.exists()) {
-          setBooking(null);
-          setAudits([]);
-          setStatus("missing");
-          setMessage("This booking is not in Firestore.");
-          return;
-        }
-        const next = bookingFromData(snap.id, snap.data() as Record<string, unknown>);
-        if (!next) {
-          setBooking(null);
-          setAudits([]);
-          setStatus("error");
-          setMessage("This booking record is not valid.");
-          return;
-        }
-        const auditSnap = await getDocs(collection(getFirebaseFirestore(), "bookings", next.id, "audits"));
+        const auditSnap = await getDocs(collection(getFirebaseFirestore(), "bookings", id, "audits"));
         if (!alive) return;
         const nextAudits = auditSnap.docs
           .flatMap((row) => {
@@ -152,7 +132,6 @@ export function BookingAudits({ id }: { id: string }) {
           }),
         );
         if (!alive) return;
-        setBooking(next);
         setAudits(attachStatusAssets(nextAudits));
         setRecorders(people);
         setMessage("");
@@ -168,7 +147,7 @@ export function BookingAudits({ id }: { id: string }) {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, reloadKey]);
 
   if (status === "loading") {
     return (
@@ -200,7 +179,7 @@ export function BookingAudits({ id }: { id: string }) {
     );
   }
 
-  if (status !== "ready" || !booking) {
+  if (status !== "ready") {
     return (
       <p className={catalog.error} role="alert">
         {message}
@@ -210,9 +189,6 @@ export function BookingAudits({ id }: { id: string }) {
 
   return (
     <div className={styles.desk}>
-      <p className={styles.hitMeta}>
-        {booking.type} · {booking.status} · {booking.id}
-      </p>
       {audits.length === 0 ? (
         <p className={catalog.note}>No audit events on this booking.</p>
       ) : (

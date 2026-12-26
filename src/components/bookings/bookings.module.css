@@ -98,15 +98,6 @@
   height: calc(var(--font-size-20) * var(--line-height-tight));
 }
 
-.eventsAction {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-8);
-  width: 100%;
-  margin-top: auto;
-  padding-top: var(--space-24);
-}
-
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;

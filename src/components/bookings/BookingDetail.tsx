@@ -5,7 +5,6 @@ import { doc, getDoc } from "firebase/firestore";
 import {
   bookingWhen,
   bookingFromData,
-  bookingsAuditsPath,
   invoiceDownloadUrl,
   handoverLabel,
   invoiceRefundFromBooking,
@@ -16,6 +15,7 @@ import {
   saveBookingInvoice,
   uploadOfflineInvoice,
   type BookingDoc,
+  type BookingSectionId,
 } from "@/lib/bookings";
 import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
@@ -24,8 +24,8 @@ import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
 import { Icon } from "@/components/Icon";
 import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
 import { Shimmer, shimmerClass } from "@/components/Shimmer";
-import { openAppPath } from "@/lib/appPath";
 import catalog from "@/components/catalog/shared/catalog.module.css";
+import { BookingAudits } from "./BookingAudits";
 import { BookingLifecycle } from "./BookingLifecycle";
 import { BookingQuote } from "./BookingQuote";
 import { BookingStatusActions } from "./BookingStatusActions";
@@ -55,9 +55,9 @@ type LineView = {
   ogImageUrl: string;
 };
 
-function BookingSection({ title, children }: { title: string; children: ReactNode }) {
+function BookingSection({ title, section, children }: { title: string; section: BookingSectionId; children: ReactNode }) {
   return (
-    <section className={styles.section}>
+    <section className={styles.section} id={section}>
       <h3 className={styles.sectionTitle}>{title}</h3>
       {children}
     </section>
@@ -67,7 +67,7 @@ function BookingSection({ title, children }: { title: string; children: ReactNod
 const HOLD_CRUMBS = ["pending", "confirmed", "delivered", "returned", "completed"] as const;
 const HOLD_AMOUNTS = ["Rental", "Delivery", "Pickup", "Security deposit", "GST"] as const;
 
-function BookingDetailHold({ id }: { id: string }) {
+function BookingDetailHold() {
   return (
     <div className={`${styles.desk} ${styles.deskFill}`} aria-busy="true">
       <div className={styles.statusTrack}>
@@ -101,7 +101,7 @@ function BookingDetailHold({ id }: { id: string }) {
 
       <div className={styles.deskGrid}>
         <div className={styles.deskFacts}>
-          <BookingSection title="Dates">
+          <BookingSection title="Dates" section="dates">
             <div className={styles.dateCard}>
               <div className={styles.datePoint}>
                 <span className={styles.dateLabel}>Delivery</span>
@@ -117,7 +117,7 @@ function BookingDetailHold({ id }: { id: string }) {
             </div>
           </BookingSection>
 
-          <BookingSection title="Customer">
+          <BookingSection title="Customer" section="customer">
             <div className={styles.chosen}>
               <div className={styles.identity}>
                 <Shimmer className={shimmerClass.photo} />
@@ -130,7 +130,7 @@ function BookingDetailHold({ id }: { id: string }) {
             </div>
           </BookingSection>
 
-          <BookingSection title="Products">
+          <BookingSection title="Products" section="products">
             <ul className={styles.items}>
               <li className={styles.item}>
                 <div className={styles.itemHead}>
@@ -146,7 +146,7 @@ function BookingDetailHold({ id }: { id: string }) {
         </div>
 
         <div className={styles.deskMoney}>
-          <BookingSection title="Prices & Total">
+          <BookingSection title="Prices & Total" section="prices_total">
             <div className={styles.breakdown}>
               <Shimmer width="4.5rem" />
               <ul className={styles.breakdownList}>
@@ -171,11 +171,30 @@ function BookingDetailHold({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className={styles.eventsAction}>
-        <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(id))}>
-          Audit Events
-        </button>
-      </div>
+      <BookingSection title="Audit Events" section="audit_events">
+        <div className={styles.listTable}>
+          <div className={`${styles.listHead} ${styles.auditHead}`}>
+            <span>Reported by</span>
+            <span>Event</span>
+            <span>When</span>
+            <span>Refund</span>
+            <span>Amount</span>
+          </div>
+          <ul className={styles.listRows}>
+            {Array.from({ length: 3 }, (_, index) => (
+              <li key={index}>
+                <div className={`${styles.listRow} ${styles.auditRow}`}>
+                  <Shimmer width="70%" />
+                  <Shimmer width="80%" />
+                  <Shimmer width="60%" />
+                  <Shimmer width="50%" />
+                  <Shimmer width="40%" />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </BookingSection>
     </div>
   );
 }
@@ -242,7 +261,7 @@ function quotedGst(lines: LineView[], days: number): number | null {
   return Math.round(total * 100) / 100;
 }
 
-export function BookingDetail({ id }: { id: string }) {
+export function BookingDetail({ id, section = "" }: { id: string; section?: BookingSectionId | "" }) {
   const { user } = useAuth();
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
   const [booking, setBooking] = useState<BookingDoc | null>(null);
@@ -290,6 +309,13 @@ export function BookingDetail({ id }: { id: string }) {
   useEffect(() => {
     void reload();
   }, [id]);
+
+  useEffect(() => {
+    if (!section) return;
+    const node = document.getElementById(section);
+    if (!node) return;
+    node.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [section, status, booking?.updatedAt]);
 
   const invoiceExists = Boolean(invoiceUrl || booking?.invoice);
   const canGenerate = Boolean(
@@ -345,7 +371,7 @@ export function BookingDetail({ id }: { id: string }) {
   }
 
   if (status === "loading") {
-    return <BookingDetailHold id={id} />;
+    return <BookingDetailHold />;
   }
 
   if (status !== "ready" || !booking) {
@@ -376,7 +402,7 @@ export function BookingDetail({ id }: { id: string }) {
 
       <div className={styles.deskGrid}>
         <div className={styles.deskFacts}>
-          <BookingSection title="Dates">
+          <BookingSection title="Dates" section="dates">
             {booking.status === "requested" || booking.status === "pending" ? (
               <BookingQuote booking={booking} onSaved={reload} onError={setMessage} />
             ) : (
@@ -396,7 +422,7 @@ export function BookingDetail({ id }: { id: string }) {
             )}
           </BookingSection>
 
-          <BookingSection title="Customer">
+          <BookingSection title="Customer" section="customer">
             {customer ? (
               <div className={customer.mapUrl ? `${styles.chosen} ${styles.chosenMap}` : styles.chosen}>
                 <div className={styles.identity}>
@@ -430,7 +456,7 @@ export function BookingDetail({ id }: { id: string }) {
             )}
           </BookingSection>
 
-          <BookingSection title="Products">
+          <BookingSection title="Products" section="products">
             <ul className={styles.items}>
               {lines.map((line) => (
                 <li key={line.key} className={styles.item}>
@@ -451,7 +477,7 @@ export function BookingDetail({ id }: { id: string }) {
         </div>
 
         <div className={styles.deskMoney}>
-          <BookingSection title="Prices & Total">
+          <BookingSection title="Prices & Total" section="prices_total">
             <div className={styles.breakdown}>
               <p className={styles.breakdownDays}>{booking.days} days</p>
               <ul className={styles.breakdownList}>
@@ -507,7 +533,7 @@ export function BookingDetail({ id }: { id: string }) {
           </BookingSection>
 
           {booking.payment ? (
-            <BookingSection title="Payment">
+            <BookingSection title="Payment" section="payment">
               <p className={styles.hitMeta}>
                 {booking.payment.method} · {rupees(booking.payment.amount)}
               </p>
@@ -518,7 +544,7 @@ export function BookingDetail({ id }: { id: string }) {
           {booking.type === "offline" ? <BookingLifecycle booking={booking} /> : null}
 
           {showInvoice ? (
-            <BookingSection title="Invoice">
+            <BookingSection title="Invoice" section="invoice">
               <div className={catalog.formActions}>
                 {canGenerate ? (
                   <button type="button" className={catalog.ghost} disabled={busy !== null} onClick={() => void onInvoice()}>
@@ -547,11 +573,9 @@ export function BookingDetail({ id }: { id: string }) {
         </p>
       ) : null}
 
-      <div className={styles.eventsAction}>
-        <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(booking.id))}>
-          Audit Events
-        </button>
-      </div>
+      <BookingSection title="Audit Events" section="audit_events">
+        <BookingAudits id={booking.id} reloadKey={booking.updatedAt} />
+      </BookingSection>
     </div>
   );
 }

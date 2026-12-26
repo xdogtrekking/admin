@@ -1,4 +1,6 @@
 export {
+  BOOKING_SECTIONS,
+  asBookingSection,
   bookingsAuditsPath,
   bookingsCreatePath,
   bookingsDetailPath,
@@ -6,7 +8,7 @@ export {
   bookingsStatusesPath,
   readBookingsRoute,
 } from "./route";
-export type { BookingsRoute } from "./route";
+export type { BookingSectionId, BookingsRoute } from "./route";
 export {
   calendarDateToBookingIso,
   bookingDay,

@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useAppPath } from "@/lib/appPath";
-import { readBookingsRoute } from "@/lib/bookings/route";
+import { replaceAppPath, useAppPath } from "@/lib/appPath";
+import { bookingsDetailPath, readBookingsRoute } from "@/lib/bookings/route";
 import { ShimmerBlock } from "@/components/Shimmer";
 import { UntilReady } from "@/components/StaffShell";
-import { BookingAudits } from "./BookingAudits";
 import { BookingDetail } from "./BookingDetail";
 import { BookingForm } from "./BookingForm";
 import { BookingStatusGuide } from "./BookingStatusGuide";
@@ -31,6 +30,13 @@ export function BookingsHost({ path: pathProp }: { path?: string } = {}) {
   }, [path]);
 
   const route = search == null ? null : readBookingsRoute(path, search);
+  const fromAudits = route?.mode === "detail" && route.fromAudits;
+  const detailId = route?.mode === "detail" ? route.id : "";
+
+  useEffect(() => {
+    if (!fromAudits || !detailId) return;
+    replaceAppPath(bookingsDetailPath(detailId, "audit_events"));
+  }, [fromAudits, detailId]);
 
   return (
     <UntilReady>
@@ -39,9 +45,7 @@ export function BookingsHost({ path: pathProp }: { path?: string } = {}) {
       ) : route.mode === "new" ? (
         <BookingForm key={`${route.source}:${route.customerId}`} source={route.source} customerId={route.customerId} />
       ) : route.mode === "detail" ? (
-        <BookingDetail key={route.id} id={route.id} />
-      ) : route.mode === "audits" ? (
-        <BookingAudits key={route.id} id={route.id} />
+        <BookingDetail key={route.id} id={route.id} section={route.section} />
       ) : route.mode === "statuses" ? (
         <BookingStatusGuide key={`${route.status}:${route.type}`} status={route.status} type={route.type} />
       ) : (
