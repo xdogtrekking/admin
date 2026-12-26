@@ -11,6 +11,7 @@ import {
   bookingsCreatePath,
   bookingsDetailPath,
   handoverEndName,
+  handoverLabel,
   handoverStartName,
   markOfflineDelivered,
   rupees,
@@ -223,7 +224,7 @@ export function BookingsPanel() {
           <div className={styles.listHead}>
             <span>ID</span>
             <span>Customer</span>
-            <span>Type</span>
+            <span>Handover</span>
             <span>Status</span>
             <span>Delivery</span>
             <span>Pickup</span>
@@ -262,7 +263,7 @@ export function BookingsPanel() {
             {confirmedOffline.length > 0 ? <span>Select</span> : null}
             <span>ID</span>
             <span>Customer</span>
-            <span>Type</span>
+            <span>Handover</span>
             <span>Status</span>
             <span>Delivery</span>
             <span>Pickup</span>
@@ -301,8 +302,8 @@ export function BookingsPanel() {
                       {customerNames[row.customerId] || row.customerId}
                     </span>
                     <span>
-                      <span className={styles.cellLabel}>Type</span>
-                      {row.type}
+                      <span className={styles.cellLabel}>Handover</span>
+                      {handoverLabel(row.handover)}
                     </span>
                     <span className={styles.statusMark} data-status={row.status}>
                       <BookingStatusIcon status={row.status} />
