@@ -5,8 +5,8 @@ import { BookingStatusIcon } from "@/components/bookings/BookingStatus";
 import list from "@/components/bookings/bookings.module.css";
 import styles from "@/app/dashboard/page.module.css";
 
-/** Same stand-in as the bookings list. Six is UNVERIFIED in docs style.md. */
-const shimmerRows = 6;
+/** One hold row. Count is unknown until requested bookings load. */
+const shimmerRows = 1;
 
 const heads = ["ID", "Customer", "Status", "Delivery", "Pickup", "Days", "Total"] as const;
 
