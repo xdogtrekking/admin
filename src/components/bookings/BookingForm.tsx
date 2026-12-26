@@ -14,6 +14,7 @@ import {
   deliveryForHandover,
   isBookingTime,
   isStorePickup,
+  pickupForHandover,
   createPendingOffline,
   lockedDepositSum,
   newBookingId,
@@ -405,7 +406,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
     const rental = parseMoneyInput(rentalDraft);
     const storePickup = isStorePickup(handover);
     const deliveryCost = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryCostDraft);
-    const pickupCost = parseMoneyInput(pickupCostDraft);
+    const pickupCost = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupCostDraft);
     const deposit = parseMoneyInput(depositDraft);
     if (!rental.ok) {
       setError(rental.error);
@@ -443,7 +444,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         totalPrices: {
           rental: rental.value,
           delivery: deliveryForHandover(handover, deliveryCost.value),
-          pickup: pickupCost.value,
+          pickup: pickupForHandover(handover, pickupCost.value),
           security: deposit.value,
         },
         createdBy,
@@ -458,7 +459,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   const rentalParsed = parseMoneyInput(rentalDraft);
   const storePickup = isStorePickup(handover);
   const deliveryParsed = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryCostDraft);
-  const pickupParsed = parseMoneyInput(pickupCostDraft);
+  const pickupParsed = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupCostDraft);
   const depositParsed = parseMoneyInput(depositDraft);
   const totalPreview =
     rentalParsed.ok && deliveryParsed.ok && pickupParsed.ok && depositParsed.ok
@@ -730,7 +731,10 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             onChange={(value) => {
               const next = value as HandoverChoice;
               setHandover(next);
-              if (isStorePickup(next)) setDeliveryCostDraft("0");
+              if (isStorePickup(next)) {
+                setDeliveryCostDraft("0");
+                setPickupCostDraft("0");
+              }
             }}
           />
         </label>
@@ -740,10 +744,12 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             <input className={catalog.input} inputMode="decimal" value={deliveryCostDraft} onChange={(event) => setDeliveryCostDraft(event.target.value)} />
           </label>
         )}
-        <label className={catalog.label}>
-          Pickup cost
-          <input className={catalog.input} inputMode="decimal" value={pickupCostDraft} onChange={(event) => setPickupCostDraft(event.target.value)} />
-        </label>
+        {storePickup ? null : (
+          <label className={catalog.label}>
+            Pickup cost
+            <input className={catalog.input} inputMode="decimal" value={pickupCostDraft} onChange={(event) => setPickupCostDraft(event.target.value)} />
+          </label>
+        )}
         <label className={catalog.label}>
           Security deposit
           <input className={catalog.input} inputMode="decimal" value={depositDraft} onChange={(event) => setDepositDraft(event.target.value)} />
@@ -787,10 +793,12 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             <span>{rupees(deliveryParsed.value)}</span>
           </p>
         ) : null}
-        <p className={styles.breakdownRow}>
-          <span>Pickup</span>
-          <span>{pickupParsed.ok ? rupees(pickupParsed.value) : "—"}</span>
-        </p>
+        {pickupParsed.ok && pickupParsed.value > 0 ? (
+          <p className={styles.breakdownRow}>
+            <span>Pickup</span>
+            <span>{rupees(pickupParsed.value)}</span>
+          </p>
+        ) : null}
         <p className={styles.breakdownRow}>
           <span>Security deposit</span>
           <span>{depositParsed.ok ? rupees(depositParsed.value) : "—"}</span>

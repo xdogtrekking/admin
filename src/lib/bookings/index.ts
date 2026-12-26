@@ -27,8 +27,9 @@ export {
   HANDOVER_OPTIONS,
   HANDOVER_STORE,
   deliveryForHandover,
-  handoverFromDelivery,
+  handoverFromFees,
   isStorePickup,
+  pickupForHandover,
 } from "./handover";
 export type { HandoverChoice } from "./handover";
 export { bookingInvoicePath, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf } from "./invoice";

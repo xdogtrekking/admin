@@ -8,8 +8,9 @@ import {
   bookingTime,
   calendarDateToBookingIso,
   deliveryForHandover,
-  handoverFromDelivery,
+  handoverFromFees,
   isStorePickup,
+  pickupForHandover,
   parseMoneyInput,
   rentalDays,
   rentalWithinLimit,
@@ -49,7 +50,9 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
   const [pickupDate, setPickupDate] = useState(bookingIsoToCalendarDate(booking.pickupDate));
   const [deliveryTime, setDeliveryTime] = useState(bookingTime(booking.deliveryDate) || "00:00");
   const [pickupTime, setPickupTime] = useState(bookingTime(booking.pickupDate) || "00:00");
-  const [handover, setHandover] = useState<HandoverChoice>(handoverFromDelivery(booking.totalPrices.delivery));
+  const [handover, setHandover] = useState<HandoverChoice>(
+    handoverFromFees(booking.totalPrices.delivery, booking.totalPrices.pickup),
+  );
   const [deliveryDraft, setDeliveryDraft] = useState(String(booking.totalPrices.delivery));
   const [pickupDraft, setPickupDraft] = useState(String(booking.totalPrices.pickup));
   const [busy, setBusy] = useState(false);
@@ -61,7 +64,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
     setPickupDate(bookingIsoToCalendarDate(booking.pickupDate));
     setDeliveryTime(bookingTime(booking.deliveryDate) || "00:00");
     setPickupTime(bookingTime(booking.pickupDate) || "00:00");
-    setHandover(handoverFromDelivery(booking.totalPrices.delivery));
+    setHandover(handoverFromFees(booking.totalPrices.delivery, booking.totalPrices.pickup));
     setDeliveryDraft(String(booking.totalPrices.delivery));
     setPickupDraft(String(booking.totalPrices.pickup));
   }, [booking]);
@@ -80,7 +83,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
       return null;
     }
     const delivery = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryDraft);
-    const pickup = parseMoneyInput(pickupDraft);
+    const pickup = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupDraft);
     if (!delivery.ok) {
       onError(delivery.error);
       return null;
@@ -97,7 +100,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
         pickupDate: calendarDateToBookingIso(pickupDate, pickupTime),
         days,
         delivery: deliveryForHandover(handover, delivery.value),
-        pickup: pickup.value,
+        pickup: pickupForHandover(handover, pickup.value),
       });
       await onSaved?.(next);
       return next;
@@ -115,7 +118,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
     <div className={styles.picker}>
       <p className={catalog.note}>
         {storePickup
-          ? "Store pickup has no delivery price. Set pickup price and times before confirm. Rental and deposit stay locked."
+          ? "Store pickup has no delivery or pickup price. Set times before confirm. Rental and deposit stay locked."
           : "Set delivery price, pickup price, and times before confirm. Rental and deposit stay locked."}
       </p>
       <BookingDates
@@ -157,7 +160,10 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
             onChange={(value) => {
               const next = value as HandoverChoice;
               setHandover(next);
-              if (isStorePickup(next)) setDeliveryDraft("0");
+              if (isStorePickup(next)) {
+                setDeliveryDraft("0");
+                setPickupDraft("0");
+              }
             }}
           />
         </label>
@@ -173,16 +179,18 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
             />
           </label>
         )}
-        <label className={catalog.label}>
-          Pickup
-          <input
-            className={catalog.input}
-            inputMode="decimal"
-            value={pickupDraft}
-            disabled={disabled || busy}
-            onChange={(event) => setPickupDraft(event.target.value)}
-          />
-        </label>
+        {storePickup ? null : (
+          <label className={catalog.label}>
+            Pickup
+            <input
+              className={catalog.input}
+              inputMode="decimal"
+              value={pickupDraft}
+              disabled={disabled || busy}
+              onChange={(event) => setPickupDraft(event.target.value)}
+            />
+          </label>
+        )}
       </div>
       <p className={catalog.note}>{days ? `${days} days` : "Choose dates"}</p>
       {hideSave ? null : (

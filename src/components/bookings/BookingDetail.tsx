@@ -531,10 +531,12 @@ export function BookingDetail({ id }: { id: string }) {
                   <span>{rupees(booking.totalPrices.delivery)}</span>
                 </p>
               ) : null}
-              <p className={styles.breakdownRow}>
-                <span>Pickup</span>
-                <span>{rupees(booking.totalPrices.pickup)}</span>
-              </p>
+              {booking.totalPrices.pickup > 0 ? (
+                <p className={styles.breakdownRow}>
+                  <span>Pickup</span>
+                  <span>{rupees(booking.totalPrices.pickup)}</span>
+                </p>
+              ) : null}
               <p className={styles.breakdownRow}>
                 <span>Security deposit</span>
                 <span>{rupees(booking.totalPrices.security)}</span>

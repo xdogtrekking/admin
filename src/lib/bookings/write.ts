@@ -164,6 +164,9 @@ export async function savePreConfirmQuote(input: {
   if (!Number.isFinite(input.delivery) || input.delivery < 0) {
     throw new Error("Delivery must be zero or more.");
   }
+  if (!Number.isFinite(input.pickup) || input.pickup < 0) {
+    throw new Error("Pickup must be zero or more.");
+  }
   const totalPrices = bookingTotalPrices({
     rental: input.booking.totalPrices.rental,
     delivery: input.delivery,
