@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import {
-  bookingWhen,
+  bookingDeskDate,
   bookingFromData,
   invoiceDownloadUrl,
   handoverEndName,
@@ -425,14 +425,14 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
               <div className={styles.dateCard}>
                 <div className={styles.datePoint}>
                   <span className={styles.dateLabel}>{handoverStartName(booking.handover)}</span>
-                  <span className={styles.dateValue}>{bookingWhen(booking.deliveryDate)}</span>
+                  <span className={styles.dateValue}>{bookingDeskDate(booking.deliveryDate)}</span>
                 </div>
                 <span className={styles.dateJoin} aria-hidden>
                   →
                 </span>
                 <div className={styles.datePoint}>
                   <span className={styles.dateLabel}>{handoverEndName(booking.handover)}</span>
-                  <span className={styles.dateValue}>{bookingWhen(booking.pickupDate)}</span>
+                  <span className={styles.dateValue}>{bookingDeskDate(booking.pickupDate)}</span>
                 </div>
               </div>
             )}

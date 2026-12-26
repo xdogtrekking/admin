@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  bookingTimeLabel,
+  bookingDeskDate,
   handoverEndName,
   handoverStartName,
   rentalDays,
@@ -32,25 +32,21 @@ function orderedRange(first: string, second: string): { start: string; end: stri
   return first <= second ? { start: first, end: second } : { start: second, end: first };
 }
 
-function boxWhen(day: string, time: string): string {
+function boxWhen(day: string): string {
   if (!day) return "Select";
-  return time ? `${day} ${bookingTimeLabel(time)}` : day;
+  return bookingDeskDate(day);
 }
 
 /** Storefront rental date picker. Draft taps stay in the panel until confirm. */
 export function BookingDates({
   start,
   end,
-  deliveryTime = "",
-  pickupTime = "",
   appearance = "pill",
   handover = "",
   onChange,
 }: {
   start: string;
   end: string;
-  deliveryTime?: string;
-  pickupTime?: string;
   appearance?: "pill" | "boxes";
   handover?: string;
   onChange: (next: { start: string; end: string }) => void;
@@ -229,7 +225,7 @@ export function BookingDates({
             onClick={() => openPanel("delivery")}
           >
             <span className={desk.dateLabel}>{startName}</span>
-            <span className={desk.dateValue}>{boxWhen(start, deliveryTime)}</span>
+            <span className={desk.dateValue}>{boxWhen(start)}</span>
           </button>
           <span className={desk.dateJoin} aria-hidden>
             →
@@ -243,7 +239,7 @@ export function BookingDates({
             onClick={() => openPanel("pickup")}
           >
             <span className={desk.dateLabel}>{endName}</span>
-            <span className={desk.dateValue}>{boxWhen(end, pickupTime)}</span>
+            <span className={desk.dateValue}>{boxWhen(end)}</span>
           </button>
         </div>
       ) : (

@@ -33,6 +33,25 @@ export function bookingWhen(iso: string): string {
   return time ? `${day} ${bookingTimeLabel(time)}` : day;
 }
 
+function ordinalDay(day: number): string {
+  const teen = day % 100;
+  if (teen >= 11 && teen <= 13) return `${day}th`;
+  if (day % 10 === 1) return `${day}st`;
+  if (day % 10 === 2) return `${day}nd`;
+  if (day % 10 === 3) return `${day}rd`;
+  return `${day}th`;
+}
+
+/** Desk date boxes: ordinal day and short month, no year or clock. */
+export function bookingDeskDate(value: string): string {
+  if (!value) return "—";
+  const day = value.slice(0, 10);
+  const [year, month, date] = day.split("-").map(Number);
+  if (!year || !month || !date) return "—";
+  const monthLabel = new Intl.DateTimeFormat("en-GB", { month: "short" }).format(new Date(year, month - 1, date));
+  return `${ordinalDay(date)} ${monthLabel.replace(".", "")}`;
+}
+
 const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 function clockMinutes(value: string): number | null {

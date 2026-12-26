@@ -200,8 +200,6 @@ export function BookingQuoteDates() {
         handover={quote.booking.handover}
         start={quote.deliveryDate}
         end={quote.pickupDate}
-        deliveryTime={quote.deliveryTime}
-        pickupTime={quote.pickupTime}
         onChange={(next) => {
           quote.setDeliveryDate(next.start);
           quote.setPickupDate(next.end);
