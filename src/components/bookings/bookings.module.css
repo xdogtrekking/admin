@@ -777,7 +777,7 @@ button.datePoint:focus-visible {
 .listTable {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  overflow: hidden;
+  overflow-x: auto;
   background: var(--bg-card);
 }
 
@@ -855,19 +855,19 @@ button.datePoint:focus-visible {
   .listHead,
   .listRow {
     display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 3.5rem minmax(0, 0.8fr);
+    grid-template-columns: 5.25rem minmax(5rem, 0.8fr) max-content max-content max-content max-content 2.75rem 4.75rem;
     align-items: center;
     column-gap: var(--space-12);
   }
 
   .listHeadPick,
   .listRowPick {
-    grid-template-columns: 3.5rem minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 3.5rem minmax(0, 0.8fr);
+    grid-template-columns: 3.5rem 5.25rem minmax(5rem, 0.8fr) max-content max-content max-content max-content 2.75rem 4.75rem;
   }
 
   .listHeadRequested,
   .listRowRequested {
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 3.5rem minmax(0, 0.8fr);
+    grid-template-columns: 5.25rem minmax(5rem, 0.8fr) max-content max-content max-content 2.75rem 4.75rem;
   }
 
   .listOpen {
@@ -898,6 +898,21 @@ button.datePoint:focus-visible {
   .listOpen span:not(.listId) {
     font-size: var(--font-size-14);
     color: var(--text-dark);
+  }
+
+  .listId,
+  .listClip {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .listWhen,
+  .listHead span,
+  .listRow > span,
+  .listOpen > span {
+    white-space: nowrap;
   }
 
   .listOpen .statusMark[data-status="completed"],
@@ -948,6 +963,7 @@ button.datePoint:focus-visible {
   margin: 0;
   color: var(--text-dark);
   font-size: var(--font-size-14);
+  white-space: normal;
 }
 
 .auditEmpty {
@@ -976,7 +992,7 @@ button.datePoint:focus-visible {
   .auditHead,
   .auditRow {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 0.7fr) minmax(0, 0.7fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) max-content minmax(0, 0.6fr) minmax(0, 0.6fr);
     align-items: start;
     column-gap: var(--space-12);
     row-gap: var(--space-8);

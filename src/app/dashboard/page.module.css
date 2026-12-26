@@ -208,14 +208,21 @@
 }
 
 .rowName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--font-size-14);
   font-weight: var(--font-weight-semibold);
-  overflow-wrap: anywhere;
 }
 
 .rowMeta {
   color: var(--text-gray);
   font-size: var(--font-size-12);
+}
+
+.rowWhen {
+  white-space: nowrap;
 }
 
 .tag {

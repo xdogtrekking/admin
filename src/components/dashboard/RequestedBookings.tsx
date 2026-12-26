@@ -75,7 +75,7 @@ function RequestedTable({ rows, names }: { rows: BookingDoc[]; names: Record<str
                   <span className={list.cellLabel}>ID</span>
                   {row.id}
                 </span>
-                <span>
+                <span className={list.listClip}>
                   <span className={list.cellLabel}>Customer</span>
                   {names[row.customerId] || row.customerId}
                 </span>
@@ -84,11 +84,11 @@ function RequestedTable({ rows, names }: { rows: BookingDoc[]; names: Record<str
                   <span className={list.cellLabel}>Status</span>
                   <span>{row.status}</span>
                 </span>
-                <span>
+                <span className={list.listWhen}>
                   <span className={list.cellLabel}>{handoverStartName(row.handover)}</span>
                   {bookingTableWhen(row.deliveryDate)}
                 </span>
-                <span>
+                <span className={list.listWhen}>
                   <span className={list.cellLabel}>{handoverEndName(row.handover)}</span>
                   {bookingTableWhen(row.pickupDate)}
                 </span>

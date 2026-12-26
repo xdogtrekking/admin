@@ -253,7 +253,7 @@ export function BookingAudits({ id, reloadKey }: { id: string; reloadKey?: strin
                     <span className={styles.cellLabel}>Event</span>
                     <span className={styles.listId}>{audit.eventType}</span>
                   </span>
-                  <span>
+                  <span className={styles.listWhen}>
                     <span className={styles.cellLabel}>When</span>
                     {shopWhen(audit.at)}
                   </span>

@@ -1133,7 +1133,7 @@ export function CustomerDetail({ id }: { id: string }) {
                     <span className={styles.bookingMeta}>
                       {booking.type} · {booking.status}
                     </span>
-                    <span className={styles.bookingMeta}>
+                    <span className={`${styles.bookingMeta} ${styles.bookingWhen}`}>
                       {bookingTableWhen(booking.deliveryDate)} → {bookingTableWhen(booking.pickupDate)}
                     </span>
                     <span className={styles.bookingMeta}>{rupees(booking.totalPrices.amount)}</span>

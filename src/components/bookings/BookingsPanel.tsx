@@ -297,7 +297,7 @@ export function BookingsPanel() {
                       <span className={styles.cellLabel}>ID</span>
                       {row.id}
                     </span>
-                    <span>
+                    <span className={styles.listClip}>
                       <span className={styles.cellLabel}>Customer</span>
                       {customerNames[row.customerId] || row.customerId}
                     </span>
@@ -310,11 +310,11 @@ export function BookingsPanel() {
                       <span className={styles.cellLabel}>Status</span>
                       <span>{row.status}</span>
                     </span>
-                    <span>
+                    <span className={styles.listWhen}>
                       <span className={styles.cellLabel}>{handoverStartName(row.handover)}</span>
                       {bookingTableWhen(row.deliveryDate)}
                     </span>
-                    <span>
+                    <span className={styles.listWhen}>
                       <span className={styles.cellLabel}>{handoverEndName(row.handover)}</span>
                       {bookingTableWhen(row.pickupDate)}
                     </span>

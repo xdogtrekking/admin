@@ -348,7 +348,7 @@ function DayColumn({
                     <span className={styles.rowName}>{row.name}</span>
                     <span className={styles.rowMeta}>
                       {row.kind ? `${row.kind} · ` : ""}
-                      {row.booking.id} · {bookingTableWhen(row.when)}
+                      {row.booking.id} · <span className={styles.rowWhen}>{bookingTableWhen(row.when)}</span>
                       {row.overdue ? " · Earlier" : ""}
                     </span>
                   </span>
