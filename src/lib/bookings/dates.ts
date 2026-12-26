@@ -42,6 +42,15 @@ function ordinalDay(day: number): string {
   return `${day}th`;
 }
 
+/** Table datetime: 27th Dec, 10:00 AM. Midnight stays date-only. */
+export function bookingTableWhen(iso: string): string {
+  if (!iso) return "—";
+  const day = bookingDeskDate(iso);
+  if (day === "—") return "—";
+  const time = bookingHandoverTime(iso);
+  return time ? `${day}, ${bookingTimeLabel(time)}` : day;
+}
+
 /** Desk date boxes: ordinal day and short month, no year or clock. */
 export function bookingDeskDate(value: string): string {
   if (!value) return "—";
@@ -106,9 +115,9 @@ export function bookingHoursRangeLabel(): string {
 export function shopWhen(iso: string): string {
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) {
-    const date = iso.slice(0, 10);
+    const date = bookingDeskDate(iso);
     const time = iso.slice(11, 16);
-    return time ? `${date} ${bookingTimeLabel(time)}` : date;
+    return time ? `${date}, ${bookingTimeLabel(time)}` : date;
   }
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: siteConfig.officeHours.timeZone,
@@ -120,7 +129,9 @@ export function shopWhen(iso: string): string {
     hourCycle: "h23",
   }).formatToParts(parsed);
   const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${value("year")}-${value("month")}-${value("day")} ${bookingTimeLabel(`${value("hour")}:${value("minute")}`)}`;
+  const day = bookingDeskDate(`${value("year")}-${value("month")}-${value("day")}`);
+  const time = bookingTimeLabel(`${value("hour")}:${value("minute")}`);
+  return day === "—" ? time : `${day}, ${time}`;
 }
 
 /** Typing 930 matches 9:30 AM and 9:30 PM. Also matches 09:30 and the 12-hour label. */

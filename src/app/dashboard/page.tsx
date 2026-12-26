@@ -15,7 +15,7 @@ import {
   bookingDay,
   bookingFromData,
   bookingTime,
-  bookingWhen,
+  bookingTableWhen,
   bookingsDetailPath,
   handoverEndName,
   handoverStartName,
@@ -348,7 +348,7 @@ function DayColumn({
                     <span className={styles.rowName}>{row.name}</span>
                     <span className={styles.rowMeta}>
                       {row.kind ? `${row.kind} · ` : ""}
-                      {row.booking.id} · {bookingWhen(row.when)}
+                      {row.booking.id} · {bookingTableWhen(row.when)}
                       {row.overdue ? " · Earlier" : ""}
                     </span>
                   </span>

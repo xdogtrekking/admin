@@ -16,6 +16,7 @@ export {
   bookingTime,
   bookingHandoverTime,
   bookingWhen,
+  bookingTableWhen,
   bookingDeskDate,
   shopWhen,
   bookingIsoToCalendarDate,

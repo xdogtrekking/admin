@@ -18,7 +18,7 @@ import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch
 import { openAppPath } from "@/lib/appPath";
 import {
   bookingFromData,
-  bookingWhen,
+  bookingTableWhen,
   bookingsCreatePath,
   bookingsDetailPath,
   rupees,
@@ -1134,7 +1134,7 @@ export function CustomerDetail({ id }: { id: string }) {
                       {booking.type} · {booking.status}
                     </span>
                     <span className={styles.bookingMeta}>
-                      {bookingWhen(booking.deliveryDate)} → {bookingWhen(booking.pickupDate)}
+                      {bookingTableWhen(booking.deliveryDate)} → {bookingTableWhen(booking.pickupDate)}
                     </span>
                     <span className={styles.bookingMeta}>{rupees(booking.totalPrices.amount)}</span>
                   </button>

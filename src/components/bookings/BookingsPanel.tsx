@@ -7,7 +7,7 @@ import {
   BOOKING_STATUSES,
   BOOKING_TYPES,
   bookingFromData,
-  bookingWhen,
+  bookingTableWhen,
   bookingsCreatePath,
   bookingsDetailPath,
   handoverEndName,
@@ -312,11 +312,11 @@ export function BookingsPanel() {
                     </span>
                     <span>
                       <span className={styles.cellLabel}>{handoverStartName(row.handover)}</span>
-                      {bookingWhen(row.deliveryDate)}
+                      {bookingTableWhen(row.deliveryDate)}
                     </span>
                     <span>
                       <span className={styles.cellLabel}>{handoverEndName(row.handover)}</span>
-                      {bookingWhen(row.pickupDate)}
+                      {bookingTableWhen(row.pickupDate)}
                     </span>
                     <span>
                       <span className={styles.cellLabel}>Days</span>
