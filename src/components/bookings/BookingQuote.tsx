@@ -2,13 +2,12 @@
 
 import { forwardRef, useEffect, useId, useImperativeHandle, useState } from "react";
 import {
-  HANDOVER_OPTIONS,
   bookingHandoverTime,
   bookingIsoToCalendarDate,
   calendarDateToBookingIso,
   isBookingTime,
   deliveryForHandover,
-  handoverFromFees,
+  handoverLabel,
   isStorePickup,
   pickupForHandover,
   parseMoneyInput,
@@ -16,9 +15,7 @@ import {
   rentalWithinLimit,
   savePreConfirmQuote,
   type BookingDoc,
-  type HandoverChoice,
 } from "@/lib/bookings";
-import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingDates } from "./BookingDates";
 import { BookingTimePicker } from "./BookingTimePicker";
@@ -37,26 +34,21 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
 }>(function BookingQuote({ booking, disabled, hideSave, onSaved, onError }, ref) {
   const deliveryTimeId = useId();
   const pickupTimeId = useId();
-  const handoverId = useId();
   const [deliveryDate, setDeliveryDate] = useState(bookingIsoToCalendarDate(booking.deliveryDate));
   const [pickupDate, setPickupDate] = useState(bookingIsoToCalendarDate(booking.pickupDate));
   const [deliveryTime, setDeliveryTime] = useState(bookingHandoverTime(booking.deliveryDate));
   const [pickupTime, setPickupTime] = useState(bookingHandoverTime(booking.pickupDate));
-  const [handover, setHandover] = useState<HandoverChoice>(
-    handoverFromFees(booking.totalPrices.delivery, booking.totalPrices.pickup),
-  );
   const [deliveryDraft, setDeliveryDraft] = useState(String(booking.totalPrices.delivery));
   const [pickupDraft, setPickupDraft] = useState(String(booking.totalPrices.pickup));
   const [busy, setBusy] = useState(false);
   const days = rentalDays(deliveryDate, pickupDate);
-  const storePickup = isStorePickup(handover);
+  const storePickup = isStorePickup(booking.handover);
 
   useEffect(() => {
     setDeliveryDate(bookingIsoToCalendarDate(booking.deliveryDate));
     setPickupDate(bookingIsoToCalendarDate(booking.pickupDate));
     setDeliveryTime(bookingHandoverTime(booking.deliveryDate));
     setPickupTime(bookingHandoverTime(booking.pickupDate));
-    setHandover(handoverFromFees(booking.totalPrices.delivery, booking.totalPrices.pickup));
     setDeliveryDraft(String(booking.totalPrices.delivery));
     setPickupDraft(String(booking.totalPrices.pickup));
   }, [booking]);
@@ -91,8 +83,8 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
         deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),
         pickupDate: calendarDateToBookingIso(pickupDate, pickupTime),
         days,
-        delivery: deliveryForHandover(handover, delivery.value),
-        pickup: pickupForHandover(handover, pickup.value),
+        delivery: deliveryForHandover(booking.handover, delivery.value),
+        pickup: pickupForHandover(booking.handover, pickup.value),
       });
       await onSaved?.(next);
       return next;
@@ -142,23 +134,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
         </label>
       </div>
       <div className={catalog.fields}>
-        <label className={catalog.label}>
-          <span id={handoverId}>Handover</span>
-          <OptionMenu
-            labelledBy={handoverId}
-            value={handover}
-            options={HANDOVER_OPTIONS}
-            disabled={disabled || busy}
-            onChange={(value) => {
-              const next = value as HandoverChoice;
-              setHandover(next);
-              if (isStorePickup(next)) {
-                setDeliveryDraft("0");
-                setPickupDraft("0");
-              }
-            }}
-          />
-        </label>
+        <p className={catalog.note}>Handover {handoverLabel(booking.handover)}. Locked after create.</p>
         {storePickup ? null : (
           <label className={catalog.label}>
             Delivery

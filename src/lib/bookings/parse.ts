@@ -1,5 +1,6 @@
 import {
   AUDIT_EVENT_TYPES,
+  BOOKING_HANDOVERS,
   BOOKING_SOURCES,
   BOOKING_STATUSES,
   BOOKING_TYPES,
@@ -13,11 +14,13 @@ import {
   type BookingPayment,
   type BookingRefund,
   type BookingTotalPrices,
+  type BookingHandover,
   type BookingSource,
   type BookingStatus,
   type BookingType,
   type RefundChoice,
 } from "./types";
+import { handoverFromFees } from "./handover";
 
 function text(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -33,6 +36,10 @@ function asType(value: unknown): BookingType | null {
 
 function asSource(value: unknown): BookingSource | null {
   return BOOKING_SOURCES.includes(value as BookingSource) ? (value as BookingSource) : null;
+}
+
+function asHandover(value: unknown): BookingHandover | null {
+  return BOOKING_HANDOVERS.includes(value as BookingHandover) ? (value as BookingHandover) : null;
 }
 
 function asStatus(value: unknown): BookingStatus | null {
@@ -124,6 +131,7 @@ export function bookingFromData(id: string, data: Record<string, unknown>): Book
   const type = asType(data.type);
   const source = asSource(data.source);
   const status = asStatus(data.status);
+  const storedHandover = asHandover(data.handover);
   const customerId = text(data.customerId);
   const items = Array.isArray(data.items) ? data.items.flatMap((row) => {
     const item = itemFrom(row);
@@ -142,6 +150,7 @@ export function bookingFromData(id: string, data: Record<string, unknown>): Book
     id: text(data.id) || id,
     type,
     source,
+    handover: storedHandover ?? handoverFromFees(totalPrices.delivery, totalPrices.pickup),
     customerId,
     items,
     deliveryDate: text(data.deliveryDate),

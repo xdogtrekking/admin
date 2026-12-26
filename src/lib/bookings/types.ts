@@ -1,5 +1,6 @@
 export const BOOKING_TYPES = ["online", "offline"] as const;
 export const BOOKING_SOURCES = ["cart", "bookings", "payment gateway"] as const;
+export const BOOKING_HANDOVERS = ["home_delivery", "store_pickup"] as const;
 export const OFFLINE_SOURCES = ["cart", "bookings"] as const;
 export const BOOKING_STATUSES = [
   "requested",
@@ -25,6 +26,7 @@ export const AUDIT_EVENT_TYPES = [
 
 export type BookingType = (typeof BOOKING_TYPES)[number];
 export type BookingSource = (typeof BOOKING_SOURCES)[number];
+export type BookingHandover = (typeof BOOKING_HANDOVERS)[number];
 export type OfflineSource = (typeof OFFLINE_SOURCES)[number];
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 export type OfflinePaymentMethod = (typeof OFFLINE_PAYMENT_METHODS)[number];
@@ -92,6 +94,7 @@ export type BookingDoc = {
   id: string;
   type: BookingType;
   source: BookingSource;
+  handover: BookingHandover;
   customerId: string;
   items: BookingItem[];
   deliveryDate: string;
@@ -110,6 +113,7 @@ export type BookingDoc = {
 export type PendingOfflineWrite = {
   id: string;
   source: OfflineSource;
+  handover: BookingHandover;
   customerId: string;
   items: BookingItem[];
   deliveryDate: string;

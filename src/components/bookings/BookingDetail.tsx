@@ -8,6 +8,7 @@ import {
   bookingFromData,
   bookingsAuditsPath,
   invoiceDownloadUrl,
+  handoverLabel,
   invoiceRefundFromBooking,
   latLngFrom,
   mapsGoogleUrl,
@@ -415,6 +416,7 @@ export function BookingDetail({ id }: { id: string }) {
         <span className={styles.hitName}>{booking.id}</span>
         <span className={styles.hitMeta}>{booking.type}</span>
         <span className={styles.hitMeta}>{booking.source}</span>
+        <span className={styles.hitMeta}>{handoverLabel(booking.handover)}</span>
         <span className={styles.statusPill} data-status={booking.status}>
           {booking.status}
         </span>

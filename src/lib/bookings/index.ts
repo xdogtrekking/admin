@@ -33,6 +33,9 @@ export {
   HANDOVER_STORE,
   deliveryForHandover,
   handoverFromFees,
+  handoverLabel,
+  handoverValue,
+  isBookingHandover,
   isStorePickup,
   pickupForHandover,
 } from "./handover";
@@ -76,6 +79,7 @@ export type {
   BookingPayment,
   BookingRefund,
   BookingTotalPrices,
+  BookingHandover,
   BookingSource,
   BookingStatus,
   BookingType,
@@ -86,6 +90,7 @@ export type {
 } from "./types";
 export {
   AUDIT_EVENT_TYPES,
+  BOOKING_HANDOVERS,
   BOOKING_SOURCES,
   BOOKING_STATUSES,
   BOOKING_TYPES,

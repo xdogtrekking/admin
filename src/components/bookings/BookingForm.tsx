@@ -13,6 +13,7 @@ import {
   calendarDateToBookingIso,
   deliveryForHandover,
   isBookingTime,
+  handoverValue,
   isStorePickup,
   pickupForHandover,
   createPendingOffline,
@@ -441,6 +442,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       await createPendingOffline({
         id,
         source,
+        handover: handoverValue(handover),
         customerId: customer.id,
         items,
         deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),

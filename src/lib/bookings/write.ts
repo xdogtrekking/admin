@@ -5,6 +5,7 @@ import { catalogImageExtension, isCatalogImageFile, newCatalogId } from "@/lib/c
 import { getFirebaseFirestore, getFirebaseFunctions, getFirebaseStorage } from "@/lib/firebase";
 import { bookingInvoicePath, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf, type InvoiceRefund } from "./invoice";
 import { bookingTime, isBookingTime } from "./dates";
+import { deliveryForHandover, isBookingHandover, pickupForHandover } from "./handover";
 import { bookingTotalPrices, parseMoneyInput } from "./parse";
 import type {
   AuditEventType,
@@ -49,12 +50,18 @@ export function pendingOfflineBody(input: PendingOfflineWrite): Record<string, u
     id: input.id,
     type: "offline",
     source: input.source,
+    handover: input.handover,
     customerId: input.customerId,
     items: input.items.map(itemWrite),
     deliveryDate: input.deliveryDate,
     pickupDate: input.pickupDate,
     days: input.days,
-    totalPrices: bookingTotalPrices(input.totalPrices),
+    totalPrices: bookingTotalPrices({
+      rental: input.totalPrices.rental,
+      delivery: deliveryForHandover(input.handover, input.totalPrices.delivery),
+      pickup: pickupForHandover(input.handover, input.totalPrices.pickup),
+      security: input.totalPrices.security,
+    }),
     status: "pending",
     createdBy: input.createdBy,
     createdAt: now,
@@ -63,6 +70,9 @@ export function pendingOfflineBody(input: PendingOfflineWrite): Record<string, u
 }
 
 export async function createPendingOffline(input: PendingOfflineWrite): Promise<void> {
+  if (!isBookingHandover(input.handover)) {
+    throw new Error("Choose Home delivery or Store Pickup.");
+  }
   if (!isBookingTime(bookingTime(input.deliveryDate)) || !isBookingTime(bookingTime(input.pickupDate))) {
     throw new Error("Choose delivery and pickup times from 9:00 AM to 10:00 PM IST.");
   }
@@ -176,8 +186,8 @@ export async function savePreConfirmQuote(input: {
   }
   const totalPrices = bookingTotalPrices({
     rental: input.booking.totalPrices.rental,
-    delivery: input.delivery,
-    pickup: input.pickup,
+    delivery: deliveryForHandover(input.booking.handover, input.delivery),
+    pickup: pickupForHandover(input.booking.handover, input.pickup),
     security: input.booking.totalPrices.security,
   });
   await patchBooking(input.booking.id, {
