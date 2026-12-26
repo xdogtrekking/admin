@@ -30,7 +30,7 @@ function ChromeBody({ path, children }: { path: string; children: ReactNode }) {
   }
 
   if (!catalog) {
-    if (pending) return <ShimmerBlock />;
+    if (pending && path !== "/dashboard") return <ShimmerBlock />;
     return children;
   }
 
