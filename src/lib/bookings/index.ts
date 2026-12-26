@@ -22,6 +22,15 @@ export {
   MAX_RENTAL_DAYS,
 } from "./dates";
 export { auditFromData, bookingFromData, bookingTotalPrices, lockedDepositSum, parseMoneyInput, rupees } from "./parse";
+export {
+  HANDOVER_HOME,
+  HANDOVER_OPTIONS,
+  HANDOVER_STORE,
+  deliveryForHandover,
+  handoverFromDelivery,
+  isStorePickup,
+} from "./handover";
+export type { HandoverChoice } from "./handover";
 export { bookingInvoicePath, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf } from "./invoice";
 export type { InvoiceRefund } from "./invoice";
 export { sizesFromAttributes } from "./sizes";

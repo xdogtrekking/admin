@@ -161,6 +161,9 @@ export async function savePreConfirmQuote(input: {
   if (!Number.isInteger(input.days) || input.days < 1) {
     throw new Error("Days must be a whole number of at least 1.");
   }
+  if (!Number.isFinite(input.delivery) || input.delivery < 0) {
+    throw new Error("Delivery must be zero or more.");
+  }
   const totalPrices = bookingTotalPrices({
     rental: input.booking.totalPrices.rental,
     delivery: input.delivery,

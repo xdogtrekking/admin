@@ -3,14 +3,19 @@
 import { forwardRef, useEffect, useId, useImperativeHandle, useState } from "react";
 import {
   BOOKING_TIMES,
+  HANDOVER_OPTIONS,
   bookingIsoToCalendarDate,
   bookingTime,
   calendarDateToBookingIso,
+  deliveryForHandover,
+  handoverFromDelivery,
+  isStorePickup,
   parseMoneyInput,
   rentalDays,
   rentalWithinLimit,
   savePreConfirmQuote,
   type BookingDoc,
+  type HandoverChoice,
 } from "@/lib/bookings";
 import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
@@ -39,20 +44,24 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
 }>(function BookingQuote({ booking, disabled, hideSave, onSaved, onError }, ref) {
   const deliveryTimeId = useId();
   const pickupTimeId = useId();
+  const handoverId = useId();
   const [deliveryDate, setDeliveryDate] = useState(bookingIsoToCalendarDate(booking.deliveryDate));
   const [pickupDate, setPickupDate] = useState(bookingIsoToCalendarDate(booking.pickupDate));
   const [deliveryTime, setDeliveryTime] = useState(bookingTime(booking.deliveryDate) || "00:00");
   const [pickupTime, setPickupTime] = useState(bookingTime(booking.pickupDate) || "00:00");
+  const [handover, setHandover] = useState<HandoverChoice>(handoverFromDelivery(booking.totalPrices.delivery));
   const [deliveryDraft, setDeliveryDraft] = useState(String(booking.totalPrices.delivery));
   const [pickupDraft, setPickupDraft] = useState(String(booking.totalPrices.pickup));
   const [busy, setBusy] = useState(false);
   const days = rentalDays(deliveryDate, pickupDate);
+  const storePickup = isStorePickup(handover);
 
   useEffect(() => {
     setDeliveryDate(bookingIsoToCalendarDate(booking.deliveryDate));
     setPickupDate(bookingIsoToCalendarDate(booking.pickupDate));
     setDeliveryTime(bookingTime(booking.deliveryDate) || "00:00");
     setPickupTime(bookingTime(booking.pickupDate) || "00:00");
+    setHandover(handoverFromDelivery(booking.totalPrices.delivery));
     setDeliveryDraft(String(booking.totalPrices.delivery));
     setPickupDraft(String(booking.totalPrices.pickup));
   }, [booking]);
@@ -70,7 +79,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
       onError("Pickup time must be on or after delivery time.");
       return null;
     }
-    const delivery = parseMoneyInput(deliveryDraft);
+    const delivery = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryDraft);
     const pickup = parseMoneyInput(pickupDraft);
     if (!delivery.ok) {
       onError(delivery.error);
@@ -87,7 +96,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
         deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),
         pickupDate: calendarDateToBookingIso(pickupDate, pickupTime),
         days,
-        delivery: delivery.value,
+        delivery: deliveryForHandover(handover, delivery.value),
         pickup: pickup.value,
       });
       await onSaved?.(next);
@@ -104,7 +113,11 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
 
   return (
     <div className={styles.picker}>
-      <p className={catalog.note}>Set delivery price, pickup price, and times before confirm. Rental and deposit stay locked.</p>
+      <p className={catalog.note}>
+        {storePickup
+          ? "Store pickup has no delivery price. Set pickup price and times before confirm. Rental and deposit stay locked."
+          : "Set delivery price, pickup price, and times before confirm. Rental and deposit stay locked."}
+      </p>
       <BookingDates
         start={deliveryDate}
         end={pickupDate}
@@ -135,15 +148,31 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
           />
         </label>
         <label className={catalog.label}>
-          Delivery
-          <input
-            className={catalog.input}
-            inputMode="decimal"
-            value={deliveryDraft}
+          <span id={handoverId}>Handover</span>
+          <OptionMenu
+            labelledBy={handoverId}
+            value={handover}
+            options={HANDOVER_OPTIONS}
             disabled={disabled || busy}
-            onChange={(event) => setDeliveryDraft(event.target.value)}
+            onChange={(value) => {
+              const next = value as HandoverChoice;
+              setHandover(next);
+              if (isStorePickup(next)) setDeliveryDraft("0");
+            }}
           />
         </label>
+        {storePickup ? null : (
+          <label className={catalog.label}>
+            Delivery
+            <input
+              className={catalog.input}
+              inputMode="decimal"
+              value={deliveryDraft}
+              disabled={disabled || busy}
+              onChange={(event) => setDeliveryDraft(event.target.value)}
+            />
+          </label>
+        )}
         <label className={catalog.label}>
           Pickup
           <input
