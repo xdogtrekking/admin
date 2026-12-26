@@ -123,6 +123,19 @@ export function BookingDetailHold() {
             </div>
           </BookingSection>
 
+          <BookingSection title="Delivery & pickup" section="delivery_pickup">
+            <div className={styles.priceStack}>
+              <p className={styles.breakdownRow}>
+                <span>Delivery</span>
+                <Shimmer width="4.5rem" />
+              </p>
+              <p className={styles.breakdownRow}>
+                <span>Pickup</span>
+                <Shimmer width="4.5rem" />
+              </p>
+            </div>
+          </BookingSection>
+
           <BookingSection title="Customer" section="customer">
             <div className={styles.chosen}>
               <div className={styles.identity}>
@@ -171,18 +184,6 @@ export function BookingDetailHold() {
               <p className={styles.breakdownTotal}>
                 <span>Total</span>
                 <Shimmer width="5rem" />
-              </p>
-            </div>
-          </BookingSection>
-          <BookingSection title="Delivery & pickup" section="delivery_pickup">
-            <div className={styles.priceStack}>
-              <p className={styles.breakdownRow}>
-                <span>Delivery</span>
-                <Shimmer width="4.5rem" />
-              </p>
-              <p className={styles.breakdownRow}>
-                <span>Pickup</span>
-                <Shimmer width="4.5rem" />
               </p>
             </div>
           </BookingSection>
@@ -448,6 +449,28 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
             )}
           </BookingSection>
 
+          <BookingSection title={handoverPairTitle(booking.handover)} section="delivery_pickup">
+            {booking.status === "requested" || booking.status === "pending" ? (
+              <>
+                <BookingQuotePrices />
+                <BookingQuoteSave />
+              </>
+            ) : isStorePickup(booking.handover) ? (
+              <p className={catalog.note}>Store pickup has no pickup or dropoff price.</p>
+            ) : (
+              <div className={styles.priceStack}>
+                <p className={styles.breakdownRow}>
+                  <span>Delivery</span>
+                  <span>{rupees(booking.totalPrices.delivery)}</span>
+                </p>
+                <p className={styles.breakdownRow}>
+                  <span>Pickup</span>
+                  <span>{rupees(booking.totalPrices.pickup)}</span>
+                </p>
+              </div>
+            )}
+          </BookingSection>
+
           <BookingSection title="Customer" section="customer">
             {customer ? (
               <div className={customer.mapUrl ? `${styles.chosen} ${styles.chosenMap}` : styles.chosen}>
@@ -545,27 +568,6 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
               </p>
             </div>
           </BookingSection>
-
-          <BookingSection title={handoverPairTitle(booking.handover)} section="delivery_pickup">
-            {booking.status === "requested" || booking.status === "pending" ? (
-              <BookingQuotePrices />
-            ) : isStorePickup(booking.handover) ? (
-              <p className={catalog.note}>Store pickup has no pickup or dropoff price.</p>
-            ) : (
-              <div className={styles.priceStack}>
-                <p className={styles.breakdownRow}>
-                  <span>Delivery</span>
-                  <span>{rupees(booking.totalPrices.delivery)}</span>
-                </p>
-                <p className={styles.breakdownRow}>
-                  <span>Pickup</span>
-                  <span>{rupees(booking.totalPrices.pickup)}</span>
-                </p>
-              </div>
-            )}
-          </BookingSection>
-
-          {booking.status === "requested" || booking.status === "pending" ? <BookingQuoteSave /> : null}
 
           {booking.payment ? (
             <BookingSection title="Payment" section="payment">
