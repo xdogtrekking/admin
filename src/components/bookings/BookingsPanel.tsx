@@ -10,6 +10,8 @@ import {
   bookingWhen,
   bookingsCreatePath,
   bookingsDetailPath,
+  handoverEndName,
+  handoverStartName,
   markOfflineDelivered,
   rupees,
   type BookingDoc,
@@ -305,11 +307,11 @@ export function BookingsPanel() {
                       <span>{row.status}</span>
                     </span>
                     <span>
-                      <span className={styles.cellLabel}>Delivery</span>
+                      <span className={styles.cellLabel}>{handoverStartName(row.handover)}</span>
                       {bookingWhen(row.deliveryDate)}
                     </span>
                     <span>
-                      <span className={styles.cellLabel}>Pickup</span>
+                      <span className={styles.cellLabel}>{handoverEndName(row.handover)}</span>
                       {bookingWhen(row.pickupDate)}
                     </span>
                     <span>

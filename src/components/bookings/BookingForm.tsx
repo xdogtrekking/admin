@@ -13,7 +13,9 @@ import {
   calendarDateToBookingIso,
   deliveryForHandover,
   bookingHoursRangeLabel,
+  handoverEndName,
   handoverLabel,
+  handoverStartName,
   isBookingHandover,
   isBookingTime,
   handoverValue,
@@ -408,16 +410,18 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       setError("Days must be a whole number of at least 1.");
       return;
     }
+    const startName = handoverStartName(handover).toLowerCase();
+    const endName = handoverEndName(handover).toLowerCase();
     if (!deliveryDate || !pickupDate || derivedDays == null || !rentalWithinLimit(deliveryDate, pickupDate)) {
-      setError("Choose delivery and pickup dates.");
+      setError(`Choose ${startName} and ${endName} dates.`);
       return;
     }
     if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
-      setError(`Choose delivery and pickup times from ${bookingHoursRangeLabel()}.`);
+      setError(`Choose ${startName} and ${endName} times from ${bookingHoursRangeLabel()}.`);
       return;
     }
     if (deliveryDate === pickupDate && pickupTime < deliveryTime) {
-      setError("Pickup time must be on or after delivery time.");
+      setError(`${handoverEndName(handover)} time must be on or after ${startName} time.`);
       return;
     }
     const rental = parseMoneyInput(rentalDraft);
@@ -585,6 +589,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       <BookingSection title="Dates">
       <div className={styles.picker}>
         <BookingDates
+          handover={handover}
           start={deliveryDate}
           end={pickupDate}
           onChange={(next) => {
@@ -594,11 +599,11 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         />
         <div className={styles.timeRow}>
           <label className={catalog.label}>
-            <span id={deliveryTimeId}>Delivery time</span>
+            <span id={deliveryTimeId}>{handoverStartName(handover)} time</span>
             <BookingTimePicker labelledBy={deliveryTimeId} value={deliveryTime} onChange={setDeliveryTime} />
           </label>
           <label className={catalog.label}>
-            <span id={pickupTimeId}>Pickup time</span>
+            <span id={pickupTimeId}>{handoverEndName(handover)} time</span>
             <BookingTimePicker labelledBy={pickupTimeId} value={pickupTime} onChange={setPickupTime} />
           </label>
         </div>
@@ -778,7 +783,9 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
 
       <div className={styles.breakdown}>
         <p className={styles.breakdownDays}>
-          {daysOk ? `${daysCount} ${daysCount === 1 ? "day" : "days"}` : "Choose delivery and pickup dates."}
+          {daysOk
+            ? `${daysCount} ${daysCount === 1 ? "day" : "days"}`
+            : `Choose ${handoverStartName(handover).toLowerCase()} and ${handoverEndName(handover).toLowerCase()} dates.`}
         </p>
         {lines.length > 0 ? (
           <ul className={styles.breakdownList}>

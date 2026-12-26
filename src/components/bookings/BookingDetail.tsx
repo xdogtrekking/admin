@@ -6,7 +6,10 @@ import {
   bookingWhen,
   bookingFromData,
   invoiceDownloadUrl,
+  handoverEndName,
   handoverLabel,
+  handoverPairTitle,
+  handoverStartName,
   isStorePickup,
   invoiceRefundFromBooking,
   latLngFrom,
@@ -421,14 +424,14 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
             ) : (
               <div className={styles.dateCard}>
                 <div className={styles.datePoint}>
-                  <span className={styles.dateLabel}>Delivery</span>
+                  <span className={styles.dateLabel}>{handoverStartName(booking.handover)}</span>
                   <span className={styles.dateValue}>{bookingWhen(booking.deliveryDate)}</span>
                 </div>
                 <span className={styles.dateJoin} aria-hidden>
                   →
                 </span>
                 <div className={styles.datePoint}>
-                  <span className={styles.dateLabel}>Pickup</span>
+                  <span className={styles.dateLabel}>{handoverEndName(booking.handover)}</span>
                   <span className={styles.dateValue}>{bookingWhen(booking.pickupDate)}</span>
                 </div>
               </div>
@@ -533,11 +536,11 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
             </div>
           </BookingSection>
 
-          <BookingSection title="Delivery & pickup" section="delivery_pickup">
+          <BookingSection title={handoverPairTitle(booking.handover)} section="delivery_pickup">
             {booking.status === "requested" || booking.status === "pending" ? (
               <BookingQuotePrices />
             ) : isStorePickup(booking.handover) ? (
-              <p className={catalog.note}>Store pickup has no delivery or pickup price.</p>
+              <p className={catalog.note}>Store pickup has no pickup or dropoff price.</p>
             ) : (
               <div className={styles.priceStack}>
                 <p className={styles.breakdownRow}>

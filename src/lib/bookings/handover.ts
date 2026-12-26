@@ -30,6 +30,21 @@ export function isStorePickup(handover: string): boolean {
   return handover === HANDOVER_STORE || handover === HANDOVER_STORE_VALUE;
 }
 
+/** Staff-facing start of the rental window. Store pickup uses Pickup; home delivery uses Delivery. */
+export function handoverStartName(handover: string): "Delivery" | "Pickup" {
+  return isStorePickup(handover) ? "Pickup" : "Delivery";
+}
+
+/** Staff-facing end of the rental window. Store pickup uses Dropoff; home delivery uses Pickup. */
+export function handoverEndName(handover: string): "Pickup" | "Dropoff" {
+  return isStorePickup(handover) ? "Dropoff" : "Pickup";
+}
+
+/** Desk section title for the handover window. Query id stays delivery_pickup. */
+export function handoverPairTitle(handover: string): string {
+  return isStorePickup(handover) ? "Pickup & Dropoff" : "Delivery & pickup";
+}
+
 /** Store pickup always writes delivery 0. Home delivery keeps the staff amount. */
 export function deliveryForHandover(handover: string, delivery: number): number {
   return isStorePickup(handover) ? 0 : delivery;

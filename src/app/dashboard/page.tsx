@@ -11,7 +11,16 @@ import { ModuleRail } from "@/components/nav";
 import { Shimmer } from "@/components/Shimmer";
 import { useStaffGate } from "@/components/StaffShell";
 import { openAppPath } from "@/lib/appPath";
-import { bookingDay, bookingFromData, bookingTime, bookingWhen, bookingsDetailPath, type BookingDoc } from "@/lib/bookings";
+import {
+  bookingDay,
+  bookingFromData,
+  bookingTime,
+  bookingWhen,
+  bookingsDetailPath,
+  handoverEndName,
+  handoverStartName,
+  type BookingDoc,
+} from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { isRiderRole } from "@/lib/staffAccess";
 import { dayHeading, localStamp, shiftIso, todayIso } from "@/lib/deskDate";
@@ -164,10 +173,10 @@ function DashboardDesk() {
     .flatMap((booking) => {
       if (listed.has(booking.id)) return [];
       if (booking.status === "confirmed" && bookingDay(booking.deliveryDate) < today) {
-        return [toRow(booking, booking.deliveryDate, names, nowStamp, today, true, "Delivery")];
+        return [toRow(booking, booking.deliveryDate, names, nowStamp, today, true, handoverStartName(booking.handover))];
       }
       if (booking.status === "delivered" && bookingDay(booking.pickupDate) < today) {
-        return [toRow(booking, booking.pickupDate, names, nowStamp, today, true, "Pickup")];
+        return [toRow(booking, booking.pickupDate, names, nowStamp, today, true, handoverEndName(booking.handover))];
       }
       if (booking.status === "returned" && bookingDay(booking.pickupDate) < today) {
         return [toRow(booking, booking.pickupDate, names, nowStamp, today, true, "Return")];
