@@ -855,19 +855,19 @@ button.datePoint:focus-visible {
   .listHead,
   .listRow {
     display: grid;
-    grid-template-columns: 5.25rem minmax(5rem, 0.8fr) max-content max-content max-content max-content 2.75rem 4.75rem;
+    grid-template-columns: minmax(4.75rem, 0.8fr) minmax(5rem, 1.4fr) minmax(6.75rem, 1.1fr) minmax(7rem, 1fr) minmax(9.75rem, 1.15fr) minmax(9.75rem, 1.15fr) 3.5rem minmax(4.75rem, 0.8fr);
     align-items: center;
     column-gap: var(--space-12);
   }
 
   .listHeadPick,
   .listRowPick {
-    grid-template-columns: 3.5rem 5.25rem minmax(5rem, 0.8fr) max-content max-content max-content max-content 2.75rem 4.75rem;
+    grid-template-columns: 3.5rem minmax(4.75rem, 0.8fr) minmax(5rem, 1.4fr) minmax(6.75rem, 1.1fr) minmax(7rem, 1fr) minmax(9.75rem, 1.15fr) minmax(9.75rem, 1.15fr) 3.5rem minmax(4.75rem, 0.8fr);
   }
 
   .listHeadRequested,
   .listRowRequested {
-    grid-template-columns: 5.25rem minmax(5rem, 0.8fr) max-content max-content max-content 2.75rem 4.75rem;
+    grid-template-columns: minmax(4.75rem, 0.8fr) minmax(5rem, 1.4fr) minmax(7rem, 1fr) minmax(9.75rem, 1.15fr) minmax(9.75rem, 1.15fr) 3.5rem minmax(4.75rem, 0.8fr);
   }
 
   .listOpen {
