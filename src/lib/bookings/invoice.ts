@@ -4,7 +4,7 @@ import { gstOnAmount, rentalAmountForDays } from "@/lib/catalog";
 import { formatStoredPhone } from "@/lib/phone";
 import { bookingWhen } from "./dates";
 import { handoverEndName, handoverStartName } from "./handover";
-import type { BookingDoc, BookingItem, RefundChoice } from "./types";
+import type { BookingDoc, BookingItem, BookingStatus, RefundChoice } from "./types";
 
 export type InvoiceRefund = {
   refundType: RefundChoice;
@@ -26,6 +26,11 @@ export function invoiceRefundFromBooking(booking: BookingDoc): InvoiceRefund | u
 
 export function bookingInvoicePath(bookingId: string): string {
   return `bookings/${bookingId}/invoice.pdf`;
+}
+
+/** Invoice.pdf exists only from confirmed onward. Pending and requested have no object. */
+export function bookingInvoiceReady(status: BookingStatus): boolean {
+  return status === "confirmed" || status === "delivered" || status === "returned" || status === "completed";
 }
 
 export type InvoiceLatLng = { lat: number; lng: number };

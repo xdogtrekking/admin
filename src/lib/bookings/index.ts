@@ -48,7 +48,7 @@ export {
   pickupForHandover,
 } from "./handover";
 export type { HandoverChoice } from "./handover";
-export { bookingInvoicePath, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf } from "./invoice";
+export { bookingInvoicePath, bookingInvoiceReady, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf } from "./invoice";
 export type { InvoiceRefund } from "./invoice";
 export { sizesFromAttributes } from "./sizes";
 export {

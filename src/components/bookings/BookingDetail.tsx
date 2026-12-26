@@ -5,6 +5,7 @@ import { doc, getDoc } from "firebase/firestore";
 import {
   bookingDeskDate,
   bookingFromData,
+  bookingInvoiceReady,
   invoiceDownloadUrl,
   handoverEndName,
   handoverLabel,
@@ -309,7 +310,7 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
       const [chosen, lineRows, invoice] = await Promise.all([
         loadCustomer(next.customerId),
         loadLines(next),
-        invoiceDownloadUrl(next.id).catch(() => null),
+        bookingInvoiceReady(next.status) ? invoiceDownloadUrl(next.id).catch(() => null) : Promise.resolve(null),
       ]);
       setBooking(next);
       setCustomer(chosen);
@@ -380,7 +381,7 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
       });
       await uploadOfflineInvoice(booking.id, pdf);
       await saveBookingInvoice(booking.id);
-      const url = await invoiceDownloadUrl(booking.id);
+      const url = bookingInvoiceReady(booking.status) ? await invoiceDownloadUrl(booking.id) : null;
       setInvoiceUrl(url);
     } catch {
       setMessage("Could not generate the invoice.");
