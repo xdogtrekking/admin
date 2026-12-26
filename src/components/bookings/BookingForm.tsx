@@ -12,6 +12,7 @@ import {
   bookingsListPath,
   calendarDateToBookingIso,
   deliveryForHandover,
+  bookingHoursRangeLabel,
   isBookingTime,
   handoverValue,
   isStorePickup,
@@ -402,7 +403,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       return;
     }
     if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
-      setError("Choose delivery and pickup times from 9:00 AM to 10:00 PM IST.");
+      setError(`Choose delivery and pickup times from ${bookingHoursRangeLabel()}.`);
       return;
     }
     if (deliveryDate === pickupDate && pickupTime < deliveryTime) {

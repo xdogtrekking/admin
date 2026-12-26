@@ -5,6 +5,7 @@ import {
   bookingHandoverTime,
   bookingIsoToCalendarDate,
   calendarDateToBookingIso,
+  bookingHoursRangeLabel,
   isBookingTime,
   deliveryForHandover,
   handoverLabel,
@@ -59,7 +60,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
       return null;
     }
     if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
-      onError("Choose delivery and pickup times from 9:00 AM to 10:00 PM IST.");
+      onError(`Choose delivery and pickup times from ${bookingHoursRangeLabel()}.`);
       return null;
     }
     if (deliveryDate === pickupDate && pickupTime < deliveryTime) {

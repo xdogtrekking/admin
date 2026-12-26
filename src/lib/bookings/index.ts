@@ -15,6 +15,7 @@ export {
   bookingTime,
   bookingHandoverTime,
   bookingWhen,
+  shopWhen,
   bookingIsoToCalendarDate,
   BOOKING_TIMES,
   bookingTimeOptions,

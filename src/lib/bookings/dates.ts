@@ -30,7 +30,7 @@ export function bookingWhen(iso: string): string {
   if (!iso) return "—";
   const day = bookingDay(iso);
   const time = bookingHandoverTime(iso);
-  return time ? `${day} ${time} IST` : day;
+  return time ? `${day} ${bookingTimeLabel(time)}` : day;
 }
 
 const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -47,7 +47,7 @@ function clockFromMinutes(total: number): string {
   return `${hour}:${minute}`;
 }
 
-/** Half-hour IST slots from office open through close. Shop clock is stored as the UTC label. */
+/** Half-hour slots from office open through close. Shop clock is stored as the UTC label. */
 export const BOOKING_TIMES = (() => {
   const start = clockMinutes(siteConfig.officeHours.open);
   const end = clockMinutes(siteConfig.officeHours.close);
@@ -68,22 +68,43 @@ export function bookingTimeOptions(current: string): string[] {
   return BOOKING_TIMES;
 }
 
-/** 12-hour IST label for a stored shop clock. */
+/** 12-hour label for a stored shop clock, e.g. 9:00 am. */
 export function bookingTimeLabel(time: string): string {
   const minutes = clockMinutes(time);
   if (minutes == null) return time;
   const hour24 = Math.floor(minutes / 60);
   const minute = minutes % 60;
-  const suffix = hour24 >= 12 ? "PM" : "AM";
+  const suffix = hour24 >= 12 ? "pm" : "am";
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
-  return `${hour12}:${String(minute).padStart(2, "0")} ${suffix} ${siteConfig.officeHours.label}`;
+  return `${hour12}:${String(minute).padStart(2, "0")} ${suffix}`;
 }
 
 export function bookingHoursRangeLabel(): string {
-  return `${bookingTimeLabel(siteConfig.officeHours.open)}–${bookingTimeLabel(siteConfig.officeHours.close)}`;
+  return `${bookingTimeLabel(siteConfig.officeHours.open)} to ${bookingTimeLabel(siteConfig.officeHours.close)}`;
 }
 
-/** Typing 930 matches 9:30 AM and 9:30 PM. Also matches 09:30 and the IST label. */
+/** Real UTC stamps shown on the shop clock, 12-hour, with no zone label. */
+export function shopWhen(iso: string): string {
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    const date = iso.slice(0, 10);
+    const time = iso.slice(11, 16);
+    return time ? `${date} ${bookingTimeLabel(time)}` : date;
+  }
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: siteConfig.officeHours.timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(parsed);
+  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${value("year")}-${value("month")}-${value("day")} ${bookingTimeLabel(`${value("hour")}:${value("minute")}`)}`;
+}
+
+/** Typing 930 matches 9:30 am and 9:30 pm. Also matches 09:30 and the 12-hour label. */
 export function bookingTimeMatches(time: string, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;

@@ -5,6 +5,7 @@ import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import {
   auditFromData,
   rupees,
+  shopWhen,
   type AuditEventType,
   type BookingAudit,
   type BookingStatus,
@@ -15,26 +16,6 @@ import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingStatusIcon } from "./BookingStatus";
 import styles from "./bookings.module.css";
-
-function auditWhen(iso: string): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) {
-    const date = iso.slice(0, 10);
-    const time = iso.slice(11, 16);
-    return time ? `${date} ${time}` : date;
-  }
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(parsed);
-  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${value("year")}-${value("month")}-${value("day")} ${value("hour")}:${value("minute")} IST`;
-}
 
 function isBookingStatus(value: AuditEventType): value is BookingStatus {
   return value !== "others";
@@ -220,7 +201,7 @@ export function BookingAudits({ id, reloadKey }: { id: string; reloadKey?: strin
                   </span>
                   <span>
                     <span className={styles.cellLabel}>When</span>
-                    {auditWhen(audit.at)}
+                    {shopWhen(audit.at)}
                   </span>
                   {audit.refundType ? (
                     <span>
