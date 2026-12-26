@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { siteConfig } from "@/config/site";
 import { gstOnAmount, rentalAmountForDays } from "@/lib/catalog";
 import { formatStoredPhone } from "@/lib/phone";
 import { bookingWhen } from "./dates";
@@ -193,7 +194,7 @@ type InvoiceLine = {
 };
 
 /**
- * Offline invoice PDF. Bill-to is the live customer at generate:
+ * Offline invoice PDF. Company details come from site config, beside the live customer:
  * name, phone, alternate phone, email, address, map URL, and a QR of that Maps pin.
  * GSTIN stays off until config has one. GST uses each catalogue GST percent.
  */
@@ -247,36 +248,55 @@ export function offlineInvoicePdf(input: {
   const ops: string[] = [];
   ops.push(tentLogo(MARGIN, PAGE_H - MARGIN - 52, 52));
   ops.push(textRight(PAGE_W - MARGIN, PAGE_H - MARGIN - 14, 10, `Invoice for ${booking.id}`, MUTED));
-  const billedMax = qr ? 48 : 78;
-  ops.push(text(MARGIN, PAGE_H - MARGIN - 72, 12, "X-Dog Trekking", INK, true));
+  const billedMax = qr ? 24 : 34;
+  const companyX = MARGIN;
+  const billedX = 268;
+  const companyName = siteConfig.brand.name;
+  const companyAddress = siteConfig.contact.addressLines.filter((line) => line.trim() && line.trim() !== companyName);
 
-  let y = PAGE_H - MARGIN - 108;
+  let y = PAGE_H - MARGIN - 78;
   ops.push(rule(y + 16));
-  ops.push(text(MARGIN, y, 9, "BILLED TO", MUTED, true));
+  ops.push(text(companyX, y, 9, "COMPANY", MUTED, true));
+  ops.push(text(billedX, y, 9, "BILLED TO", MUTED, true));
   y -= 18;
-  ops.push(text(MARGIN, y, 13, clip(input.billingName || booking.customerId, 42), INK, true));
+  ops.push(text(companyX, y, 13, clip(companyName, 24), INK, true));
+  ops.push(text(billedX, y, 13, clip(input.billingName || booking.customerId, billedMax), INK, true));
   y -= 16;
+  let companyY = y;
+  let billedY = y;
+  for (const line of companyAddress) {
+    ops.push(text(companyX, companyY, 9, clip(line, 28), MUTED));
+    companyY -= 13;
+  }
+  if (siteConfig.contact.phoneDisplay.trim()) {
+    ops.push(text(companyX, companyY, 9, siteConfig.contact.phoneDisplay, MUTED));
+    companyY -= 13;
+  }
+  if (siteConfig.contact.email.trim()) {
+    ops.push(text(companyX, companyY, 9, clip(siteConfig.contact.email, 28), MUTED));
+    companyY -= 13;
+  }
   if (input.address.trim()) {
-    ops.push(text(MARGIN, y, 9, clip(input.address, billedMax), MUTED));
-    y -= 13;
+    ops.push(text(billedX, billedY, 9, clip(input.address, billedMax), MUTED));
+    billedY -= 13;
   }
   if (input.phone.trim()) {
-    ops.push(text(MARGIN, y, 9, formatStoredPhone(input.phone), MUTED));
-    y -= 13;
+    ops.push(text(billedX, billedY, 9, formatStoredPhone(input.phone), MUTED));
+    billedY -= 13;
   }
   if (input.alternatePhone?.trim()) {
-    ops.push(text(MARGIN, y, 9, `Alternate  ${formatStoredPhone(input.alternatePhone)}`, MUTED));
-    y -= 13;
+    ops.push(text(billedX, billedY, 9, `Alternate  ${formatStoredPhone(input.alternatePhone)}`, MUTED));
+    billedY -= 13;
   }
   if (input.email?.trim()) {
-    ops.push(text(MARGIN, y, 9, clip(input.email, billedMax), MUTED));
-    y -= 13;
+    ops.push(text(billedX, billedY, 9, clip(input.email, billedMax), MUTED));
+    billedY -= 13;
   }
   if (mapUrl) {
-    ops.push(text(MARGIN, y, 9, clip(mapUrl, billedMax), MUTED));
-    y -= 13;
+    ops.push(text(billedX, billedY, 9, clip(mapUrl, billedMax), MUTED));
+    billedY -= 13;
   }
-  y -= 6;
+  y = Math.min(companyY, billedY) - 6;
   ops.push(text(MARGIN, y, 10, `Invoice #: ${booking.id}`, INK, true));
   y -= 14;
   ops.push(text(MARGIN, y, 10, `Invoice Date: ${billedDate}`, INK));
@@ -284,7 +304,7 @@ export function offlineInvoicePdf(input: {
   ops.push(text(MARGIN, y, 9, `Delivery ${bookingWhen(booking.deliveryDate)}   Pickup ${bookingWhen(booking.pickupDate)}   Days ${booking.days}`, MUTED));
 
   if (qr) {
-    ops.push(`q 72 0 0 72 ${PAGE_W - MARGIN - 72} ${PAGE_H - MARGIN - 196} cm /QR Do Q`);
+    ops.push(`q 72 0 0 72 ${PAGE_W - MARGIN - 72} ${PAGE_H - MARGIN - 168} cm /QR Do Q`);
   }
 
   y -= 28;
@@ -353,7 +373,13 @@ export function offlineInvoicePdf(input: {
   y -= 36;
   ops.push(text(MARGIN, y, 9, "OUR DETAILS", MUTED, true));
   y -= 14;
-  ops.push(text(MARGIN, y, 9, "X-Dog Trekking", INK));
+  ops.push(text(MARGIN, y, 9, companyName, INK));
+  for (const line of companyAddress) {
+    y -= 13;
+    ops.push(text(MARGIN, y, 9, line, MUTED));
+  }
+  y -= 13;
+  ops.push(text(MARGIN, y, 9, `${siteConfig.contact.phoneDisplay}  ${siteConfig.contact.email}`, MUTED));
   if (qr) {
     y -= 13;
     ops.push(text(MARGIN, y, 8, "Scan the QR for the billed map pin.", MUTED));
