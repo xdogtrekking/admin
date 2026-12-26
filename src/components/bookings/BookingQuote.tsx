@@ -233,7 +233,7 @@ export function BookingQuoteDates() {
 
 export function BookingQuoteSave() {
   const quote = useQuote();
-  if (quote.hideSave) return null;
+  if (quote.hideSave || quote.storePickup) return null;
   return (
     <div className={catalog.formActions}>
       <button type="button" className={catalog.ghost} disabled={quote.disabled || quote.busy} onClick={() => void quote.save()}>
