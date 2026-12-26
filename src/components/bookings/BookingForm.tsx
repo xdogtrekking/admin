@@ -8,7 +8,6 @@ import {
   HANDOVER_OPTIONS,
   bookingHandoverTime,
   bookingIsoToCalendarDate,
-  bookingTimeOptions,
   bookingsDetailPath,
   bookingsListPath,
   calendarDateToBookingIso,
@@ -41,6 +40,7 @@ import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingDates } from "./BookingDates";
+import { BookingTimePicker } from "./BookingTimePicker";
 import styles from "./bookings.module.css";
 
 type ChosenCustomer = { id: string; billingName: string; phone: string; photo: string };
@@ -579,15 +579,17 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             setPickupDate(next.end);
           }}
         />
-        <div className={catalog.fields}>
+        <div className={styles.timeRow}>
           <label className={catalog.label}>
             <span id={deliveryTimeId}>Delivery time</span>
-            <OptionMenu labelledBy={deliveryTimeId} value={deliveryTime} options={bookingTimeOptions(deliveryTime)} onChange={setDeliveryTime} />
+            <BookingTimePicker labelledBy={deliveryTimeId} value={deliveryTime} onChange={setDeliveryTime} />
           </label>
           <label className={catalog.label}>
             <span id={pickupTimeId}>Pickup time</span>
-            <OptionMenu labelledBy={pickupTimeId} value={pickupTime} options={bookingTimeOptions(pickupTime)} onChange={setPickupTime} />
+            <BookingTimePicker labelledBy={pickupTimeId} value={pickupTime} onChange={setPickupTime} />
           </label>
+        </div>
+        <div className={catalog.fields}>
           <label className={catalog.label}>
             Days
             <input className={catalog.input} inputMode="numeric" value={daysDraft} onChange={(event) => setDaysDraft(event.target.value)} />

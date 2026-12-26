@@ -1,0 +1,118 @@
+.root {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.root[data-open="true"] {
+  z-index: 30; /* under the sticky header — not a design token */
+}
+
+.input {
+  width: 100%;
+  min-height: 36px; /* Admin density (docs DESIGN.md) */
+  padding: 0 calc(var(--space-12) + 16px + var(--space-8)) 0 var(--space-12);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: var(--font-size-14);
+}
+
+.input:hover {
+  border-color: var(--border-hover);
+}
+
+.input:focus-visible,
+.root[data-open="true"] .input {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus);
+}
+
+.input:disabled {
+  cursor: not-allowed;
+}
+
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--space-12);
+  display: inline-flex;
+  color: var(--text-gray);
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: transform var(--duration-emphasized) var(--ease-standard);
+}
+
+.root[data-open="true"] .chevron {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + var(--space-4));
+  left: 0;
+  z-index: 1;
+  min-width: 100%;
+  width: max-content;
+  max-width: calc(100vw - var(--space-32));
+  max-height: calc(36px * 8); /* Admin density control height, eight slots */
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-4);
+  list-style: none;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
+  min-height: 36px; /* Admin density (docs DESIGN.md) */
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-dark);
+  font: inherit;
+  font-size: var(--font-size-14);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option[data-current="true"] {
+  background: var(--bg-main);
+}
+
+.option[aria-selected="true"] {
+  background: var(--color-brand-soft);
+  font-weight: var(--font-weight-semibold);
+}
+
+.check {
+  display: inline-flex;
+  width: 16px;
+  flex: 0 0 auto;
+  color: var(--color-brand-primary);
+}
+
+.empty {
+  min-height: 36px; /* Admin density (docs DESIGN.md) */
+  padding: 0 var(--space-8);
+  display: flex;
+  align-items: center;
+  color: var(--text-gray);
+  font-size: var(--font-size-14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/site";
 import { isIsoDate, parseIso } from "@/lib/deskDate";
 
 /** Booking timestamps are shop calendar dates and clock times stored as UTC, same date convention as the locked schema samples. */
@@ -32,13 +33,31 @@ export function bookingWhen(iso: string): string {
   return time ? `${day} ${time} IST` : day;
 }
 
-/** Office hours 9:00 AM through 10:00 PM IST, every 30 minutes. Shop clock is stored as the UTC label. */
-export const BOOKING_TIMES = Array.from({ length: 27 }, (_, index) => {
-  const minutes = 9 * 60 + index * 30;
-  const hour = String(Math.floor(minutes / 60)).padStart(2, "0");
-  const minute = minutes % 60 === 0 ? "00" : "30";
+const CLOCK = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function clockMinutes(value: string): number | null {
+  const match = value.match(CLOCK);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function clockFromMinutes(total: number): string {
+  const hour = String(Math.floor(total / 60)).padStart(2, "0");
+  const minute = String(total % 60).padStart(2, "0");
   return `${hour}:${minute}`;
-});
+}
+
+/** Half-hour IST slots from office open through close. Shop clock is stored as the UTC label. */
+export const BOOKING_TIMES = (() => {
+  const start = clockMinutes(siteConfig.officeHours.open);
+  const end = clockMinutes(siteConfig.officeHours.close);
+  if (start == null || end == null || end < start) return [];
+  const times: string[] = [];
+  for (let minutes = start; minutes <= end; minutes += 30) {
+    times.push(clockFromMinutes(minutes));
+  }
+  return times;
+})();
 
 export function isBookingTime(value: string): boolean {
   return BOOKING_TIMES.includes(value);
@@ -47,6 +66,34 @@ export function isBookingTime(value: string): boolean {
 export function bookingTimeOptions(current: string): string[] {
   if (current && !BOOKING_TIMES.includes(current)) return [current, ...BOOKING_TIMES];
   return BOOKING_TIMES;
+}
+
+/** 12-hour IST label for a stored shop clock. */
+export function bookingTimeLabel(time: string): string {
+  const minutes = clockMinutes(time);
+  if (minutes == null) return time;
+  const hour24 = Math.floor(minutes / 60);
+  const minute = minutes % 60;
+  const suffix = hour24 >= 12 ? "PM" : "AM";
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${String(minute).padStart(2, "0")} ${suffix} ${siteConfig.officeHours.label}`;
+}
+
+export function bookingHoursRangeLabel(): string {
+  return `${bookingTimeLabel(siteConfig.officeHours.open)}–${bookingTimeLabel(siteConfig.officeHours.close)}`;
+}
+
+/** Typing 930 matches 9:30 AM and 9:30 PM. Also matches 09:30 and the IST label. */
+export function bookingTimeMatches(time: string, query: string): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return true;
+  const label = bookingTimeLabel(time).toLowerCase();
+  if (label.includes(needle) || time === needle || time.startsWith(needle)) return true;
+  const digits = needle.replace(/\D/g, "");
+  if (!digits) return false;
+  const hour24 = time.replace(":", "");
+  const hour12 = label.replace(/\D/g, "");
+  return hour24.startsWith(digits) || hour12.startsWith(digits) || hour24.replace(/^0/, "").startsWith(digits);
 }
 
 export function daysBetween(start: string, end: string): number | null {

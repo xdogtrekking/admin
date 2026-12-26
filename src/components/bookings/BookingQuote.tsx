@@ -5,7 +5,6 @@ import {
   HANDOVER_OPTIONS,
   bookingHandoverTime,
   bookingIsoToCalendarDate,
-  bookingTimeOptions,
   calendarDateToBookingIso,
   isBookingTime,
   deliveryForHandover,
@@ -22,6 +21,7 @@ import {
 import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingDates } from "./BookingDates";
+import { BookingTimePicker } from "./BookingTimePicker";
 import styles from "./bookings.module.css";
 
 export type BookingQuoteHandle = {
@@ -121,27 +121,27 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
           setPickupDate(next.end);
         }}
       />
-      <div className={catalog.fields}>
+      <div className={styles.timeRow}>
         <label className={catalog.label}>
           <span id={deliveryTimeId}>Delivery time</span>
-          <OptionMenu
+          <BookingTimePicker
             labelledBy={deliveryTimeId}
             value={deliveryTime}
-            options={bookingTimeOptions(deliveryTime)}
             disabled={disabled || busy}
             onChange={setDeliveryTime}
           />
         </label>
         <label className={catalog.label}>
           <span id={pickupTimeId}>Pickup time</span>
-          <OptionMenu
+          <BookingTimePicker
             labelledBy={pickupTimeId}
             value={pickupTime}
-            options={bookingTimeOptions(pickupTime)}
             disabled={disabled || busy}
             onChange={setPickupTime}
           />
         </label>
+      </div>
+      <div className={catalog.fields}>
         <label className={catalog.label}>
           <span id={handoverId}>Handover</span>
           <OptionMenu
