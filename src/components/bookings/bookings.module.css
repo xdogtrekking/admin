@@ -518,6 +518,17 @@
   background: var(--bg-card);
 }
 
+button.datePoint {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.datePoint:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
 .dateLabel {
   color: var(--text-gray);
   font-size: var(--font-size-12);

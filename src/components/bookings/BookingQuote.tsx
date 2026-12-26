@@ -18,7 +18,9 @@ import {
   bookingHoursRangeLabel,
   isBookingTime,
   deliveryForHandover,
+  handoverEndName,
   handoverLabel,
+  handoverStartName,
   isStorePickup,
   pickupForHandover,
   parseMoneyInput,
@@ -105,16 +107,18 @@ export function BookingQuoteProvider({
   }, [booking]);
 
   async function save(): Promise<BookingDoc | null> {
+    const startName = handoverStartName(booking.handover).toLowerCase();
+    const endName = handoverEndName(booking.handover).toLowerCase();
     if (!deliveryDate || !pickupDate || days == null || !rentalWithinLimit(deliveryDate, pickupDate)) {
-      onError("Choose delivery and pickup dates.");
+      onError(`Choose ${startName} and ${endName} dates.`);
       return null;
     }
     if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
-      onError(`Choose delivery and pickup times from ${bookingHoursRangeLabel()}.`);
+      onError(`Choose ${startName} and ${endName} times from ${bookingHoursRangeLabel()}.`);
       return null;
     }
     if (deliveryDate === pickupDate && pickupTime < deliveryTime) {
-      onError("Pickup time must be on or after delivery time.");
+      onError(`${handoverEndName(booking.handover)} time must be on or after ${startName} time.`);
       return null;
     }
     const delivery = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryDraft);
@@ -140,7 +144,11 @@ export function BookingQuoteProvider({
       await onSaved?.(next);
       return next;
     } catch (error) {
-      onError(error instanceof Error ? error.message : "Could not save delivery and pickup.");
+      onError(
+        error instanceof Error
+          ? error.message
+          : `Could not save ${handoverStartName(booking.handover).toLowerCase()} and ${handoverEndName(booking.handover).toLowerCase()}.`,
+      );
       return null;
     } finally {
       setBusy(false);
@@ -184,12 +192,16 @@ export function BookingQuoteDates() {
     <div className={styles.picker}>
       <p className={catalog.note}>
         {quote.storePickup
-          ? "Store pickup has no delivery or pickup price. Set times before confirm. Rental and deposit stay locked."
+          ? "Store pickup has no pickup or dropoff price. Set times before confirm. Rental and deposit stay locked."
           : "Set delivery and pickup times before confirm. Rental and deposit stay locked."}
       </p>
       <BookingDates
+        appearance="boxes"
+        handover={quote.booking.handover}
         start={quote.deliveryDate}
         end={quote.pickupDate}
+        deliveryTime={quote.deliveryTime}
+        pickupTime={quote.pickupTime}
         onChange={(next) => {
           quote.setDeliveryDate(next.start);
           quote.setPickupDate(next.end);
@@ -197,7 +209,7 @@ export function BookingQuoteDates() {
       />
       <div className={styles.timeRow}>
         <label className={catalog.label}>
-          <span id={quote.deliveryTimeId}>Delivery time</span>
+          <span id={quote.deliveryTimeId}>{handoverStartName(quote.booking.handover)} time</span>
           <BookingTimePicker
             labelledBy={quote.deliveryTimeId}
             value={quote.deliveryTime}
@@ -206,7 +218,7 @@ export function BookingQuoteDates() {
           />
         </label>
         <label className={catalog.label}>
-          <span id={quote.pickupTimeId}>Pickup time</span>
+          <span id={quote.pickupTimeId}>{handoverEndName(quote.booking.handover)} time</span>
           <BookingTimePicker
             labelledBy={quote.pickupTimeId}
             value={quote.pickupTime}
@@ -219,7 +231,11 @@ export function BookingQuoteDates() {
       <p className={catalog.note}>{quote.days ? `${quote.days} days` : "Choose dates"}</p>
       {quote.hideSave ? null : (
         <button type="button" className={catalog.ghost} disabled={quote.disabled || quote.busy} onClick={() => void quote.save()}>
-          {quote.busy ? "Saving…" : "Save delivery"}
+          {quote.busy
+            ? "Saving…"
+            : quote.storePickup
+              ? "Save pickup & dropoff"
+              : "Save delivery"}
         </button>
       )}
     </div>
@@ -229,7 +245,7 @@ export function BookingQuoteDates() {
 export function BookingQuotePrices() {
   const quote = useQuote();
   if (quote.storePickup) {
-    return <p className={catalog.note}>Store pickup has no delivery or pickup price.</p>;
+    return <p className={catalog.note}>Store pickup has no pickup or dropoff price.</p>;
   }
   return (
     <div className={styles.priceStack}>

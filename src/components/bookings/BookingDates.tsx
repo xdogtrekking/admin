@@ -2,9 +2,17 @@
 
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { rentalDays, rentalDayAllowed, rentalWithinLimit } from "@/lib/bookings";
+import {
+  bookingTimeLabel,
+  handoverEndName,
+  handoverStartName,
+  rentalDays,
+  rentalDayAllowed,
+  rentalWithinLimit,
+} from "@/lib/bookings";
 import { Icon } from "@/components/Icon";
 import { RentalCalendar } from "./RentalCalendar";
+import desk from "./bookings.module.css";
 import styles from "./BookingDates.module.css";
 
 function shortDate(value: string): string {
@@ -24,16 +32,31 @@ function orderedRange(first: string, second: string): { start: string; end: stri
   return first <= second ? { start: first, end: second } : { start: second, end: first };
 }
 
+function boxWhen(day: string, time: string): string {
+  if (!day) return "Select";
+  return time ? `${day} ${bookingTimeLabel(time)}` : day;
+}
+
 /** Storefront rental date picker. Draft taps stay in the panel until confirm. */
 export function BookingDates({
   start,
   end,
+  deliveryTime = "",
+  pickupTime = "",
+  appearance = "pill",
+  handover = "",
   onChange,
 }: {
   start: string;
   end: string;
+  deliveryTime?: string;
+  pickupTime?: string;
+  appearance?: "pill" | "boxes";
+  handover?: string;
   onChange: (next: { start: string; end: string }) => void;
 }) {
+  const startName = handoverStartName(handover);
+  const endName = handoverEndName(handover);
   const [open, setOpen] = useState(false);
   const [draftStart, setDraftStart] = useState("");
   const [draftEnd, setDraftEnd] = useState("");
@@ -63,11 +86,11 @@ export function BookingDates({
     };
   }, [open]);
 
-  function openPanel() {
+  function openPanel(which: "delivery" | "pickup" = "delivery") {
     setDraftStart(start);
     setDraftEnd(end);
-    setPicking(start && !end ? "pickup" : "delivery");
-    setSameDayArmed(false);
+    setPicking(which === "pickup" && start ? "pickup" : start && !end ? "pickup" : "delivery");
+    setSameDayArmed(which === "pickup" && Boolean(start));
     setOpen(true);
   }
 
@@ -115,15 +138,15 @@ export function BookingDates({
   }
 
   const hint = !draftStart
-    ? "Tap your delivery date."
+    ? `Tap your ${startName.toLowerCase()} date.`
     : !draftEnd
-      ? "Tap your pickup date."
+      ? `Tap your ${endName.toLowerCase()} date.`
       : `${dayCountLabel(draftDays)} rental.`;
 
   const confirmLabel = !draftStart
-    ? "Select delivery date"
+    ? `Select ${startName.toLowerCase()} date`
     : !draftEnd
-      ? "Select pickup date"
+      ? `Select ${endName.toLowerCase()} date`
       : dayCountLabel(draftDays);
 
   const panel = open ? (
@@ -149,7 +172,7 @@ export function BookingDates({
               setSameDayArmed(false);
             }}
           >
-            <span className={styles.cardLabel}>Delivery date</span>
+            <span className={styles.cardLabel}>{startName} date</span>
             <span className={styles.cardValue}>{shortDate(draftStart)}</span>
           </button>
           <span className={styles.rangeArrow} aria-hidden>
@@ -165,7 +188,7 @@ export function BookingDates({
               setSameDayArmed(true);
             }}
           >
-            <span className={styles.cardLabel}>Pickup date</span>
+            <span className={styles.cardLabel}>{endName} date</span>
             <span className={styles.cardValue}>{shortDate(draftEnd)}</span>
           </button>
         </div>
@@ -195,30 +218,60 @@ export function BookingDates({
 
   return (
     <div className={styles.root}>
-      <button
-        type="button"
-        className={styles.trigger}
-        aria-expanded={open}
-        aria-controls={panelId}
-        aria-haspopup="dialog"
-        onClick={openPanel}
-      >
-        <span className={styles.slot}>
-          <span className={styles.slotLabel}>Delivery date</span>
-          <span className={styles.slotValue}>{start ? shortDate(start) : "Select"}</span>
-        </span>
-        <span className={styles.rangeArrow} aria-hidden>
-          <Icon name="chevron-right" size={18} />
-        </span>
-        <span className={styles.slot}>
-          <span className={styles.slotLabel}>Pickup date</span>
-          <span className={styles.slotValue}>{end ? shortDate(end) : "Select"}</span>
-        </span>
-        <span className={styles.badge}>
-          {days ? <span aria-hidden>{days}</span> : <Icon name="edit" size={18} />}
-          <span className={styles.sr}>{days ? dayCountLabel(days) : "Edit"}</span>
-        </span>
-      </button>
+      {appearance === "boxes" ? (
+        <div className={desk.dateCard}>
+          <button
+            type="button"
+            className={desk.datePoint}
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-haspopup="dialog"
+            onClick={() => openPanel("delivery")}
+          >
+            <span className={desk.dateLabel}>{startName}</span>
+            <span className={desk.dateValue}>{boxWhen(start, deliveryTime)}</span>
+          </button>
+          <span className={desk.dateJoin} aria-hidden>
+            →
+          </span>
+          <button
+            type="button"
+            className={desk.datePoint}
+            aria-expanded={open}
+            aria-controls={panelId}
+            aria-haspopup="dialog"
+            onClick={() => openPanel("pickup")}
+          >
+            <span className={desk.dateLabel}>{endName}</span>
+            <span className={desk.dateValue}>{boxWhen(end, pickupTime)}</span>
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={styles.trigger}
+          aria-expanded={open}
+          aria-controls={panelId}
+          aria-haspopup="dialog"
+          onClick={() => openPanel()}
+        >
+          <span className={styles.slot}>
+            <span className={styles.slotLabel}>{startName} date</span>
+            <span className={styles.slotValue}>{start ? shortDate(start) : "Select"}</span>
+          </span>
+          <span className={styles.rangeArrow} aria-hidden>
+            <Icon name="chevron-right" size={18} />
+          </span>
+          <span className={styles.slot}>
+            <span className={styles.slotLabel}>{endName} date</span>
+            <span className={styles.slotValue}>{end ? shortDate(end) : "Select"}</span>
+          </span>
+          <span className={styles.badge}>
+            {days ? <span aria-hidden>{days}</span> : <Icon name="edit" size={18} />}
+            <span className={styles.sr}>{days ? dayCountLabel(days) : "Edit"}</span>
+          </span>
+        </button>
+      )}
       {mounted && panel ? createPortal(panel, document.body) : null}
     </div>
   );
