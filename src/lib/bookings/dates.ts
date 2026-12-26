@@ -68,13 +68,13 @@ export function bookingTimeOptions(current: string): string[] {
   return BOOKING_TIMES;
 }
 
-/** 12-hour label for a stored shop clock, e.g. 9:00 am. */
+/** 12-hour label for a stored shop clock, e.g. 9:00 AM. */
 export function bookingTimeLabel(time: string): string {
   const minutes = clockMinutes(time);
   if (minutes == null) return time;
   const hour24 = Math.floor(minutes / 60);
   const minute = minutes % 60;
-  const suffix = hour24 >= 12 ? "pm" : "am";
+  const suffix = hour24 >= 12 ? "PM" : "AM";
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
   return `${hour12}:${String(minute).padStart(2, "0")} ${suffix}`;
 }
@@ -104,7 +104,7 @@ export function shopWhen(iso: string): string {
   return `${value("year")}-${value("month")}-${value("day")} ${bookingTimeLabel(`${value("hour")}:${value("minute")}`)}`;
 }
 
-/** Typing 930 matches 9:30 am and 9:30 pm. Also matches 09:30 and the 12-hour label. */
+/** Typing 930 matches 9:30 AM and 9:30 PM. Also matches 09:30 and the 12-hour label. */
 export function bookingTimeMatches(time: string, query: string): boolean {
   const needle = query.trim().toLowerCase();
   if (!needle) return true;
