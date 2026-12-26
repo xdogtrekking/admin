@@ -50,8 +50,7 @@ GITHUB_PAGES=true npm run build
 
 Push to `main`.
 
-- Pages: `.github/workflows/deploy-pages.yml` (Node 24, fetch pinned `design/common.css`, then build)
-- Rules: `.github/workflows/firebase-rules.yml` (checkout docs → validate + deploy)
+- `.github/workflows/deploy.yml`: one Firebase rules deploy, then GitHub Pages (Node 24, fetch pinned `design/common.css`, then build)
 
 **Required secret for Pages:** `DOCS_READ_TOKEN` — fine-grained PAT with **Contents: Read** on **`xdogtrekking/docs` only**. Without it the Pages build fails on purpose so a site without the shared stylesheet is not published.
 

@@ -80,13 +80,10 @@ Admin `package.json` no longer ships `firebase:*` scripts or a local `firebase/`
 
 ## 4. CI workflows (admin)
 
-### `.github/workflows/firebase-rules.yml`
+### `.github/workflows/deploy.yml`
 
-- Runs on every **push to `main`** (and `workflow_dispatch`).
-- Checks out `xdogtrekking/docs` (`path: docs`, sparse `firebase`) with `secrets.DOCS_READ_TOKEN`.
-- Runs `node docs/firebase/validate.mjs`, then authenticates with `secrets.FIREBASE_SERVICE_ACCOUNT` (admin secret) and deploys Firestore rules, indexes, and Storage rules.
+- One workflow on every **push to `main`** (and `workflow_dispatch`). A newer push cancels the in-progress run.
+- Job **firebase** checks out `xdogtrekking/docs` (`path: docs`, sparse `firebase`) with `secrets.DOCS_READ_TOKEN`, runs `node docs/firebase/validate.mjs`, then authenticates with `secrets.FIREBASE_SERVICE_ACCOUNT` (admin secret) and deploys Firestore rules, indexes, and Storage rules once.
 - **No `secrets.*` in job-level `if:`** (that caused prior instant workflow failures).
-
-### `.github/workflows/deploy-pages.yml`
-
-- Builds the Next static export (Firebase web client config is inlined in code), uploads `out/` (includes `CNAME` → `admin.xdogtrekking.com`), deploys with `actions/deploy-pages`.
+- Job **build** starts only after that Firebase deploy. It builds the Next static export (Firebase web client config is inlined in code) and uploads `out/` (includes `CNAME` → `admin.xdogtrekking.com`).
+- Job **pages** deploys that artifact with `actions/deploy-pages`.

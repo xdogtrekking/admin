@@ -1,4 +1,7 @@
-name: Deploy GitHub Pages
+name: Deploy
+
+# One Firebase rules deploy, then GitHub Pages. A newer push to main
+# replaces an in-progress run so rules deploy once for the latest commit.
 
 on:
   push:
@@ -11,11 +14,48 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: admin-main
   cancel-in-progress: true
 
 jobs:
+  firebase:
+    name: Validate and deploy rules (from docs)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout docs firebase/ (read-only)
+        uses: actions/checkout@v5
+        with:
+          repository: xdogtrekking/docs
+          path: docs
+          sparse-checkout: |
+            firebase
+          token: ${{ secrets.DOCS_READ_TOKEN }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Validate firebase/ from docs (credential-free)
+        run: |
+          if [ ! -f docs/firebase/validate.mjs ]; then
+            echo "::error::docs/firebase/validate.mjs not found — is firebase/ on docs main?"
+            exit 1
+          fi
+          node docs/firebase/validate.mjs
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Deploy Firestore rules, indexes, and Storage rules
+        working-directory: docs/firebase
+        run: npx --yes firebase-tools@14 deploy --only firestore:rules,firestore:indexes,storage --project xdogtrekking-799a1
+
   build:
+    name: Build GitHub Pages
+    needs: firebase
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -59,7 +99,8 @@ jobs:
         with:
           path: out
 
-  deploy:
+  pages:
+    name: Deploy GitHub Pages
     needs: build
     runs-on: ubuntu-latest
     environment:
