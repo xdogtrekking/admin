@@ -53,3 +53,10 @@ export function dayHeading(iso: string, today = todayIso()): string {
   const long = longDate(iso);
   return relative ? `${relative}, ${long}` : long;
 }
+
+/** Local clock stamp `YYYY-MM-DDTHH:mm`, same clock booking times are stored with. */
+export function localStamp(now = new Date()): string {
+  const hour = String(now.getHours()).padStart(2, "0");
+  const minute = String(now.getMinutes()).padStart(2, "0");
+  return `${todayIso(now)}T${hour}:${minute}`;
+}
