@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { doc, getDoc } from "firebase/firestore";
 import {
-  auditFromData,
   bookingWhen,
   bookingFromData,
   bookingsAuditsPath,
@@ -16,7 +15,6 @@ import {
   rupees,
   saveBookingInvoice,
   uploadOfflineInvoice,
-  type BookingAudit,
   type BookingDoc,
 } from "@/lib/bookings";
 import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset } from "@/lib/catalog";
@@ -173,19 +171,6 @@ function BookingDetailHold({ id }: { id: string }) {
         </div>
       </div>
 
-      <BookingSection title="Status changes">
-        <ul className={styles.statusAuditList}>
-          <li className={styles.statusAuditRow}>
-            <Shimmer className={styles.holdPill} />
-            <Shimmer width="8rem" />
-          </li>
-          <li className={styles.statusAuditRow}>
-            <Shimmer className={styles.holdPill} />
-            <Shimmer width="8rem" />
-          </li>
-        </ul>
-      </BookingSection>
-
       <div className={styles.eventsAction}>
         <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(id))}>
           Audit Events
@@ -246,36 +231,6 @@ async function loadLines(booking: BookingDoc): Promise<LineView[]> {
   );
 }
 
-function auditWhen(iso: string): string {
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) {
-    const date = iso.slice(0, 10);
-    const time = iso.slice(11, 16);
-    return time ? `${date} ${time}` : date;
-  }
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(parsed);
-  const value = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${value("year")}-${value("month")}-${value("day")} ${value("hour")}:${value("minute")} IST`;
-}
-
-async function loadStatusAudits(bookingId: string): Promise<BookingAudit[]> {
-  const snap = await getDocs(collection(getFirebaseFirestore(), "bookings", bookingId, "audits"));
-  return snap.docs
-    .flatMap((row) => {
-      const audit = auditFromData(row.id, row.data() as Record<string, unknown>);
-      return audit && audit.eventType !== "others" ? [audit] : [];
-    })
-    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
-}
-
 function quotedGst(lines: LineView[], days: number): number | null {
   if (lines.length === 0 || days < 1) return null;
   let total = 0;
@@ -296,7 +251,6 @@ export function BookingDetail({ id }: { id: string }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<"invoice" | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
-  const [statusAudits, setStatusAudits] = useState<BookingAudit[]>([]);
 
   async function reload() {
     setStatus((current) => (current === "ready" ? "ready" : "loading"));
@@ -315,17 +269,15 @@ export function BookingDetail({ id }: { id: string }) {
         setMessage("This booking record is not valid.");
         return;
       }
-      const [chosen, lineRows, invoice, audits] = await Promise.all([
+      const [chosen, lineRows, invoice] = await Promise.all([
         loadCustomer(next.customerId),
         loadLines(next),
         invoiceDownloadUrl(next.id).catch(() => null),
-        loadStatusAudits(next.id),
       ]);
       setBooking(next);
       setCustomer(chosen);
       setLines(lineRows);
       setInvoiceUrl(invoice);
-      setStatusAudits(audits);
       setMessage("");
       setStatus("ready");
     } catch (error) {
@@ -594,23 +546,6 @@ export function BookingDetail({ id }: { id: string }) {
           {message}
         </p>
       ) : null}
-
-      <BookingSection title="Status changes">
-        {statusAudits.length === 0 ? (
-          <p className={styles.hitMeta}>No status changes.</p>
-        ) : (
-          <ul className={styles.statusAuditList}>
-            {statusAudits.map((audit) => (
-              <li key={audit.id} className={styles.statusAuditRow}>
-                <span className={styles.statusPill} data-status={audit.eventType}>
-                  {audit.eventType}
-                </span>
-                <span className={styles.hitMeta}>{auditWhen(audit.at)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </BookingSection>
 
       <div className={styles.eventsAction}>
         <button type="button" className={catalog.ghost} onClick={() => openAppPath(bookingsAuditsPath(booking.id))}>
