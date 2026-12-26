@@ -218,7 +218,6 @@ export function BookingStatusActions({
       <BookingStatusStepper
         type={booking.type}
         status={booking.status}
-        handover={booking.handover}
         paid={Boolean(booking.payment)}
         next={next}
         onNext={(status) => {

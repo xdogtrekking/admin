@@ -638,11 +638,11 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         />
         <div className={styles.timeRow}>
           <label className={catalog.label}>
-            <span id={deliveryTimeId}>{handoverStartName(handover)} time</span>
+            <span id={deliveryTimeId}>Delivery Time</span>
             <BookingTimePicker labelledBy={deliveryTimeId} value={deliveryTime} onChange={setDeliveryTime} />
           </label>
           <label className={catalog.label}>
-            <span id={pickupTimeId}>{handoverEndName(handover)} time</span>
+            <span id={pickupTimeId}>Pickup Time</span>
             <BookingTimePicker labelledBy={pickupTimeId} value={pickupTime} onChange={setPickupTime} />
           </label>
         </div>

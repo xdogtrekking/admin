@@ -43,7 +43,6 @@ export {
   handoverLabel,
   handoverPairTitle,
   handoverStartName,
-  handoverStatusLabel,
   handoverValue,
   isBookingHandover,
   isStorePickup,

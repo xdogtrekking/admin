@@ -207,7 +207,7 @@ export function BookingQuoteDates() {
       />
       <div className={styles.timeRow}>
         <label className={catalog.label}>
-          <span id={quote.deliveryTimeId}>{handoverStartName(quote.booking.handover)} time</span>
+          <span id={quote.deliveryTimeId}>Delivery Time</span>
           <BookingTimePicker
             labelledBy={quote.deliveryTimeId}
             value={quote.deliveryTime}
@@ -216,7 +216,7 @@ export function BookingQuoteDates() {
           />
         </label>
         <label className={catalog.label}>
-          <span id={quote.pickupTimeId}>{handoverEndName(quote.booking.handover)} time</span>
+          <span id={quote.pickupTimeId}>Pickup Time</span>
           <BookingTimePicker
             labelledBy={quote.pickupTimeId}
             value={quote.pickupTime}

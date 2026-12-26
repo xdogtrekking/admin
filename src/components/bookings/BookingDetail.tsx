@@ -135,11 +135,11 @@ export function BookingDetailHold() {
               </div>
               <div className={styles.timeRow}>
                 <label className={catalog.label}>
-                  Delivery time
+                  Delivery Time
                   <Shimmer className={shimmerClass.control} />
                 </label>
                 <label className={catalog.label}>
-                  Pickup time
+                  Pickup Time
                   <Shimmer className={shimmerClass.control} />
                 </label>
               </div>
