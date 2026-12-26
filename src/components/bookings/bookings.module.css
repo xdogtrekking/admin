@@ -786,6 +786,10 @@
   border-bottom: 0;
 }
 
+.listRows li:focus-within .listRow {
+  box-shadow: var(--shadow-focus);
+}
+
 .listRow:hover {
   background: var(--bg-main);
 }
@@ -802,6 +806,11 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.listOpen:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 .listId {

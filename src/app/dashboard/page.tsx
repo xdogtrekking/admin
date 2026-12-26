@@ -6,6 +6,7 @@ import { DayPicker } from "@/components/DayPicker";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
+import { RequestedBookings } from "@/components/dashboard/RequestedBookings";
 import { ModuleRail } from "@/components/nav";
 import { Shimmer } from "@/components/Shimmer";
 import { useStaffGate } from "@/components/StaffShell";
@@ -180,6 +181,9 @@ function DashboardDesk() {
   return (
       <div className={styles.layout} data-solo={role !== null && rider ? "true" : "false"}>
         <div className={styles.work}>
+          {role !== null && rider ? null : load === "denied" || load === "error" ? null : (
+            <RequestedBookings rows={rows} names={names} holding={role === null || load === "loading" || load === "idle"} />
+          )}
           <div className={styles.toolbar}>
             <div className={styles.switcher}>
               <button type="button" className={styles.step} aria-label="Previous day" onClick={() => move(-1)}>

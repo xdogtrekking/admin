@@ -13,6 +13,20 @@
   min-width: 0;
 }
 
+.requested {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.requested .empty {
+  padding: var(--space-16);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
 .toolbar {
   display: flex;
   flex-wrap: wrap;
