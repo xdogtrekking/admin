@@ -32,7 +32,7 @@ import { Shimmer, shimmerClass } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingAudits } from "./BookingAudits";
 import { BookingLifecycle } from "./BookingLifecycle";
-import { BookingQuoteDates, BookingQuotePrices, BookingQuoteProvider } from "./BookingQuote";
+import { BookingQuoteDates, BookingQuotePrices, BookingQuoteProvider, BookingQuoteSave } from "./BookingQuote";
 import { BookingStatusActions } from "./BookingStatusActions";
 import styles from "./bookings.module.css";
 
@@ -419,6 +419,12 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
         </span>
       </div>
 
+      {message ? (
+        <p className={catalog.error} role="alert">
+          {message}
+        </p>
+      ) : null}
+
       <div className={styles.deskGrid}>
         <div className={styles.deskFacts}>
           <BookingSection title="Dates" section="dates">
@@ -558,6 +564,8 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
             )}
           </BookingSection>
 
+          {booking.status === "requested" || booking.status === "pending" ? <BookingQuoteSave /> : null}
+
           {booking.payment ? (
             <BookingSection title="Payment" section="payment">
               <p className={styles.hitMeta}>
@@ -566,8 +574,6 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
               {booking.payment.externalId ? <p className={styles.hitMeta}>{booking.payment.externalId}</p> : null}
             </BookingSection>
           ) : null}
-
-          {booking.type === "offline" ? <BookingLifecycle booking={booking} /> : null}
 
           {showInvoice ? (
             <BookingSection title="Invoice" section="invoice">
@@ -590,14 +596,10 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
               </div>
             </BookingSection>
           ) : null}
+
+          {booking.type === "offline" ? <BookingLifecycle booking={booking} /> : null}
         </div>
       </div>
-
-      {message ? (
-        <p className={catalog.error} role="alert">
-          {message}
-        </p>
-      ) : null}
 
       <BookingSection title="Events" section="events">
         <BookingAudits id={booking.id} reloadKey={booking.updatedAt} />

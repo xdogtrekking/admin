@@ -192,7 +192,7 @@ export function BookingQuoteDates() {
     <div className={styles.picker}>
       <p className={catalog.note}>
         {quote.storePickup
-          ? "Store pickup has no pickup or dropoff price. Set times before confirm. Rental and deposit stay locked."
+          ? "Set pickup and dropoff times before confirm. Rental and deposit stay locked."
           : "Set delivery and pickup times before confirm. Rental and deposit stay locked."}
       </p>
       <BookingDates
@@ -227,15 +227,18 @@ export function BookingQuoteDates() {
       </div>
       <p className={catalog.note}>Handover {handoverLabel(quote.booking.handover)}. Locked after create.</p>
       <p className={catalog.note}>{quote.days ? `${quote.days} days` : "Choose dates"}</p>
-      {quote.hideSave ? null : (
-        <button type="button" className={catalog.ghost} disabled={quote.disabled || quote.busy} onClick={() => void quote.save()}>
-          {quote.busy
-            ? "Saving…"
-            : quote.storePickup
-              ? "Save pickup & dropoff"
-              : "Save delivery"}
-        </button>
-      )}
+    </div>
+  );
+}
+
+export function BookingQuoteSave() {
+  const quote = useQuote();
+  if (quote.hideSave) return null;
+  return (
+    <div className={catalog.formActions}>
+      <button type="button" className={catalog.ghost} disabled={quote.disabled || quote.busy} onClick={() => void quote.save()}>
+        {quote.busy ? "Saving…" : quote.storePickup ? "Save pickup & dropoff" : "Save delivery"}
+      </button>
     </div>
   );
 }
@@ -295,6 +298,7 @@ function BookingQuoteBody({ quoteRef }: { quoteRef: ForwardedRef<BookingQuoteHan
     <>
       <BookingQuoteDates />
       <BookingQuotePrices />
+      <BookingQuoteSave />
     </>
   );
 }
