@@ -2,11 +2,12 @@
 
 import { forwardRef, useEffect, useId, useImperativeHandle, useState } from "react";
 import {
-  BOOKING_TIMES,
   HANDOVER_OPTIONS,
+  bookingHandoverTime,
   bookingIsoToCalendarDate,
-  bookingTime,
+  bookingTimeOptions,
   calendarDateToBookingIso,
+  isBookingTime,
   deliveryForHandover,
   handoverFromFees,
   isStorePickup,
@@ -23,18 +24,9 @@ import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingDates } from "./BookingDates";
 import styles from "./bookings.module.css";
 
-function timeOptions(current: string): string[] {
-  if (current && !BOOKING_TIMES.includes(current)) return [current, ...BOOKING_TIMES];
-  return BOOKING_TIMES;
-}
-
 export type BookingQuoteHandle = {
   save: () => Promise<BookingDoc | null>;
 };
-
-function clockOk(value: string): boolean {
-  return /^\d{2}:\d{2}$/.test(value);
-}
 
 export const BookingQuote = forwardRef<BookingQuoteHandle, {
   booking: BookingDoc;
@@ -48,8 +40,8 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
   const handoverId = useId();
   const [deliveryDate, setDeliveryDate] = useState(bookingIsoToCalendarDate(booking.deliveryDate));
   const [pickupDate, setPickupDate] = useState(bookingIsoToCalendarDate(booking.pickupDate));
-  const [deliveryTime, setDeliveryTime] = useState(bookingTime(booking.deliveryDate) || "00:00");
-  const [pickupTime, setPickupTime] = useState(bookingTime(booking.pickupDate) || "00:00");
+  const [deliveryTime, setDeliveryTime] = useState(bookingHandoverTime(booking.deliveryDate));
+  const [pickupTime, setPickupTime] = useState(bookingHandoverTime(booking.pickupDate));
   const [handover, setHandover] = useState<HandoverChoice>(
     handoverFromFees(booking.totalPrices.delivery, booking.totalPrices.pickup),
   );
@@ -62,8 +54,8 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
   useEffect(() => {
     setDeliveryDate(bookingIsoToCalendarDate(booking.deliveryDate));
     setPickupDate(bookingIsoToCalendarDate(booking.pickupDate));
-    setDeliveryTime(bookingTime(booking.deliveryDate) || "00:00");
-    setPickupTime(bookingTime(booking.pickupDate) || "00:00");
+    setDeliveryTime(bookingHandoverTime(booking.deliveryDate));
+    setPickupTime(bookingHandoverTime(booking.pickupDate));
     setHandover(handoverFromFees(booking.totalPrices.delivery, booking.totalPrices.pickup));
     setDeliveryDraft(String(booking.totalPrices.delivery));
     setPickupDraft(String(booking.totalPrices.pickup));
@@ -74,8 +66,8 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
       onError("Choose delivery and pickup dates.");
       return null;
     }
-    if (!clockOk(deliveryTime) || !clockOk(pickupTime)) {
-      onError("Choose delivery and pickup times.");
+    if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
+      onError("Choose delivery and pickup times from 9:00 AM to 10:00 PM IST.");
       return null;
     }
     if (deliveryDate === pickupDate && pickupTime < deliveryTime) {
@@ -135,7 +127,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
           <OptionMenu
             labelledBy={deliveryTimeId}
             value={deliveryTime}
-            options={timeOptions(deliveryTime)}
+            options={bookingTimeOptions(deliveryTime)}
             disabled={disabled || busy}
             onChange={setDeliveryTime}
           />
@@ -145,7 +137,7 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
           <OptionMenu
             labelledBy={pickupTimeId}
             value={pickupTime}
-            options={timeOptions(pickupTime)}
+            options={bookingTimeOptions(pickupTime)}
             disabled={disabled || busy}
             onChange={setPickupTime}
           />

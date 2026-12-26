@@ -4,6 +4,7 @@ import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage
 import { catalogImageExtension, isCatalogImageFile, newCatalogId } from "@/lib/catalog";
 import { getFirebaseFirestore, getFirebaseFunctions, getFirebaseStorage } from "@/lib/firebase";
 import { bookingInvoicePath, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf, type InvoiceRefund } from "./invoice";
+import { bookingTime, isBookingTime } from "./dates";
 import { bookingTotalPrices, parseMoneyInput } from "./parse";
 import type {
   AuditEventType,
@@ -62,6 +63,9 @@ export function pendingOfflineBody(input: PendingOfflineWrite): Record<string, u
 }
 
 export async function createPendingOffline(input: PendingOfflineWrite): Promise<void> {
+  if (!isBookingTime(bookingTime(input.deliveryDate)) || !isBookingTime(bookingTime(input.pickupDate))) {
+    throw new Error("Choose delivery and pickup times from 9:00 AM to 10:00 PM IST.");
+  }
   await setDoc(doc(getFirebaseFirestore(), "bookings", input.id), pendingOfflineBody(input));
   await writeStatusAudit({
     bookingId: input.id,
@@ -166,6 +170,9 @@ export async function savePreConfirmQuote(input: {
   }
   if (!Number.isFinite(input.pickup) || input.pickup < 0) {
     throw new Error("Pickup must be zero or more.");
+  }
+  if (!isBookingTime(bookingTime(input.deliveryDate)) || !isBookingTime(bookingTime(input.pickupDate))) {
+    throw new Error("Choose delivery and pickup times from 9:00 AM to 10:00 PM IST.");
   }
   const totalPrices = bookingTotalPrices({
     rental: input.booking.totalPrices.rental,

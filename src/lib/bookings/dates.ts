@@ -18,22 +18,35 @@ export function bookingTime(iso: string): string {
   return /^\d{2}:\d{2}$/.test(time) ? time : "";
 }
 
-/** Date and clock time from the stored booking timestamp. */
+/** Date-only stamps use midnight. A real handover clock is kept. */
+export function bookingHandoverTime(iso: string): string {
+  const time = bookingTime(iso);
+  return time && time !== "00:00" ? time : "";
+}
+
+/** Date and clock time from the stored booking timestamp. Midnight stays date-only. */
 export function bookingWhen(iso: string): string {
   if (!iso) return "—";
   const day = bookingDay(iso);
-  const time = bookingTime(iso);
-  return time ? `${day} ${time}` : day;
+  const time = bookingHandoverTime(iso);
+  return time ? `${day} ${time} IST` : day;
 }
 
-export const BOOKING_TIMES = Array.from({ length: 48 }, (_, index) => {
-  const hour = String(Math.floor(index / 2)).padStart(2, "0");
-  const minute = index % 2 === 0 ? "00" : "30";
+/** Office hours 9:00 AM through 10:00 PM IST, every 30 minutes. Shop clock is stored as the UTC label. */
+export const BOOKING_TIMES = Array.from({ length: 27 }, (_, index) => {
+  const minutes = 9 * 60 + index * 30;
+  const hour = String(Math.floor(minutes / 60)).padStart(2, "0");
+  const minute = minutes % 60 === 0 ? "00" : "30";
   return `${hour}:${minute}`;
 });
 
 export function isBookingTime(value: string): boolean {
   return BOOKING_TIMES.includes(value);
+}
+
+export function bookingTimeOptions(current: string): string[] {
+  if (current && !BOOKING_TIMES.includes(current)) return [current, ...BOOKING_TIMES];
+  return BOOKING_TIMES;
 }
 
 export function daysBetween(start: string, end: string): number | null {

@@ -4,10 +4,11 @@ import { useEffect, useId, useState, type FormEvent, type ReactNode } from "reac
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
 import {
-  BOOKING_TIMES,
   HANDOVER_HOME,
   HANDOVER_OPTIONS,
+  bookingHandoverTime,
   bookingIsoToCalendarDate,
+  bookingTimeOptions,
   bookingsDetailPath,
   bookingsListPath,
   calendarDateToBookingIso,
@@ -250,6 +251,10 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             const nextPickup = cartConfigDate(config.pickupDate);
             if (nextDelivery) setDeliveryDate(nextDelivery);
             if (nextPickup) setPickupDate(nextPickup);
+            const nextDeliveryTime = bookingHandoverTime(text(config.deliveryDate));
+            const nextPickupTime = bookingHandoverTime(text(config.pickupDate));
+            if (nextDeliveryTime) setDeliveryTime(nextDeliveryTime);
+            if (nextPickupTime) setPickupTime(nextPickupTime);
           }
         } catch {
           // Missing or unreadable config leaves dates staff-entered.
@@ -396,7 +401,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       return;
     }
     if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
-      setError("Choose delivery and pickup times.");
+      setError("Choose delivery and pickup times from 9:00 AM to 10:00 PM IST.");
       return;
     }
     if (deliveryDate === pickupDate && pickupTime < deliveryTime) {
@@ -577,11 +582,11 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         <div className={catalog.fields}>
           <label className={catalog.label}>
             <span id={deliveryTimeId}>Delivery time</span>
-            <OptionMenu labelledBy={deliveryTimeId} value={deliveryTime} options={BOOKING_TIMES} onChange={setDeliveryTime} />
+            <OptionMenu labelledBy={deliveryTimeId} value={deliveryTime} options={bookingTimeOptions(deliveryTime)} onChange={setDeliveryTime} />
           </label>
           <label className={catalog.label}>
             <span id={pickupTimeId}>Pickup time</span>
-            <OptionMenu labelledBy={pickupTimeId} value={pickupTime} options={BOOKING_TIMES} onChange={setPickupTime} />
+            <OptionMenu labelledBy={pickupTimeId} value={pickupTime} options={bookingTimeOptions(pickupTime)} onChange={setPickupTime} />
           </label>
           <label className={catalog.label}>
             Days
