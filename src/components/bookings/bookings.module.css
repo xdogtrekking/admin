@@ -929,6 +929,7 @@
   gap: var(--space-8);
 }
 
+.auditAssets .auditThumb,
 .auditAssets .evidenceImg {
   width: 7.5rem;
   max-width: 7.5rem;
@@ -974,4 +975,45 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--bg-main);
+}
+
+.auditThumb {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.auditThumb:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+  border-radius: var(--radius-md);
+}
+
+.auditLightbox {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  max-width: 100%;
+  max-height: 100%;
+  padding: var(--space-16);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.auditLightboxTitle {
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+}
+
+.auditLightboxImg {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - var(--space-48) - var(--space-48));
+  width: auto;
+  height: auto;
+  object-fit: contain;
 }

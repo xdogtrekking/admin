@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import {
   auditFromData,
@@ -73,7 +73,64 @@ function AuditAsset({ stored }: { stored: string }) {
     };
   }, [stored]);
   if (!src) return <Shimmer width="40%" />;
-  return <img className={styles.evidenceImg} src={src} alt="" />;
+  return <AuditPhoto src={src} />;
+}
+
+function AuditPhoto({ src }: { src: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={styles.auditThumb} aria-label="View audit photo" onClick={() => setOpen(true)}>
+        <img className={styles.evidenceImg} src={src} alt="" />
+      </button>
+      {open ? <AuditLightbox src={src} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+
+function AuditLightbox({ src, onClose }: { src: string; onClose: () => void }) {
+  const titleId = useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+    function onKey(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") onClose();
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  function trap(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "Tab") return;
+    event.preventDefault();
+    closeRef.current?.focus();
+  }
+
+  return (
+    <div
+      className={catalog.confirmScrim}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        className={styles.auditLightbox}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        onKeyDown={trap}
+      >
+        <h2 id={titleId} className={styles.auditLightboxTitle}>
+          Audit photo
+        </h2>
+        <img className={styles.auditLightboxImg} src={src} alt="Audit photo" />
+        <button ref={closeRef} type="button" className={catalog.ghost} onClick={onClose}>
+          Close
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function BookingAudits({ id, reloadKey }: { id: string; reloadKey?: string }) {
