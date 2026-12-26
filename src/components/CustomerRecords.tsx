@@ -16,7 +16,14 @@ import {
 } from "firebase/firestore";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { openAppPath } from "@/lib/appPath";
-import { bookingsCreatePath } from "@/lib/bookings";
+import {
+  bookingFromData,
+  bookingWhen,
+  bookingsCreatePath,
+  bookingsDetailPath,
+  rupees,
+  type BookingDoc,
+} from "@/lib/bookings";
 import { customerDetailPath, openCustomer, type RecordSection } from "@/lib/customerRoute";
 import { isCartConfigDoc, presentCartLines, type CartLineView } from "@/lib/customers/cartView";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
@@ -738,19 +745,27 @@ export function CustomerDetail({ id }: { id: string }) {
   const [cartStatus, setCartStatus] = useState<"idle" | "loading" | "ready" | "denied" | "error">("idle");
   const [cartLines, setCartLines] = useState<CartLineView[]>([]);
   const [cartMessage, setCartMessage] = useState("");
+  const [bookingStatus, setBookingStatus] = useState<"idle" | "loading" | "ready" | "denied" | "index" | "error">("idle");
+  const [bookings, setBookings] = useState<BookingDoc[]>([]);
+  const [bookingMessage, setBookingMessage] = useState("");
   const roleLabelId = useId();
   const confirmTitleId = useId();
   const confirmBodyId = useId();
   const cancelRef = useRef<HTMLButtonElement>(null);
   const cartRequest = useRef(0);
+  const bookingRequest = useRef(0);
   const isAdmin = actorRole === "admin";
   const canEditRole = isAdmin && customer?.role !== "admin";
 
   useEffect(() => {
     cartRequest.current += 1;
+    bookingRequest.current += 1;
     setCartStatus("idle");
     setCartLines([]);
     setCartMessage("");
+    setBookingStatus("idle");
+    setBookings([]);
+    setBookingMessage("");
   }, [id]);
 
   async function viewCart() {
@@ -774,6 +789,42 @@ export function CustomerDetail({ id }: { id: string }) {
       const kind = readError(error);
       setCartStatus(kind === "denied" ? "denied" : "error");
       setCartMessage(kind === "denied" ? "This phone cannot read that cart." : "Could not load that cart.");
+    }
+    void viewBookings();
+  }
+
+  async function viewBookings() {
+    if (!customer) return;
+    const ticket = ++bookingRequest.current;
+    setBookingStatus("loading");
+    setBookings([]);
+    setBookingMessage("");
+    try {
+      const snap = await getDocs(
+        query(
+          collection(getFirebaseFirestore(), "bookings"),
+          where("customerId", "==", customer.docId),
+          orderBy("createdAt", "desc"),
+        ),
+      );
+      if (ticket !== bookingRequest.current) return;
+      const next = snap.docs.flatMap((row) => {
+        const booking = bookingFromData(row.id, row.data() as Record<string, unknown>);
+        return booking ? [booking] : [];
+      });
+      setBookings(next);
+      setBookingStatus("ready");
+    } catch (error) {
+      if (ticket !== bookingRequest.current) return;
+      const kind = readError(error);
+      setBookingStatus(kind);
+      setBookingMessage(
+        kind === "denied"
+          ? "This phone cannot read those bookings."
+          : kind === "index"
+            ? "The bookings list is not ready yet."
+            : "Could not load those bookings.",
+      );
     }
   }
 
@@ -997,6 +1048,13 @@ export function CustomerDetail({ id }: { id: string }) {
         <button
           type="button"
           className={styles.cartButton}
+          onClick={() => void viewBookings()}
+        >
+          Previous bookings
+        </button>
+        <button
+          type="button"
+          className={styles.cartButton}
           onClick={() => openAppPath(bookingsCreatePath("cart", customer.docId))}
         >
           New booking
@@ -1039,6 +1097,50 @@ export function CustomerDetail({ id }: { id: string }) {
             >
               New booking
             </button>
+          ) : null}
+        </div>
+      ) : null}
+      {bookingStatus !== "idle" ? (
+        <div className={styles.cartPanel} aria-live="polite" aria-busy={bookingStatus === "loading" ? "true" : undefined}>
+          <h3 className={styles.docsTitle}>Previous bookings</h3>
+          {bookingStatus === "loading" ? (
+            <div className={styles.cartLines}>
+              <div className={styles.cartLine}>
+                <div className={styles.cartBody}>
+                  <Shimmer width="40%" />
+                  <Shimmer width="64%" />
+                  <Shimmer width="48%" />
+                </div>
+              </div>
+            </div>
+          ) : null}
+          {bookingStatus === "denied" || bookingStatus === "index" || bookingStatus === "error" ? (
+            <p className={bookingStatus === "denied" || bookingStatus === "index" ? styles.note : styles.error} role={bookingStatus === "error" ? "alert" : "status"}>
+              {bookingMessage}
+            </p>
+          ) : null}
+          {bookingStatus === "ready" && bookings.length === 0 ? <p className={styles.note}>No bookings for this customer.</p> : null}
+          {bookingStatus === "ready" && bookings.length > 0 ? (
+            <ul className={styles.cartLines}>
+              {bookings.map((booking) => (
+                <li key={booking.id}>
+                  <button
+                    type="button"
+                    className={styles.bookingRow}
+                    onClick={() => openAppPath(bookingsDetailPath(booking.id))}
+                  >
+                    <span className={styles.cartName}>{booking.id}</span>
+                    <span className={styles.bookingMeta}>
+                      {booking.type} · {booking.status}
+                    </span>
+                    <span className={styles.bookingMeta}>
+                      {bookingWhen(booking.deliveryDate)} → {bookingWhen(booking.pickupDate)}
+                    </span>
+                    <span className={styles.bookingMeta}>{rupees(booking.totalPrices.amount)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           ) : null}
         </div>
       ) : null}

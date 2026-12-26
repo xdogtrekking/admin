@@ -159,6 +159,32 @@
   gap: var(--space-8);
 }
 
+.bookingRow {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+  padding: var(--space-12);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font: inherit;
+  font-size: var(--font-size-14);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bookingRow:hover {
+  background: var(--bg-main);
+}
+
+.bookingMeta {
+  color: var(--text-gray);
+  font-size: var(--font-size-12);
+}
+
 .cartLines {
   list-style: none;
   margin: 0;
