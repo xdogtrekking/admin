@@ -16,7 +16,7 @@ Private ops app for project `xdogtrekking-799a1`. Live: https://admin.xdogtrekki
 | `/customers` | Walk-in list and detail (search, IDs, enabled, role) |
 | `/roles` | Staff roles only (`ops`, `editor`, `admin`, `rider`) — no search or pager |
 | `/products`, `/categories`, `/tags`, `/combos`, `/collections` | Catalogue desk tabs. Each tab is its own path, same pattern as the storefront account tabs. Product and combo status: draft / published / deleted |
-| `/analytics` | Staff counts: users (`customers` documents) and products |
+| `/analytics` | Bookings this month and total, paid revenue, and refunded amounts |
 | `/bookings` | Route only — not built yet. `/orders` redirects to `/bookings`. |
 
 Phone OTP alone stays `user` and has no portal access. `syncRoleClaim` copies `customers.role` onto the token at sign-in. Staff writes for the catalogue need docs Firestore rules that allow `isStaff()` on `products`, `categories`, `tags`, `collections`, and `combos`. Combos live in Firestore `combos/{id}`.
