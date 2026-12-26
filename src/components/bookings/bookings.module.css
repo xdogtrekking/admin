@@ -98,6 +98,12 @@
   height: calc(var(--font-size-20) * var(--line-height-tight));
 }
 
+.holdSave {
+  width: 8.5rem;
+  height: 36px;
+  border-radius: var(--radius-pill);
+}
+
 .breadcrumb {
   display: flex;
   flex-wrap: wrap;

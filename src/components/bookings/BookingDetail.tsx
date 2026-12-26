@@ -94,45 +94,73 @@ export function BookingDetailHold() {
                 </li>
               ))}
             </ol>
+            <div className={styles.crumbBranch}>
+              <div className={styles.crumb} data-place="end">
+                <span className={styles.crumbShape}>
+                  <span className={styles.crumbLabel}>
+                    <Shimmer className={styles.holdCrumb} />
+                  </span>
+                </span>
+              </div>
+            </div>
           </div>
         </nav>
-        <Shimmer width="6.5rem" />
+        <Shimmer className={styles.statusDetails} width="6.5rem" />
       </div>
       <div className={styles.identityStrip}>
         <Shimmer width="5.5rem" />
         <Shimmer width="3.5rem" />
         <Shimmer width="4.5rem" />
+        <Shimmer width="6.5rem" />
         <Shimmer className={styles.holdPill} />
       </div>
 
       <div className={styles.deskGrid}>
         <div className={styles.deskFacts}>
           <BookingSection title="Dates" section="dates">
-            <div className={styles.dateCard}>
-              <div className={styles.datePoint}>
-                <span className={styles.dateLabel}>Delivery</span>
-                <Shimmer className={styles.holdDate} />
+            <div className={styles.picker}>
+              <Shimmer width="88%" />
+              <div className={styles.dateCard}>
+                <div className={styles.datePoint}>
+                  <span className={styles.dateLabel}>Delivery</span>
+                  <Shimmer className={styles.holdDate} />
+                </div>
+                <span className={styles.dateJoin} aria-hidden>
+                  →
+                </span>
+                <div className={styles.datePoint}>
+                  <span className={styles.dateLabel}>Pickup</span>
+                  <Shimmer className={styles.holdDate} />
+                </div>
               </div>
-              <span className={styles.dateJoin} aria-hidden>
-                →
-              </span>
-              <div className={styles.datePoint}>
-                <span className={styles.dateLabel}>Pickup</span>
-                <Shimmer className={styles.holdDate} />
+              <div className={styles.timeRow}>
+                <label className={catalog.label}>
+                  Delivery time
+                  <Shimmer className={shimmerClass.control} />
+                </label>
+                <label className={catalog.label}>
+                  Pickup time
+                  <Shimmer className={shimmerClass.control} />
+                </label>
               </div>
+              <Shimmer width="62%" />
+              <Shimmer width="28%" />
             </div>
           </BookingSection>
 
           <BookingSection title="Delivery & pickup" section="delivery_pickup">
             <div className={styles.priceStack}>
-              <p className={styles.breakdownRow}>
-                <span>Delivery</span>
-                <Shimmer width="4.5rem" />
-              </p>
-              <p className={styles.breakdownRow}>
-                <span>Pickup</span>
-                <Shimmer width="4.5rem" />
-              </p>
+              <label className={catalog.label}>
+                Delivery
+                <Shimmer className={shimmerClass.control} />
+              </label>
+              <label className={catalog.label}>
+                Pickup
+                <Shimmer className={shimmerClass.control} />
+              </label>
+            </div>
+            <div className={catalog.formActions}>
+              <Shimmer className={styles.holdSave} />
             </div>
           </BookingSection>
 
@@ -167,7 +195,9 @@ export function BookingDetailHold() {
         <div className={styles.deskMoney}>
           <BookingSection title="Prices & Total" section="prices_total">
             <div className={styles.breakdown}>
-              <Shimmer width="4.5rem" />
+              <p className={styles.breakdownDays}>
+                <Shimmer width="4.5rem" />
+              </p>
               <ul className={styles.breakdownList}>
                 <li className={styles.breakdownLine}>
                   <Shimmer width="40%" />

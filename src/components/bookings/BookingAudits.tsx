@@ -189,30 +189,27 @@ export function BookingAudits({ id, reloadKey }: { id: string; reloadKey?: strin
 
   if (status === "loading") {
     return (
-      <div className={styles.desk} aria-busy="true">
-        <Shimmer width="40%" />
-        <div className={styles.listTable}>
-          <div className={`${styles.listHead} ${styles.auditHead}`}>
-            <span>Reported by</span>
-            <span>Event</span>
-            <span>When</span>
-            <span>Refund</span>
-            <span>Amount</span>
-          </div>
-          <ul className={styles.listRows}>
-            {Array.from({ length: 4 }, (_, index) => (
-              <li key={index}>
-                <div className={`${styles.listRow} ${styles.auditRow}`}>
-                  <Shimmer width="70%" />
-                  <Shimmer width="80%" />
-                  <Shimmer width="60%" />
-                  <Shimmer width="50%" />
-                  <Shimmer width="40%" />
-                </div>
-              </li>
-            ))}
-          </ul>
+      <div className={styles.listTable} aria-busy="true">
+        <div className={`${styles.listHead} ${styles.auditHead}`}>
+          <span>Reported by</span>
+          <span>Event</span>
+          <span>When</span>
+          <span>Refund</span>
+          <span>Amount</span>
         </div>
+        <ul className={styles.listRows}>
+          {Array.from({ length: 3 }, (_, index) => (
+            <li key={index}>
+              <div className={`${styles.listRow} ${styles.auditRow}`}>
+                <Shimmer width="70%" />
+                <Shimmer width="80%" />
+                <Shimmer width="60%" />
+                <Shimmer width="50%" />
+                <Shimmer width="40%" />
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     );
   }
