@@ -22,6 +22,7 @@ import { FilePick } from "@/components/FilePick";
 import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
+import { BookingQuote, type BookingQuoteHandle } from "./BookingQuote";
 import { BookingStatusStepper, nextBookingStatus } from "./BookingStatus";
 
 type Transition = BookingStatus;
@@ -43,7 +44,8 @@ export function BookingStatusActions({
   const canCancel = booking.status === "requested" || booking.status === "pending" || booking.status === "confirmed";
   const [target, setTarget] = useState<Transition | null>(null);
   const [busy, setBusy] = useState(false);
-  const [notes, setNotes] = useState("");
+  const [customerNotes, setCustomerNotes] = useState("");
+  const [internalNotes, setInternalNotes] = useState("");
   const [photos, setPhotos] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
   const [refundType, setRefundType] = useState<RefundChoice>("none");
@@ -52,11 +54,13 @@ export function BookingStatusActions({
   const titleId = useId();
   const refundTypeId = useId();
   const dismissRef = useRef<HTMLButtonElement>(null);
+  const quoteRef = useRef<BookingQuoteHandle>(null);
 
   useEffect(() => {
     setTarget(null);
     setPhotos([]);
-    setNotes("");
+    setCustomerNotes("");
+    setInternalNotes("");
     setRefundType("none");
     setRefundAmount("");
     setRefundExternalId("");
@@ -107,20 +111,32 @@ export function BookingStatusActions({
     }
     setBusy(true);
     try {
-      const noteText = notes.trim() || undefined;
+      const customerText = customerNotes.trim() || undefined;
+      const internalText = internalNotes.trim() || undefined;
+      let current = booking;
+      if (target === "confirmed" && (booking.status === "pending") && (booking.type === "online" || booking.type === "offline")) {
+        const saved = await quoteRef.current?.save();
+        if (!saved) {
+          setBusy(false);
+          return;
+        }
+        current = saved;
+      }
       if (target === "pending") {
         await markRequestedPending({
-          booking,
+          booking: current,
           recordedBy: staffId,
-          notes: noteText,
+          customerNotes: customerText,
+          internalNotes: internalText,
           photos,
         });
       } else if (target === "confirmed") {
         await confirmOfflineBooking({
-          booking,
+          booking: current,
           recordedBy: staffId,
           photos,
-          notes: noteText,
+          customerNotes: customerText,
+          internalNotes: internalText,
         });
         await onConfirmed?.();
       } else if (target === "delivered") {
@@ -129,7 +145,8 @@ export function BookingStatusActions({
           recordedBy: staffId,
           person: { name: "", phone: "", alternate: "" },
           assetTags: "",
-          notes: noteText,
+          customerNotes: customerText,
+          internalNotes: internalText,
           photos,
         });
       } else if (target === "returned") {
@@ -137,7 +154,8 @@ export function BookingStatusActions({
           booking,
           recordedBy: staffId,
           refundAmount: null,
-          notes: notes.trim(),
+          customerNotes: customerText,
+          internalNotes: internalText,
           photos,
         });
       } else if (target === "completed") {
@@ -145,7 +163,8 @@ export function BookingStatusActions({
         await markOfflineCompleted({
           booking,
           recordedBy: staffId,
-          notes: noteText,
+          customerNotes: customerText,
+          internalNotes: internalText,
           photos,
           refundAmount: amount,
           refundExternalId,
@@ -157,13 +176,14 @@ export function BookingStatusActions({
             await refundOnlineConfirmedCancel({
               booking,
               amount,
-              notes: noteText,
+              customerNotes: customerText,
             });
           } else {
             await markOfflineCancelled({
               booking,
               recordedBy: staffId,
-              notes: noteText,
+              customerNotes: customerText,
+              internalNotes: internalText,
               photos,
               refundAmount: amount,
               refundExternalId,
@@ -173,7 +193,8 @@ export function BookingStatusActions({
           await markOfflineCancelled({
             booking,
             recordedBy: staffId,
-            notes: noteText,
+            customerNotes: customerText,
+            internalNotes: internalText,
             photos,
             refundAmount: null,
           });
@@ -220,6 +241,9 @@ export function BookingStatusActions({
             {target === "pending" ? <p className={catalog.note}>Check stock, then set pending.</p> : null}
             {target === "confirmed" ? (
               <p className={catalog.note}>Check overlapping dates before confirm. The product does not block confirm.</p>
+            ) : null}
+            {target === "confirmed" ? (
+              <BookingQuote ref={quoteRef} booking={booking} disabled={busy} hideSave onError={onError} />
             ) : null}
             {collectRefund ? <p className={catalog.note}>Refund is none, partial, or full. Amount appears only for partial or full.</p> : null}
             <div className={catalog.fields}>
@@ -269,13 +293,23 @@ export function BookingStatusActions({
                 <p className={catalog.note}>No deposit, so the refund type is none.</p>
               ) : null}
               <label className={`${catalog.label} ${catalog.fieldsWide}`}>
-                Notes (optional)
+                Customer notes (optional)
                 <textarea
                   className={catalog.textarea}
-                  value={notes}
+                  value={customerNotes}
                   disabled={busy}
                   rows={4}
-                  onChange={(event) => setNotes(event.target.value)}
+                  onChange={(event) => setCustomerNotes(event.target.value)}
+                />
+              </label>
+              <label className={`${catalog.label} ${catalog.fieldsWide}`}>
+                Internal notes (optional)
+                <textarea
+                  className={catalog.textarea}
+                  value={internalNotes}
+                  disabled={busy}
+                  rows={4}
+                  onChange={(event) => setInternalNotes(event.target.value)}
                 />
               </label>
               <div className={`${catalog.label} ${catalog.fieldsWide}`}>

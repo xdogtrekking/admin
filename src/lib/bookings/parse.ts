@@ -234,8 +234,10 @@ export function auditFromData(id: string, data: Record<string, unknown>): Bookin
     customerId,
     at,
   };
-  const notes = text(data.notes);
-  if (notes) audit.notes = notes;
+  const customerNotes = text(data.customerNotes) || text(data.notes);
+  if (customerNotes) audit.customerNotes = customerNotes;
+  const internalNotes = text(data.internalNotes);
+  if (internalNotes) audit.internalNotes = internalNotes;
   const refundType = asRefundType(data.refundType);
   if (refundType) {
     audit.refundType = refundType;

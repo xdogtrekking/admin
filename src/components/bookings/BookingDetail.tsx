@@ -28,6 +28,7 @@ import { Shimmer, shimmerClass } from "@/components/Shimmer";
 import { openAppPath } from "@/lib/appPath";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingLifecycle } from "./BookingLifecycle";
+import { BookingQuote } from "./BookingQuote";
 import { BookingStatusActions } from "./BookingStatusActions";
 import styles from "./bookings.module.css";
 
@@ -422,19 +423,23 @@ export function BookingDetail({ id }: { id: string }) {
       <div className={styles.deskGrid}>
         <div className={styles.deskFacts}>
           <BookingSection title="Dates">
-            <div className={styles.dateCard}>
-              <div className={styles.datePoint}>
-                <span className={styles.dateLabel}>Delivery</span>
-                <span className={styles.dateValue}>{bookingWhen(booking.deliveryDate)}</span>
+            {booking.status === "requested" || booking.status === "pending" ? (
+              <BookingQuote booking={booking} onSaved={reload} onError={setMessage} />
+            ) : (
+              <div className={styles.dateCard}>
+                <div className={styles.datePoint}>
+                  <span className={styles.dateLabel}>Delivery</span>
+                  <span className={styles.dateValue}>{bookingWhen(booking.deliveryDate)}</span>
+                </div>
+                <span className={styles.dateJoin} aria-hidden>
+                  →
+                </span>
+                <div className={styles.datePoint}>
+                  <span className={styles.dateLabel}>Pickup</span>
+                  <span className={styles.dateValue}>{bookingWhen(booking.pickupDate)}</span>
+                </div>
               </div>
-              <span className={styles.dateJoin} aria-hidden>
-                →
-              </span>
-              <div className={styles.datePoint}>
-                <span className={styles.dateLabel}>Pickup</span>
-                <span className={styles.dateValue}>{bookingWhen(booking.pickupDate)}</span>
-              </div>
-            </div>
+            )}
           </BookingSection>
 
           <BookingSection title="Customer">

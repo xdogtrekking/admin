@@ -58,7 +58,8 @@ export type BookingAudit = {
   audience: Array<"customer" | "admin">;
   customerId: string;
   at: string;
-  notes?: string;
+  customerNotes?: string;
+  internalNotes?: string;
   assets?: BookingAuditAsset[];
   refundType?: RefundChoice;
   refundAmount?: number;

@@ -34,6 +34,7 @@ export {
   evidencePhotoError,
   MAX_AUDIT_PHOTOS,
   confirmOfflineBooking,
+  savePreConfirmQuote,
   clearCartAfterConfirm,
   markOfflineDelivered,
   markOfflineReturned,

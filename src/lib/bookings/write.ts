@@ -102,7 +102,8 @@ function confirmedBody(input: {
   id: string;
   recordedBy: string;
   at: string;
-  notes?: string;
+  customerNotes?: string;
+  internalNotes?: string;
   assets?: Array<{ type: "photo"; url: string }>;
 }): Record<string, unknown> {
   const row: Record<string, unknown> = {
@@ -112,10 +113,21 @@ function confirmedBody(input: {
     customerId: input.recordedBy,
     at: input.at,
   };
-  if (input.notes) row.notes = input.notes;
-  else row.notes = "in-store confirm";
+  putAuditNotes(row, input.customerNotes, input.internalNotes);
   if (input.assets && input.assets.length > 0) row.assets = input.assets;
   return row;
+}
+
+function clipNote(value: string | undefined): string | undefined {
+  const text = value?.trim().slice(0, 3999);
+  return text || undefined;
+}
+
+function putAuditNotes(row: Record<string, unknown>, customerNotes?: string, internalNotes?: string) {
+  const customer = clipNote(customerNotes);
+  const internal = clipNote(internalNotes);
+  if (customer) row.customerNotes = customer;
+  if (internal) row.internalNotes = internal;
 }
 
 export type ConfirmOfflineWrite = {
@@ -124,13 +136,51 @@ export type ConfirmOfflineWrite = {
   method?: OfflinePaymentMethod;
   photo?: File | null;
   photos?: File[];
-  notes?: string;
+  customerNotes?: string;
+  internalNotes?: string;
 };
 
 function methodFromNotes(notes: string | undefined, fallback: OfflinePaymentMethod = "upi"): OfflinePaymentMethod {
   const key = (notes ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (key === "upi" || key === "offline" || key === "credit_card" || key === "debit_card") return key;
   return fallback;
+}
+
+/** Staff set delivery and pickup while the booking is still requested or pending. Rental and security stay locked. */
+export async function savePreConfirmQuote(input: {
+  booking: BookingDoc;
+  deliveryDate: string;
+  pickupDate: string;
+  days: number;
+  delivery: number;
+  pickup: number;
+}): Promise<BookingDoc> {
+  if (input.booking.status !== "requested" && input.booking.status !== "pending") {
+    throw new Error("Set delivery and pickup before confirm.");
+  }
+  if (!Number.isInteger(input.days) || input.days < 1) {
+    throw new Error("Days must be a whole number of at least 1.");
+  }
+  const totalPrices = bookingTotalPrices({
+    rental: input.booking.totalPrices.rental,
+    delivery: input.delivery,
+    pickup: input.pickup,
+    security: input.booking.totalPrices.security,
+  });
+  await patchBooking(input.booking.id, {
+    deliveryDate: input.deliveryDate,
+    pickupDate: input.pickupDate,
+    days: input.days,
+    totalPrices,
+  });
+  return {
+    ...input.booking,
+    deliveryDate: input.deliveryDate,
+    pickupDate: input.pickupDate,
+    days: input.days,
+    totalPrices,
+    updatedAt: new Date().toISOString(),
+  };
 }
 
 function evidenceContentType(file: File): string {
@@ -194,13 +244,14 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
     throw new Error("Only a pending booking can be confirmed here.");
   }
   const photos = [...(input.photos ?? []), ...(input.photo ? [input.photo] : [])].slice(0, MAX_AUDIT_PHOTOS);
-  const notes = input.notes?.trim().slice(0, 3999) || undefined;
+  const customerNotes = clipNote(input.customerNotes);
+  const internalNotes = clipNote(input.internalNotes);
   const confirmedId = newAuditId();
   const firestore = getFirebaseFirestore();
   const assets = photos.length > 0 ? await uploadAuditPhotos(booking.id, confirmedId, photos) : undefined;
   const at = new Date().toISOString();
   const payment: Record<string, unknown> = {
-    method: input.method ?? (booking.type === "online" ? "online" : methodFromNotes(notes)),
+    method: input.method ?? (booking.type === "online" ? "online" : methodFromNotes(customerNotes ?? internalNotes)),
     amount: booking.totalPrices.amount,
     recordedBy: input.recordedBy,
     recordedAt: at,
@@ -216,7 +267,14 @@ export async function confirmOfflineBooking(input: ConfirmOfflineWrite): Promise
   });
   await setDoc(
     auditPath(booking.id, confirmedId),
-    confirmedBody({ id: confirmedId, recordedBy: input.recordedBy, at: new Date().toISOString(), notes, assets }),
+    confirmedBody({
+      id: confirmedId,
+      recordedBy: input.recordedBy,
+      at: new Date().toISOString(),
+      customerNotes,
+      internalNotes,
+      assets,
+    }),
   );
   try {
     await clearCartAfterConfirm(booking);
@@ -244,7 +302,8 @@ function statusAuditBody(input: {
   eventType: AuditEventType;
   recordedBy: string;
   at: string;
-  notes?: string;
+  customerNotes?: string;
+  internalNotes?: string;
   assets?: Array<{ type: "photo"; url: string }>;
   refundType?: RefundChoice;
   refundAmount?: number;
@@ -256,7 +315,7 @@ function statusAuditBody(input: {
     customerId: input.recordedBy,
     at: input.at,
   };
-  if (input.notes) row.notes = input.notes;
+  putAuditNotes(row, input.customerNotes, input.internalNotes);
   if (input.assets && input.assets.length > 0) row.assets = input.assets;
   if (input.refundType) {
     row.refundType = input.refundType;
@@ -269,14 +328,14 @@ async function writeStatusAudit(input: {
   bookingId: string;
   eventType: AuditEventType;
   recordedBy: string;
-  notes?: string;
+  customerNotes?: string;
+  internalNotes?: string;
   photos?: File[];
   refundType?: RefundChoice;
   refundAmount?: number;
 }): Promise<string> {
   const id = newAuditId();
   const at = new Date().toISOString();
-  const notes = input.notes?.trim().slice(0, 3999) || undefined;
   const assets = input.photos && input.photos.length > 0 ? await uploadAuditPhotos(input.bookingId, id, input.photos) : undefined;
   await setDoc(
     auditPath(input.bookingId, id),
@@ -285,7 +344,8 @@ async function writeStatusAudit(input: {
       eventType: input.eventType,
       recordedBy: input.recordedBy,
       at,
-      notes,
+      customerNotes: input.customerNotes,
+      internalNotes: input.internalNotes,
       assets,
       refundType: input.refundType,
       refundAmount: input.refundAmount,
@@ -323,7 +383,8 @@ export async function markOfflineDelivered(input: {
   recordedBy: string;
   person: DeliveryPerson;
   assetTags: string;
-  notes?: string;
+  customerNotes?: string;
+  internalNotes?: string;
   photos?: File[];
   override?: boolean;
 }): Promise<void> {
@@ -333,16 +394,17 @@ export async function markOfflineDelivered(input: {
   if (input.override && input.booking.status !== "confirmed" && input.booking.status !== "returned") {
     throw new Error("Override to delivered from confirmed or returned.");
   }
-  const notes =
+  const internalNotes =
     input.person.name.trim() || input.person.phone.trim() || input.assetTags.trim()
-      ? deliveryNotes(input.person, input.assetTags, input.notes)
-      : input.notes?.trim() || undefined;
+      ? deliveryNotes(input.person, input.assetTags, input.internalNotes)
+      : input.internalNotes?.trim() || undefined;
   await patchBooking(input.booking.id, { status: "delivered" satisfies BookingStatus });
   await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "delivered",
     recordedBy: input.recordedBy,
-    notes,
+    customerNotes: input.customerNotes,
+    internalNotes,
     photos: input.photos,
   });
 }
@@ -352,7 +414,8 @@ export async function markOfflineReturned(input: {
   recordedBy: string;
   refundAmount: number | null;
   refundExternalId?: string;
-  notes: string;
+  customerNotes?: string;
+  internalNotes?: string;
   photos?: File[];
   override?: boolean;
 }): Promise<void> {
@@ -362,12 +425,15 @@ export async function markOfflineReturned(input: {
   if (input.refundAmount != null) {
     throw new Error("Refund waits for completed.");
   }
-  const notes = input.notes.trim();
+  const internalNotes = input.override
+    ? [input.internalNotes?.trim(), "admin override"].filter(Boolean).join(". ")
+    : input.internalNotes;
   await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "returned",
     recordedBy: input.recordedBy,
-    notes: input.override ? `${notes} (admin override)`.trim() : notes || undefined,
+    customerNotes: input.customerNotes,
+    internalNotes,
     photos: input.photos,
   });
   await patchBooking(input.booking.id, { status: "returned" satisfies BookingStatus });
@@ -376,7 +442,8 @@ export async function markOfflineReturned(input: {
 export async function markRequestedPending(input: {
   booking: BookingDoc;
   recordedBy: string;
-  notes?: string;
+  customerNotes?: string;
+  internalNotes?: string;
   photos?: File[];
 }): Promise<void> {
   if (input.booking.type !== "online" || input.booking.status !== "requested") {
@@ -387,7 +454,8 @@ export async function markRequestedPending(input: {
     bookingId: input.booking.id,
     eventType: "pending",
     recordedBy: input.recordedBy,
-    notes: input.notes,
+    customerNotes: input.customerNotes,
+    internalNotes: input.internalNotes,
     photos: input.photos,
   });
 }
@@ -426,7 +494,8 @@ function refundRecord(amount: number | null | undefined, slice: number): { refun
 export async function markOfflineCompleted(input: {
   booking: BookingDoc;
   recordedBy: string;
-  notes?: string;
+  customerNotes?: string;
+  internalNotes?: string;
   photos?: File[];
   refundAmount?: number | null;
   refundExternalId?: string;
@@ -443,7 +512,8 @@ export async function markOfflineCompleted(input: {
     bookingId: input.booking.id,
     eventType: "completed",
     recordedBy: input.recordedBy,
-    notes: input.notes,
+    customerNotes: input.customerNotes,
+    internalNotes: input.internalNotes,
     photos: input.photos,
     refundType: record.refundType,
     refundAmount: record.refundAmount,
@@ -480,7 +550,7 @@ export async function markOfflineCompleted(input: {
 export async function refundOnlineConfirmedCancel(input: {
   booking: BookingDoc;
   amount: number;
-  notes?: string;
+  customerNotes?: string;
 }): Promise<void> {
   if (input.booking.type !== "online" || input.booking.status !== "confirmed") {
     throw new Error("Online confirmed cancel uses refundBooking.");
@@ -494,7 +564,7 @@ export async function refundOnlineConfirmedCancel(input: {
       amount: input.amount,
       refundType: record.refundType,
       refundAmount: record.refundAmount,
-      notes: input.notes,
+      notes: input.customerNotes,
     });
   } catch (error) {
     const code = error && typeof error === "object" && "code" in error ? String((error as { code: unknown }).code) : "";
@@ -508,7 +578,8 @@ export async function refundOnlineConfirmedCancel(input: {
 export async function markOfflineCancelled(input: {
   booking: BookingDoc;
   recordedBy: string;
-  notes?: string;
+  customerNotes?: string;
+  internalNotes?: string;
   photos?: File[];
   refundAmount?: number | null;
   refundExternalId?: string;
@@ -526,14 +597,15 @@ export async function markOfflineCancelled(input: {
   const slice = cancelRefundSlice(input.booking);
   const record = input.booking.status === "confirmed" ? refundRecord(input.refundAmount, slice) : undefined;
   const forfeiting = input.booking.status === "confirmed" && Boolean(input.booking.invoice);
-  const notes = forfeiting
-    ? [input.notes?.trim(), "invoice forfeited"].filter(Boolean).join(". ").slice(0, 3999)
-    : input.notes;
+  const internalNotes = forfeiting
+    ? [input.internalNotes?.trim(), "invoice forfeited"].filter(Boolean).join(". ").slice(0, 3999)
+    : input.internalNotes;
   const auditId = await writeStatusAudit({
     bookingId: input.booking.id,
     eventType: "cancelled",
     recordedBy: input.recordedBy,
-    notes,
+    customerNotes: input.customerNotes,
+    internalNotes,
     photos,
     refundType: record?.refundType,
     refundAmount: record?.refundAmount,
