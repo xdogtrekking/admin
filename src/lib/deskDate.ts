@@ -32,15 +32,6 @@ export function shortDate(iso: string): string {
   });
 }
 
-export function longDate(iso: string): string {
-  return parseIso(iso).toLocaleDateString("en-IN", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
 export function relativeDay(iso: string, today = todayIso()): "Today" | "Yesterday" | "Tomorrow" | null {
   if (iso === today) return "Today";
   if (iso === shiftIso(today, -1)) return "Yesterday";
@@ -50,8 +41,12 @@ export function relativeDay(iso: string, today = todayIso()): "Today" | "Yesterd
 
 export function dayHeading(iso: string, today = todayIso()): string {
   const relative = relativeDay(iso, today);
-  const long = longDate(iso);
-  return relative ? `${relative}, ${long}` : long;
+  const short = parseIso(iso).toLocaleDateString("en-IN", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  });
+  return relative ? `${relative}, ${short}` : short;
 }
 
 /** Local clock stamp `YYYY-MM-DDTHH:mm`, same clock booking times are stored with. */
