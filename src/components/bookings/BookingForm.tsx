@@ -13,6 +13,8 @@ import {
   calendarDateToBookingIso,
   deliveryForHandover,
   bookingHoursRangeLabel,
+  handoverLabel,
+  isBookingHandover,
   isBookingTime,
   handoverValue,
   isStorePickup,
@@ -257,9 +259,17 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             const nextPickupTime = bookingHandoverTime(text(config.pickupDate));
             if (nextDeliveryTime) setDeliveryTime(nextDeliveryTime);
             if (nextPickupTime) setPickupTime(nextPickupTime);
+            if (isBookingHandover(config.handover)) {
+              const nextHandover = handoverLabel(config.handover);
+              setHandover(nextHandover);
+              if (isStorePickup(nextHandover)) {
+                setDeliveryCostDraft("0");
+                setPickupCostDraft("0");
+              }
+            }
           }
         } catch {
-          // Missing or unreadable config leaves dates staff-entered.
+          // Missing or unreadable config leaves dates and handover staff-entered.
         }
         const snap = await getDocs(collection(getFirebaseFirestore(), "customers", chosen.id, "cart"));
         if (cancelled) return;
