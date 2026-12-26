@@ -859,6 +859,11 @@ button.datePoint:focus-visible {
     grid-template-columns: 3.5rem minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 3.5rem minmax(0, 0.8fr);
   }
 
+  .listHeadRequested,
+  .listRowRequested {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) 3.5rem minmax(0, 0.8fr);
+  }
+
   .listOpen {
     display: contents;
   }

@@ -8,7 +8,7 @@ import styles from "@/app/dashboard/page.module.css";
 /** Same stand-in as the bookings list. Six is UNVERIFIED in docs style.md. */
 const shimmerRows = 6;
 
-const heads = ["ID", "Customer", "Type", "Status", "Delivery", "Pickup", "Days", "Total"] as const;
+const heads = ["ID", "Customer", "Status", "Delivery", "Pickup", "Days", "Total"] as const;
 
 export function RequestedBookings({
   rows,
@@ -34,7 +34,7 @@ export function RequestedBookings({
 function RequestedHold() {
   return (
     <div className={list.listTable} aria-hidden="true">
-      <div className={list.listHead}>
+      <div className={`${list.listHead} ${list.listHeadRequested}`}>
         {heads.map((label) => (
           <span key={label}>{label}</span>
         ))}
@@ -42,10 +42,9 @@ function RequestedHold() {
       <ul className={list.listRows}>
         {Array.from({ length: shimmerRows }, (_, index) => (
           <li key={index}>
-            <div className={list.listRow}>
+            <div className={`${list.listRow} ${list.listRowRequested}`}>
               <Shimmer width="70%" />
               <Shimmer width="80%" />
-              <Shimmer width="50%" />
               <Shimmer width="60%" />
               <Shimmer width="64%" />
               <Shimmer width="64%" />
@@ -62,7 +61,7 @@ function RequestedHold() {
 function RequestedTable({ rows, names }: { rows: BookingDoc[]; names: Record<string, string> }) {
   return (
     <div className={list.listTable}>
-      <div className={list.listHead}>
+      <div className={`${list.listHead} ${list.listHeadRequested}`}>
         {heads.map((label) => (
           <span key={label}>{label}</span>
         ))}
@@ -70,7 +69,7 @@ function RequestedTable({ rows, names }: { rows: BookingDoc[]; names: Record<str
       <ul className={list.listRows}>
         {rows.map((row) => (
           <li key={row.id}>
-            <div className={list.listRow}>
+            <div className={`${list.listRow} ${list.listRowRequested}`}>
               <button type="button" className={list.listOpen} onClick={() => openAppPath(bookingsDetailPath(row.id))}>
                 <span className={list.listId}>
                   <span className={list.cellLabel}>ID</span>
@@ -79,10 +78,6 @@ function RequestedTable({ rows, names }: { rows: BookingDoc[]; names: Record<str
                 <span>
                   <span className={list.cellLabel}>Customer</span>
                   {names[row.customerId] || row.customerId}
-                </span>
-                <span>
-                  <span className={list.cellLabel}>Type</span>
-                  {row.type}
                 </span>
                 <span className={list.statusMark} data-status={row.status}>
                   <BookingStatusIcon status={row.status} />
