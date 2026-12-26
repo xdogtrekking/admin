@@ -6,10 +6,11 @@ export const BOOKING_SECTIONS = [
   "customer",
   "products",
   "prices_total",
+  "delivery_pickup",
   "payment",
   "cancel_refund",
   "invoice",
-  "audit_events",
+  "events",
 ] as const;
 
 export type BookingSectionId = (typeof BOOKING_SECTIONS)[number];
@@ -33,7 +34,13 @@ function asBookingType(value: string | null): BookingType | "" {
 }
 
 export function asBookingSection(value: string | null): BookingSectionId | "" {
+  if (value === "audit_events") return "events";
   return BOOKING_SECTIONS.includes(value as BookingSectionId) ? (value as BookingSectionId) : "";
+}
+
+/** Old Audit Events query. The desk now uses section=events. */
+export function legacyAuditEventsSection(search: string): boolean {
+  return queryParams(search).get("section") === "audit_events";
 }
 
 function pathOnly(pathname: string): string {
@@ -60,7 +67,7 @@ export function readBookingsRoute(pathname: string, search = ""): BookingsRoute 
     const rest = path.slice("/bookings/".length);
     const audits = rest.match(/^([^/]+)\/audits$/);
     if (audits && isCatalogId(audits[1])) {
-      return { mode: "detail", id: audits[1], section: "audit_events", fromAudits: true };
+      return { mode: "detail", id: audits[1], section: "events", fromAudits: true };
     }
     if (rest && !rest.includes("/") && isCatalogId(rest)) {
       return { mode: "detail", id: rest, section: asBookingSection(queryParams(search).get("section")), fromAudits: false };
@@ -78,9 +85,9 @@ export function bookingsDetailPath(id: string, section?: BookingSectionId): stri
   return section ? `${path}?section=${section}` : path;
 }
 
-/** Old audits URL. Opens the booking desk on Audit Events. */
+/** Old audits URL. Opens the booking desk on Events. */
 export function bookingsAuditsPath(id: string): string {
-  return bookingsDetailPath(id, "audit_events");
+  return bookingsDetailPath(id, "events");
 }
 
 export function bookingsCreatePath(source: OfflineSource, customerId?: string): string {

@@ -1,6 +1,7 @@
 export {
   BOOKING_SECTIONS,
   asBookingSection,
+  legacyAuditEventsSection,
   bookingsAuditsPath,
   bookingsCreatePath,
   bookingsDetailPath,

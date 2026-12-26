@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { replaceAppPath, useAppPath } from "@/lib/appPath";
-import { bookingsDetailPath, readBookingsRoute } from "@/lib/bookings/route";
+import { bookingsDetailPath, legacyAuditEventsSection, readBookingsRoute } from "@/lib/bookings/route";
 import { ShimmerBlock } from "@/components/Shimmer";
 import { UntilReady } from "@/components/StaffShell";
 import { BookingDetail } from "./BookingDetail";
@@ -32,11 +32,13 @@ export function BookingsHost({ path: pathProp }: { path?: string } = {}) {
   const route = search == null ? null : readBookingsRoute(path, search);
   const fromAudits = route?.mode === "detail" && route.fromAudits;
   const detailId = route?.mode === "detail" ? route.id : "";
+  const legacyEvents = route?.mode === "detail" && search != null && legacyAuditEventsSection(search);
 
   useEffect(() => {
-    if (!fromAudits || !detailId) return;
-    replaceAppPath(bookingsDetailPath(detailId, "audit_events"));
-  }, [fromAudits, detailId]);
+    if (!detailId) return;
+    if (!fromAudits && !legacyEvents) return;
+    replaceAppPath(bookingsDetailPath(detailId, "events"));
+  }, [fromAudits, legacyEvents, detailId]);
 
   return (
     <UntilReady>

@@ -1,6 +1,16 @@
 "use client";
 
-import { forwardRef, useEffect, useId, useImperativeHandle, useState } from "react";
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useState,
+  type ForwardedRef,
+  type ReactNode,
+} from "react";
 import {
   bookingHandoverTime,
   bookingIsoToCalendarDate,
@@ -26,13 +36,53 @@ export type BookingQuoteHandle = {
   save: () => Promise<BookingDoc | null>;
 };
 
-export const BookingQuote = forwardRef<BookingQuoteHandle, {
+type QuoteState = {
+  booking: BookingDoc;
+  disabled: boolean;
+  busy: boolean;
+  hideSave: boolean;
+  deliveryDate: string;
+  pickupDate: string;
+  deliveryTime: string;
+  pickupTime: string;
+  deliveryDraft: string;
+  pickupDraft: string;
+  days: number | null;
+  storePickup: boolean;
+  deliveryTimeId: string;
+  pickupTimeId: string;
+  setDeliveryDate: (value: string) => void;
+  setPickupDate: (value: string) => void;
+  setDeliveryTime: (value: string) => void;
+  setPickupTime: (value: string) => void;
+  setDeliveryDraft: (value: string) => void;
+  setPickupDraft: (value: string) => void;
+  save: () => Promise<BookingDoc | null>;
+};
+
+const QuoteContext = createContext<QuoteState | null>(null);
+
+function useQuote(): QuoteState {
+  const quote = useContext(QuoteContext);
+  if (!quote) throw new Error("Booking quote is missing.");
+  return quote;
+}
+
+export function BookingQuoteProvider({
+  booking,
+  disabled = false,
+  hideSave = false,
+  onSaved,
+  onError,
+  children,
+}: {
   booking: BookingDoc;
   disabled?: boolean;
   hideSave?: boolean;
   onSaved?: (booking: BookingDoc) => Promise<void> | void;
   onError: (message: string) => void;
-}>(function BookingQuote({ booking, disabled, hideSave, onSaved, onError }, ref) {
+  children: ReactNode;
+}) {
   const deliveryTimeId = useId();
   const pickupTimeId = useId();
   const [deliveryDate, setDeliveryDate] = useState(bookingIsoToCalendarDate(booking.deliveryDate));
@@ -97,76 +147,140 @@ export const BookingQuote = forwardRef<BookingQuoteHandle, {
     }
   }
 
-  useImperativeHandle(ref, () => ({ save }));
+  return (
+    <QuoteContext.Provider
+      value={{
+        booking,
+        disabled,
+        busy,
+        hideSave,
+        deliveryDate,
+        pickupDate,
+        deliveryTime,
+        pickupTime,
+        deliveryDraft,
+        pickupDraft,
+        days,
+        storePickup,
+        deliveryTimeId,
+        pickupTimeId,
+        setDeliveryDate,
+        setPickupDate,
+        setDeliveryTime,
+        setPickupTime,
+        setDeliveryDraft,
+        setPickupDraft,
+        save,
+      }}
+    >
+      {children}
+    </QuoteContext.Provider>
+  );
+}
 
+export function BookingQuoteDates() {
+  const quote = useQuote();
   return (
     <div className={styles.picker}>
       <p className={catalog.note}>
-        {storePickup
+        {quote.storePickup
           ? "Store pickup has no delivery or pickup price. Set times before confirm. Rental and deposit stay locked."
-          : "Set delivery price, pickup price, and times before confirm. Rental and deposit stay locked."}
+          : "Set delivery and pickup times before confirm. Rental and deposit stay locked."}
       </p>
       <BookingDates
-        start={deliveryDate}
-        end={pickupDate}
+        start={quote.deliveryDate}
+        end={quote.pickupDate}
         onChange={(next) => {
-          setDeliveryDate(next.start);
-          setPickupDate(next.end);
+          quote.setDeliveryDate(next.start);
+          quote.setPickupDate(next.end);
         }}
       />
       <div className={styles.timeRow}>
         <label className={catalog.label}>
-          <span id={deliveryTimeId}>Delivery time</span>
+          <span id={quote.deliveryTimeId}>Delivery time</span>
           <BookingTimePicker
-            labelledBy={deliveryTimeId}
-            value={deliveryTime}
-            disabled={disabled || busy}
-            onChange={setDeliveryTime}
+            labelledBy={quote.deliveryTimeId}
+            value={quote.deliveryTime}
+            disabled={quote.disabled || quote.busy}
+            onChange={quote.setDeliveryTime}
           />
         </label>
         <label className={catalog.label}>
-          <span id={pickupTimeId}>Pickup time</span>
+          <span id={quote.pickupTimeId}>Pickup time</span>
           <BookingTimePicker
-            labelledBy={pickupTimeId}
-            value={pickupTime}
-            disabled={disabled || busy}
-            onChange={setPickupTime}
+            labelledBy={quote.pickupTimeId}
+            value={quote.pickupTime}
+            disabled={quote.disabled || quote.busy}
+            onChange={quote.setPickupTime}
           />
         </label>
       </div>
-      <div className={catalog.fields}>
-        <p className={catalog.note}>Handover {handoverLabel(booking.handover)}. Locked after create.</p>
-        {storePickup ? null : (
-          <label className={catalog.label}>
-            Delivery
-            <input
-              className={catalog.input}
-              inputMode="decimal"
-              value={deliveryDraft}
-              disabled={disabled || busy}
-              onChange={(event) => setDeliveryDraft(event.target.value)}
-            />
-          </label>
-        )}
-        {storePickup ? null : (
-          <label className={catalog.label}>
-            Pickup
-            <input
-              className={catalog.input}
-              inputMode="decimal"
-              value={pickupDraft}
-              disabled={disabled || busy}
-              onChange={(event) => setPickupDraft(event.target.value)}
-            />
-          </label>
-        )}
-      </div>
-      <p className={catalog.note}>{days ? `${days} days` : "Choose dates"}</p>
-      {hideSave ? null : (
-        <button type="button" className={catalog.ghost} disabled={disabled || busy} onClick={() => void save()}>
-          {busy ? "Saving…" : "Save delivery"}
+      <p className={catalog.note}>Handover {handoverLabel(quote.booking.handover)}. Locked after create.</p>
+      <p className={catalog.note}>{quote.days ? `${quote.days} days` : "Choose dates"}</p>
+      {quote.hideSave ? null : (
+        <button type="button" className={catalog.ghost} disabled={quote.disabled || quote.busy} onClick={() => void quote.save()}>
+          {quote.busy ? "Saving…" : "Save delivery"}
         </button>
       )}
     </div>
   );
+}
+
+export function BookingQuotePrices() {
+  const quote = useQuote();
+  if (quote.storePickup) {
+    return <p className={catalog.note}>Store pickup has no delivery or pickup price.</p>;
+  }
+  return (
+    <div className={styles.priceStack}>
+      <label className={catalog.label}>
+        Delivery
+        <input
+          className={catalog.input}
+          inputMode="decimal"
+          value={quote.deliveryDraft}
+          disabled={quote.disabled || quote.busy}
+          onChange={(event) => quote.setDeliveryDraft(event.target.value)}
+        />
+      </label>
+      <label className={catalog.label}>
+        Pickup
+        <input
+          className={catalog.input}
+          inputMode="decimal"
+          value={quote.pickupDraft}
+          disabled={quote.disabled || quote.busy}
+          onChange={(event) => quote.setPickupDraft(event.target.value)}
+        />
+      </label>
+    </div>
+  );
+}
+
+export const BookingQuote = forwardRef<
+  BookingQuoteHandle,
+  {
+    booking: BookingDoc;
+    disabled?: boolean;
+    hideSave?: boolean;
+    onSaved?: (booking: BookingDoc) => Promise<void> | void;
+    onError: (message: string) => void;
+  }
+>(function BookingQuote({ booking, disabled, hideSave, onSaved, onError }, ref) {
+  return (
+    <BookingQuoteProvider booking={booking} disabled={disabled} hideSave={hideSave} onSaved={onSaved} onError={onError}>
+      <BookingQuoteBody quoteRef={ref} />
+    </BookingQuoteProvider>
+  );
 });
+
+function BookingQuoteBody({ quoteRef }: { quoteRef: ForwardedRef<BookingQuoteHandle> }) {
+  const quote = useQuote();
+  useImperativeHandle(quoteRef, () => ({ save: quote.save }));
+  return (
+    <>
+      <BookingQuoteDates />
+      <BookingQuotePrices />
+    </>
+  );
+}
