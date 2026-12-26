@@ -45,6 +45,14 @@ export function handoverPairTitle(handover: string): string {
   return isStorePickup(handover) ? "Pickup & Dropoff" : "Delivery & pickup";
 }
 
+/** Chevron copy only. Stored status stays delivered or returned. */
+export function handoverStatusLabel(handover: string, status: string): string {
+  if (!isStorePickup(handover)) return status;
+  if (status === "delivered") return "Pickup";
+  if (status === "returned") return "Dropoff";
+  return status;
+}
+
 /** Store pickup always writes delivery 0. Home delivery keeps the staff amount. */
 export function deliveryForHandover(handover: string, delivery: number): number {
   return isStorePickup(handover) ? 0 : delivery;

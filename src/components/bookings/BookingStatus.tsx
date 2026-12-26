@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { bookingsStatusesPath, type BookingStatus, type BookingType } from "@/lib/bookings";
+import { bookingsStatusesPath, handoverStatusLabel, type BookingStatus, type BookingType } from "@/lib/bookings";
 import { openAppPath } from "@/lib/appPath";
 import { Icon } from "@/components/Icon";
 import type { DocsIconName } from "@/components/icons";
@@ -117,6 +117,7 @@ type Branch = { left: number; path: string; width: number; height: number };
 export function BookingStatusStepper({
   type,
   status,
+  handover = "",
   paid = true,
   next = null,
   onNext,
@@ -125,6 +126,7 @@ export function BookingStatusStepper({
 }: {
   type: BookingType;
   status: BookingStatus;
+  handover?: string;
   paid?: boolean;
   next?: BookingStatus | null;
   onNext?: (status: BookingStatus) => void;
@@ -220,12 +222,12 @@ export function BookingStatusStepper({
                         onClick={() => onNext?.(step)}
                       >
                         <BookingStatusIcon status={step} />
-                        <span>{step}</span>
+                        <span>{handoverStatusLabel(handover, step)}</span>
                       </button>
                     ) : (
                       <span data-crumb-label className={styles.crumbLabel} aria-current={current ? "step" : undefined}>
                         <BookingStatusIcon status={step} />
-                        <span>{step}</span>
+                        <span>{handoverStatusLabel(handover, step)}</span>
                       </span>
                     )}
                   </span>
