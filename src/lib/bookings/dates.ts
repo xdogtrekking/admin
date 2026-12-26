@@ -1,8 +1,8 @@
 import { isIsoDate, parseIso } from "@/lib/deskDate";
 
-/** Booking timestamps are calendar dates stored as UTC midnight, same as the locked schema samples. */
-export function calendarDateToBookingIso(date: string): string {
-  return `${date}T00:00:00.000Z`;
+/** Booking timestamps are shop calendar dates and clock times stored as UTC, same date convention as the locked schema samples. */
+export function calendarDateToBookingIso(date: string, time = "00:00"): string {
+  return `${date}T${time}:00.000Z`;
 }
 
 export function bookingIsoToCalendarDate(iso: string): string {
@@ -11,6 +11,29 @@ export function bookingIsoToCalendarDate(iso: string): string {
 
 export function bookingDay(iso: string): string {
   return iso ? iso.slice(0, 10) : "—";
+}
+
+export function bookingTime(iso: string): string {
+  const time = iso.slice(11, 16);
+  return /^\d{2}:\d{2}$/.test(time) ? time : "";
+}
+
+/** Date and clock time from the stored booking timestamp. */
+export function bookingWhen(iso: string): string {
+  if (!iso) return "—";
+  const day = bookingDay(iso);
+  const time = bookingTime(iso);
+  return time ? `${day} ${time}` : day;
+}
+
+export const BOOKING_TIMES = Array.from({ length: 48 }, (_, index) => {
+  const hour = String(Math.floor(index / 2)).padStart(2, "0");
+  const minute = index % 2 === 0 ? "00" : "30";
+  return `${hour}:${minute}`;
+});
+
+export function isBookingTime(value: string): boolean {
+  return BOOKING_TIMES.includes(value);
 }
 
 export function daysBetween(start: string, end: string): number | null {

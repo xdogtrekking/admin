@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import {
   auditFromData,
-  bookingDay,
+  bookingWhen,
   bookingFromData,
   bookingsAuditsPath,
   invoiceDownloadUrl,
@@ -425,14 +425,14 @@ export function BookingDetail({ id }: { id: string }) {
             <div className={styles.dateCard}>
               <div className={styles.datePoint}>
                 <span className={styles.dateLabel}>Delivery</span>
-                <span className={styles.dateValue}>{bookingDay(booking.deliveryDate)}</span>
+                <span className={styles.dateValue}>{bookingWhen(booking.deliveryDate)}</span>
               </div>
               <span className={styles.dateJoin} aria-hidden>
                 →
               </span>
               <div className={styles.datePoint}>
                 <span className={styles.dateLabel}>Pickup</span>
-                <span className={styles.dateValue}>{bookingDay(booking.pickupDate)}</span>
+                <span className={styles.dateValue}>{bookingWhen(booking.pickupDate)}</span>
               </div>
             </div>
           </BookingSection>
@@ -520,10 +520,12 @@ export function BookingDetail({ id }: { id: string }) {
                 <span>Rental</span>
                 <span>{rupees(booking.totalPrices.rental)}</span>
               </p>
-              <p className={styles.breakdownRow}>
-                <span>Delivery</span>
-                <span>{rupees(booking.totalPrices.delivery)}</span>
-              </p>
+              {booking.totalPrices.delivery > 0 ? (
+                <p className={styles.breakdownRow}>
+                  <span>Delivery</span>
+                  <span>{rupees(booking.totalPrices.delivery)}</span>
+                </p>
+              ) : null}
               <p className={styles.breakdownRow}>
                 <span>Pickup</span>
                 <span>{rupees(booking.totalPrices.pickup)}</span>

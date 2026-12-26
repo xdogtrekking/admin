@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
 import {
+  BOOKING_TIMES,
   bookingIsoToCalendarDate,
   bookingsDetailPath,
   bookingsListPath,
   calendarDateToBookingIso,
+  isBookingTime,
   createPendingOffline,
   lockedDepositSum,
   newBookingId,
@@ -188,6 +190,10 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [deliveryDate, setDeliveryDate] = useState("");
   const [pickupDate, setPickupDate] = useState("");
+  const [deliveryTime, setDeliveryTime] = useState("");
+  const [pickupTime, setPickupTime] = useState("");
+  const deliveryTimeId = useId();
+  const pickupTimeId = useId();
   const [daysDraft, setDaysDraft] = useState("");
   const [rentalDraft, setRentalDraft] = useState("");
   const [deliveryCostDraft, setDeliveryCostDraft] = useState("0");
@@ -381,6 +387,14 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       setError("Choose delivery and pickup dates.");
       return;
     }
+    if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
+      setError("Choose delivery and pickup times.");
+      return;
+    }
+    if (deliveryDate === pickupDate && pickupTime < deliveryTime) {
+      setError("Pickup time must be on or after delivery time.");
+      return;
+    }
     const rental = parseMoneyInput(rentalDraft);
     const deliveryCost = parseMoneyInput(deliveryCostDraft);
     const pickupCost = parseMoneyInput(pickupCostDraft);
@@ -415,8 +429,8 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         source,
         customerId: customer.id,
         items,
-        deliveryDate: calendarDateToBookingIso(deliveryDate),
-        pickupDate: calendarDateToBookingIso(pickupDate),
+        deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),
+        pickupDate: calendarDateToBookingIso(pickupDate, pickupTime),
         days,
         totalPrices: {
           rental: rental.value,
@@ -551,6 +565,14 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           }}
         />
         <div className={catalog.fields}>
+          <label className={catalog.label}>
+            <span id={deliveryTimeId}>Delivery time</span>
+            <OptionMenu labelledBy={deliveryTimeId} value={deliveryTime} options={BOOKING_TIMES} onChange={setDeliveryTime} />
+          </label>
+          <label className={catalog.label}>
+            <span id={pickupTimeId}>Pickup time</span>
+            <OptionMenu labelledBy={pickupTimeId} value={pickupTime} options={BOOKING_TIMES} onChange={setPickupTime} />
+          </label>
           <label className={catalog.label}>
             Days
             <input className={catalog.input} inputMode="numeric" value={daysDraft} onChange={(event) => setDaysDraft(event.target.value)} />
@@ -735,10 +757,12 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           <span>Rental</span>
           <span>{rentalParsed.ok ? rupees(rentalParsed.value) : "—"}</span>
         </p>
-        <p className={styles.breakdownRow}>
-          <span>Delivery</span>
-          <span>{deliveryParsed.ok ? rupees(deliveryParsed.value) : "—"}</span>
-        </p>
+        {deliveryParsed.ok && deliveryParsed.value > 0 ? (
+          <p className={styles.breakdownRow}>
+            <span>Delivery</span>
+            <span>{rupees(deliveryParsed.value)}</span>
+          </p>
+        ) : null}
         <p className={styles.breakdownRow}>
           <span>Pickup</span>
           <span>{pickupParsed.ok ? rupees(pickupParsed.value) : "—"}</span>

@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { gstOnAmount, rentalAmountForDays } from "@/lib/catalog";
 import { formatStoredPhone } from "@/lib/phone";
+import { bookingWhen } from "./dates";
 import type { BookingDoc, BookingItem, RefundChoice } from "./types";
 
 export type InvoiceRefund = {
@@ -280,7 +281,7 @@ export function offlineInvoicePdf(input: {
   y -= 14;
   ops.push(text(MARGIN, y, 10, `Invoice Date: ${billedDate}`, INK));
   y -= 14;
-  ops.push(text(MARGIN, y, 9, `Delivery ${booking.deliveryDate.slice(0, 10)}   Pickup ${booking.pickupDate.slice(0, 10)}   Days ${booking.days}`, MUTED));
+  ops.push(text(MARGIN, y, 9, `Delivery ${bookingWhen(booking.deliveryDate)}   Pickup ${bookingWhen(booking.pickupDate)}   Days ${booking.days}`, MUTED));
 
   if (qr) {
     ops.push(`q 72 0 0 72 ${PAGE_W - MARGIN - 72} ${PAGE_H - MARGIN - 196} cm /QR Do Q`);

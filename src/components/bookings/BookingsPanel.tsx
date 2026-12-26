@@ -7,6 +7,7 @@ import {
   BOOKING_STATUSES,
   BOOKING_TYPES,
   bookingFromData,
+  bookingWhen,
   bookingsCreatePath,
   bookingsDetailPath,
   markOfflineDelivered,
@@ -34,11 +35,6 @@ function readError(error: unknown): "denied" | "index" | "error" {
   return "error";
 }
 
-function shortDay(iso: string): string {
-  if (!iso) return "—";
-  const date = iso.slice(0, 10);
-  return date;
-}
 
 export function BookingsPanel() {
   const { user } = useAuth();
@@ -310,11 +306,11 @@ export function BookingsPanel() {
                     </span>
                     <span>
                       <span className={styles.cellLabel}>Delivery</span>
-                      {shortDay(row.deliveryDate)}
+                      {bookingWhen(row.deliveryDate)}
                     </span>
                     <span>
                       <span className={styles.cellLabel}>Pickup</span>
-                      {shortDay(row.pickupDate)}
+                      {bookingWhen(row.pickupDate)}
                     </span>
                     <span>
                       <span className={styles.cellLabel}>Days</span>

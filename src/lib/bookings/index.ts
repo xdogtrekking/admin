@@ -10,7 +10,11 @@ export type { BookingsRoute } from "./route";
 export {
   calendarDateToBookingIso,
   bookingDay,
+  bookingTime,
+  bookingWhen,
   bookingIsoToCalendarDate,
+  BOOKING_TIMES,
+  isBookingTime,
   daysBetween,
   rentalDays,
   rentalDayAllowed,
