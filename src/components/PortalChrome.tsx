@@ -25,7 +25,6 @@ function ChromeBody({ path, children }: { path: string; children: ReactNode }) {
   const pending = gate === "pending";
 
   if (path === "/bookings" || path.startsWith("/bookings/")) {
-    if (pending) return <ShimmerBlock />;
     return <BookingsHost path={path} />;
   }
 

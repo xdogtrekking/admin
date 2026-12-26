@@ -24,6 +24,7 @@ import {
 import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
+import { useStaffGate } from "@/components/StaffShell";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
 import { Icon } from "@/components/Icon";
 import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
@@ -71,7 +72,7 @@ function BookingSection({ title, section, children }: { title: string; section: 
 const HOLD_CRUMBS = ["pending", "confirmed", "delivered", "returned", "completed"] as const;
 const HOLD_AMOUNTS = ["Rental", "Security deposit", "GST"] as const;
 
-function BookingDetailHold() {
+export function BookingDetailHold() {
   return (
     <div className={`${styles.desk} ${styles.deskFill}`} aria-busy="true">
       <div className={styles.statusTrack}>
@@ -279,6 +280,7 @@ function quotedGst(lines: LineView[], days: number): number | null {
 
 export function BookingDetail({ id, section = "" }: { id: string; section?: BookingSectionId | "" }) {
   const { user } = useAuth();
+  const gate = useStaffGate();
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "denied" | "error">("loading");
   const [booking, setBooking] = useState<BookingDoc | null>(null);
   const [customer, setCustomer] = useState<ChosenCustomer | null>(null);
@@ -323,8 +325,9 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
   }
 
   useEffect(() => {
+    if (gate !== "ready") return;
     void reload();
-  }, [id]);
+  }, [id, gate]);
 
   useEffect(() => {
     if (!section) return;

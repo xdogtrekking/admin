@@ -20,6 +20,7 @@ import {
 } from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
+import { useStaffGate } from "@/components/StaffShell";
 import { DayPicker } from "@/components/DayPicker";
 import { OptionMenu } from "@/components/OptionMenu";
 import { Shimmer } from "@/components/Shimmer";
@@ -40,6 +41,7 @@ function readError(error: unknown): "denied" | "index" | "error" {
 
 export function BookingsPanel() {
   const { user } = useAuth();
+  const gate = useStaffGate();
   const [status, setStatus] = useState<"loading" | "ready" | "denied" | "index" | "error">("loading");
   const [message, setMessage] = useState("");
   const [rows, setRows] = useState<BookingDoc[]>([]);
@@ -99,11 +101,12 @@ export function BookingsPanel() {
         );
       }
     }
+    if (gate !== "ready") return;
     void load();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [gate]);
 
   async function markPickedDelivered() {
     if (!user || picked.length === 0) return;

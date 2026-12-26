@@ -39,11 +39,12 @@ import { isCartConfigDoc } from "@/lib/customers/cartView";
 import { isIsoDate } from "@/lib/deskDate";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
+import { useStaffGate } from "@/components/StaffShell";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
 import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
-import { Shimmer } from "@/components/Shimmer";
+import { Shimmer, shimmerClass } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingDates } from "./BookingDates";
 import { BookingTimePicker } from "./BookingTimePicker";
@@ -196,6 +197,7 @@ async function catalogLine(kind: "product" | "combo", id: string, qty: number, s
 
 export function BookingForm({ source, customerId }: { source: OfflineSource; customerId: string }) {
   const { user } = useAuth();
+  const gate = useStaffGate();
   const [ready, setReady] = useState(false);
   const [customer, setCustomer] = useState<ChosenCustomer | null>(null);
   const [customerQuery, setCustomerQuery] = useState("");
@@ -228,6 +230,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   const depositSum = lockedDepositSum(items);
 
   useEffect(() => {
+    if (gate !== "ready") return;
     let cancelled = false;
     async function boot() {
       if (source !== "cart") {
@@ -303,7 +306,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
     return () => {
       cancelled = true;
     };
-  }, [source, customerId]);
+  }, [source, customerId, gate]);
 
   useEffect(() => {
     setDaysDraft(derivedDays != null ? String(derivedDays) : "");
@@ -491,11 +494,47 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   const daysOk = Number.isInteger(daysCount) && daysCount >= 1;
   const gstPreview = daysOk ? quotedGst(lines, daysCount) : null;
 
-  if (!ready) {
+  if (!ready || gate !== "ready") {
     return (
       <div className={catalog.form} aria-busy="true">
-        <Shimmer width="48%" />
-        <Shimmer width="72%" />
+        <h2 className={catalog.formTitle}>{source === "cart" ? "New booking from cart" : "New offline booking"}</h2>
+        <BookingSection title="Customer">
+          <div className={styles.chosen}>
+            <div className={styles.identity}>
+              <Shimmer className={shimmerClass.photo} />
+              <span className={styles.itemCopy}>
+                <Shimmer width="48%" />
+                <Shimmer width="64%" />
+              </span>
+            </div>
+          </div>
+        </BookingSection>
+        <BookingSection title="Dates">
+          <div className={styles.picker}>
+            <Shimmer className={catalog.input} />
+            <div className={styles.timeRow}>
+              <Shimmer className={catalog.input} />
+              <Shimmer className={catalog.input} />
+            </div>
+          </div>
+        </BookingSection>
+        <BookingSection title="Products">
+          <div className={styles.item}>
+            <div className={styles.itemHead}>
+              <Shimmer className={catalog.productThumbHold} />
+              <span className={styles.itemCopy}>
+                <Shimmer width="52%" />
+                <Shimmer width="72%" />
+              </span>
+            </div>
+          </div>
+        </BookingSection>
+        <BookingSection title="Prices & Total">
+          <div className={catalog.fields}>
+            <Shimmer className={catalog.input} />
+            <Shimmer className={catalog.input} />
+          </div>
+        </BookingSection>
       </div>
     );
   }
