@@ -1,6 +1,7 @@
 export const BOOKING_TYPES = ["online", "offline"] as const;
 export const BOOKING_SOURCES = ["cart", "bookings", "payment gateway"] as const;
 export const BOOKING_HANDOVERS = ["home_delivery", "store_pickup"] as const;
+export const BOOKING_OFFERS = ["buy", "rent"] as const;
 export const OFFLINE_SOURCES = ["cart", "bookings"] as const;
 export const BOOKING_STATUSES = [
   "requested",
@@ -27,6 +28,7 @@ export const AUDIT_EVENT_TYPES = [
 export type BookingType = (typeof BOOKING_TYPES)[number];
 export type BookingSource = (typeof BOOKING_SOURCES)[number];
 export type BookingHandover = (typeof BOOKING_HANDOVERS)[number];
+export type BookingOffer = (typeof BOOKING_OFFERS)[number];
 export type OfflineSource = (typeof OFFLINE_SOURCES)[number];
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 export type OfflinePaymentMethod = (typeof OFFLINE_PAYMENT_METHODS)[number];
@@ -44,6 +46,7 @@ export type BookingItem = {
   productId?: string;
   comboId?: string;
   qty: number;
+  offer: BookingOffer;
   size?: string;
   securityDeposit?: number;
   dayPrices?: BookingDayPrice[];
@@ -82,7 +85,7 @@ export type BookingRefund = {
   auditId?: string;
 };
 
-export type BookingTotalPrices = {
+export type RentTotalPrices = {
   amount: number;
   delivery: number;
   pickup: number;
@@ -90,7 +93,15 @@ export type BookingTotalPrices = {
   security: number;
 };
 
-export type BookingDoc = {
+export type BuyTotalPrices = {
+  amount: number;
+  delivery: number;
+  sale: number;
+};
+
+export type BookingTotalPrices = RentTotalPrices | BuyTotalPrices;
+
+type BookingBase = {
   id: string;
   type: BookingType;
   source: BookingSource;
@@ -98,9 +109,6 @@ export type BookingDoc = {
   customerId: string;
   items: BookingItem[];
   deliveryDate: string;
-  pickupDate: string;
-  days: number;
-  totalPrices: BookingTotalPrices;
   payment?: BookingPayment;
   refund?: BookingRefund;
   invoice?: string;
@@ -110,7 +118,26 @@ export type BookingDoc = {
   updatedAt: string;
 };
 
-export type PendingOfflineWrite = {
+export type RentBookingDoc = BookingBase & {
+  offer: "rent";
+  pickupDate: string;
+  days: number;
+  totalPrices: RentTotalPrices;
+};
+
+export type BuyBookingDoc = BookingBase & {
+  offer: "buy";
+  totalPrices: BuyTotalPrices;
+};
+
+export type BookingDoc = RentBookingDoc | BuyBookingDoc;
+
+export function isBuyBooking(booking: BookingDoc): booking is BuyBookingDoc {
+  return booking.offer === "buy";
+}
+
+export type PendingRentWrite = {
+  offer: "rent";
   id: string;
   source: OfflineSource;
   handover: BookingHandover;
@@ -119,6 +146,20 @@ export type PendingOfflineWrite = {
   deliveryDate: string;
   pickupDate: string;
   days: number;
-  totalPrices: Omit<BookingTotalPrices, "amount">;
+  totalPrices: Omit<RentTotalPrices, "amount">;
   createdBy: string;
 };
+
+export type PendingBuyWrite = {
+  offer: "buy";
+  id: string;
+  source: OfflineSource;
+  handover: BookingHandover;
+  customerId: string;
+  items: BookingItem[];
+  deliveryDate: string;
+  totalPrices: Omit<BuyTotalPrices, "amount">;
+  createdBy: string;
+};
+
+export type PendingOfflineWrite = PendingRentWrite | PendingBuyWrite;

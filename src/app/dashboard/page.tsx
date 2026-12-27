@@ -19,6 +19,7 @@ import {
   bookingsDetailPath,
   handoverEndName,
   handoverStartName,
+  isBuyBooking,
   type BookingDoc,
 } from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
@@ -161,12 +162,18 @@ function DashboardDesk() {
 
   const pickups = rows
     .filter((row) => {
-      if (row.status !== "delivered") return false;
+      if (isBuyBooking(row) || row.status !== "delivered") return false;
       if (bookingDay(row.pickupDate) === day) return true;
       return day === today && bookingStamp(row.pickupDate) < nowStamp;
     })
-    .sort((a, b) => bookingStamp(a.pickupDate).localeCompare(bookingStamp(b.pickupDate)))
-    .map((booking) => toRow(booking, booking.pickupDate, names, nowStamp, today, bookingStamp(booking.pickupDate) < nowStamp));
+    .sort((a, b) => {
+      if (isBuyBooking(a) || isBuyBooking(b)) return 0;
+      return bookingStamp(a.pickupDate).localeCompare(bookingStamp(b.pickupDate));
+    })
+    .map((booking) => {
+      if (isBuyBooking(booking)) return toRow(booking, booking.deliveryDate, names, nowStamp, today);
+      return toRow(booking, booking.pickupDate, names, nowStamp, today, bookingStamp(booking.pickupDate) < nowStamp);
+    });
 
   const listed = new Set([...deliveries, ...pickups].map((row) => row.booking.id));
   const incomplete = rows
@@ -174,6 +181,12 @@ function DashboardDesk() {
       if (listed.has(booking.id)) return [];
       if (booking.status === "confirmed" && bookingDay(booking.deliveryDate) < today) {
         return [toRow(booking, booking.deliveryDate, names, nowStamp, today, true, handoverStartName(booking.handover))];
+      }
+      if (isBuyBooking(booking)) {
+        if (booking.status === "delivered" && bookingDay(booking.deliveryDate) < today) {
+          return [toRow(booking, booking.deliveryDate, names, nowStamp, today, true, "Complete")];
+        }
+        return [];
       }
       if (booking.status === "delivered" && bookingDay(booking.pickupDate) < today) {
         return [toRow(booking, booking.pickupDate, names, nowStamp, today, true, handoverEndName(booking.handover))];

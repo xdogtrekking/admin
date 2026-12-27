@@ -4,7 +4,7 @@ import { gstOnAmount, rentalAmountForDays } from "@/lib/catalog";
 import { formatStoredPhone } from "@/lib/phone";
 import { bookingWhen } from "./dates";
 import { handoverEndName, handoverStartName } from "./handover";
-import type { BookingDoc, BookingItem, BookingStatus, RefundChoice } from "./types";
+import { isBuyBooking, type BookingDoc, type BookingItem, type BookingStatus, type RefundChoice } from "./types";
 
 export type InvoiceRefund = {
   refundType: RefundChoice;
@@ -16,7 +16,7 @@ export type InvoiceRefund = {
 export function invoiceRefundFromBooking(booking: BookingDoc): InvoiceRefund | undefined {
   if (booking.status !== "completed" && !booking.refund) return undefined;
   if (!booking.refund) return { refundType: "none" };
-  const slice = booking.totalPrices.security;
+  const slice = isBuyBooking(booking) ? booking.payment?.amount ?? booking.totalPrices.amount : booking.totalPrices.security;
   return {
     refundType: slice > 0 && booking.refund.amount === slice ? "full" : "partial",
     refundAmount: booking.refund.amount,
@@ -221,32 +221,46 @@ export function offlineInvoicePdf(input: {
   const mapUrl = input.mapUrl?.trim() ?? "";
   const qr = mapUrl ? qrHexImage(mapUrl) : null;
   const billedDate = input.billedAt.slice(0, 10);
+  const buy = isBuyBooking(booking);
   const lines: InvoiceLine[] = booking.items.map((item) => ({
     name: itemName(item, input.lineNames),
     size: item.size || "",
     qty: String(item.qty),
-    days: String(booking.days),
-    amount: lineRental(item, booking.days),
+    days: buy ? "" : String(booking.days),
+    amount: buy ? 0 : lineRental(item, booking.days),
   }));
+  if (buy) {
+    lines.push({ name: "Sale", size: "", qty: "", days: "", amount: booking.totalPrices.sale });
+  }
   if (booking.totalPrices.delivery > 0) {
     lines.push({ name: "Delivery", size: "", qty: "", days: "", amount: booking.totalPrices.delivery });
   }
-  if (booking.totalPrices.pickup > 0) {
+  if (!buy && booking.totalPrices.pickup > 0) {
     lines.push({ name: "Pickup", size: "", qty: "", days: "", amount: booking.totalPrices.pickup });
   }
 
   const gstPercents = new Set<number>();
   let gst = 0;
-  for (const item of booking.items) {
-    const id = item.productId || item.comboId || "";
-    const percent = input.lineGst?.[id] ?? null;
-    const rental = lineRental(item, booking.days);
-    const lineGst = gstOnAmount(rental, percent);
-    gst += lineGst;
-    if (typeof percent === "number" && percent > 0) gstPercents.add(percent);
+  if (buy) {
+    const percents = booking.items.map((item) => {
+      const id = item.productId || item.comboId || "";
+      return input.lineGst?.[id] ?? null;
+    });
+    const shared = percents.every((percent) => percent === percents[0]) ? percents[0] : null;
+    gst = gstOnAmount(booking.totalPrices.sale, shared);
+    if (typeof shared === "number" && shared > 0) gstPercents.add(shared);
+  } else {
+    for (const item of booking.items) {
+      const id = item.productId || item.comboId || "";
+      const percent = input.lineGst?.[id] ?? null;
+      const rental = lineRental(item, booking.days);
+      const lineGst = gstOnAmount(rental, percent);
+      gst += lineGst;
+      if (typeof percent === "number" && percent > 0) gstPercents.add(percent);
+    }
   }
   gst = Math.round(gst * 100) / 100;
-  const deposit = booking.totalPrices.security;
+  const deposit = buy ? 0 : booking.totalPrices.security;
   const subtotal = Math.round((booking.totalPrices.amount - deposit) * 100) / 100;
   const total = Math.round((subtotal + gst + deposit) * 100) / 100;
   const gstLabel = gstPercents.size === 1 ? `GST (${[...gstPercents][0]}%)` : "GST";
@@ -312,7 +326,9 @@ export function offlineInvoicePdf(input: {
       MARGIN,
       y,
       9,
-      `${handoverStartName(booking.handover)} ${bookingWhen(booking.deliveryDate)}   ${handoverEndName(booking.handover)} ${bookingWhen(booking.pickupDate)}   Days ${booking.days}`,
+      buy
+        ? `${handoverStartName(booking.handover)} ${bookingWhen(booking.deliveryDate)}`
+        : `${handoverStartName(booking.handover)} ${bookingWhen(booking.deliveryDate)}   ${handoverEndName(booking.handover)} ${bookingWhen(booking.pickupDate)}   Days ${booking.days}`,
       MUTED,
     ),
   );

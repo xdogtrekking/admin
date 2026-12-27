@@ -1,5 +1,5 @@
 import { openAppPath } from "@/lib/appPath";
-import { bookingTableWhen, bookingsDetailPath, handoverEndName, handoverStartName, rupees, type BookingDoc } from "@/lib/bookings";
+import { bookingDays, bookingPickupDate, bookingTableWhen, bookingsDetailPath, handoverEndName, handoverStartName, isBuyBooking, rupees, type BookingDoc } from "@/lib/bookings";
 import { Shimmer } from "@/components/Shimmer";
 import { BookingStatusIcon } from "@/components/bookings/BookingStatus";
 import list from "@/components/bookings/bookings.module.css";
@@ -90,11 +90,11 @@ function RequestedTable({ rows, names }: { rows: BookingDoc[]; names: Record<str
                 </span>
                 <span className={list.listWhen}>
                   <span className={list.cellLabel}>{handoverEndName(row.handover)}</span>
-                  {bookingTableWhen(row.pickupDate)}
+                  {isBuyBooking(row) ? "—" : bookingTableWhen(bookingPickupDate(row))}
                 </span>
                 <span>
                   <span className={list.cellLabel}>Days</span>
-                  {row.days}
+                  {bookingDays(row) ?? "—"}
                 </span>
                 <span>
                   <span className={list.cellLabel}>Total</span>

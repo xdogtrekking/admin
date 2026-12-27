@@ -21,6 +21,7 @@ import {
   handoverEndName,
   handoverLabel,
   handoverStartName,
+  isBuyBooking,
   isStorePickup,
   pickupForHandover,
   parseMoneyInput,
@@ -30,6 +31,7 @@ import {
   type BookingDoc,
 } from "@/lib/bookings";
 import catalog from "@/components/catalog/shared/catalog.module.css";
+import { DayPicker } from "@/components/DayPicker";
 import { BookingDates } from "./BookingDates";
 import { BookingTimePicker } from "./BookingTimePicker";
 import styles from "./bookings.module.css";
@@ -53,6 +55,7 @@ type QuoteState = {
   storePickup: boolean;
   deliveryTimeId: string;
   pickupTimeId: string;
+  deliveryDateId: string;
   setDeliveryDate: (value: string) => void;
   setPickupDate: (value: string) => void;
   setDeliveryTime: (value: string) => void;
@@ -87,42 +90,51 @@ export function BookingQuoteProvider({
 }) {
   const deliveryTimeId = useId();
   const pickupTimeId = useId();
+  const deliveryDateId = useId();
+  const buy = isBuyBooking(booking);
   const [deliveryDate, setDeliveryDate] = useState(bookingIsoToCalendarDate(booking.deliveryDate));
-  const [pickupDate, setPickupDate] = useState(bookingIsoToCalendarDate(booking.pickupDate));
+  const [pickupDate, setPickupDate] = useState(buy ? "" : bookingIsoToCalendarDate(booking.pickupDate));
   const [deliveryTime, setDeliveryTime] = useState(bookingHandoverTime(booking.deliveryDate));
-  const [pickupTime, setPickupTime] = useState(bookingHandoverTime(booking.pickupDate));
+  const [pickupTime, setPickupTime] = useState(buy ? "" : bookingHandoverTime(booking.pickupDate));
   const [deliveryDraft, setDeliveryDraft] = useState(String(booking.totalPrices.delivery));
-  const [pickupDraft, setPickupDraft] = useState(String(booking.totalPrices.pickup));
+  const [pickupDraft, setPickupDraft] = useState(buy ? "0" : String(booking.totalPrices.pickup));
   const [busy, setBusy] = useState(false);
-  const days = rentalDays(deliveryDate, pickupDate);
+  const days = buy ? null : rentalDays(deliveryDate, pickupDate);
   const storePickup = isStorePickup(booking.handover);
 
   useEffect(() => {
     setDeliveryDate(bookingIsoToCalendarDate(booking.deliveryDate));
-    setPickupDate(bookingIsoToCalendarDate(booking.pickupDate));
+    setPickupDate(isBuyBooking(booking) ? "" : bookingIsoToCalendarDate(booking.pickupDate));
     setDeliveryTime(bookingHandoverTime(booking.deliveryDate));
-    setPickupTime(bookingHandoverTime(booking.pickupDate));
+    setPickupTime(isBuyBooking(booking) ? "" : bookingHandoverTime(booking.pickupDate));
     setDeliveryDraft(String(booking.totalPrices.delivery));
-    setPickupDraft(String(booking.totalPrices.pickup));
+    setPickupDraft(isBuyBooking(booking) ? "0" : String(booking.totalPrices.pickup));
   }, [booking]);
 
   async function save(): Promise<BookingDoc | null> {
     const startName = handoverStartName(booking.handover).toLowerCase();
     const endName = handoverEndName(booking.handover).toLowerCase();
-    if (!deliveryDate || !pickupDate || days == null || !rentalWithinLimit(deliveryDate, pickupDate)) {
+    if (buy) {
+      if (!deliveryDate) {
+        onError("Choose a delivery date.");
+        return null;
+      }
+      if (!isBookingTime(deliveryTime)) {
+        onError(`Choose delivery time from ${bookingHoursRangeLabel()}.`);
+        return null;
+      }
+    } else if (!deliveryDate || !pickupDate || days == null || !rentalWithinLimit(deliveryDate, pickupDate)) {
       onError(`Choose ${startName} and ${endName} dates.`);
       return null;
-    }
-    if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
+    } else if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
       onError(`Choose ${startName} and ${endName} times from ${bookingHoursRangeLabel()}.`);
       return null;
-    }
-    if (deliveryDate === pickupDate && pickupTime < deliveryTime) {
+    } else if (deliveryDate === pickupDate && pickupTime < deliveryTime) {
       onError(`${handoverEndName(booking.handover)} time must be on or after ${startName} time.`);
       return null;
     }
     const delivery = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryDraft);
-    const pickup = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupDraft);
+    const pickup = buy || storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupDraft);
     if (!delivery.ok) {
       onError(delivery.error);
       return null;
@@ -133,14 +145,22 @@ export function BookingQuoteProvider({
     }
     setBusy(true);
     try {
-      const next = await savePreConfirmQuote({
-        booking,
-        deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),
-        pickupDate: calendarDateToBookingIso(pickupDate, pickupTime),
-        days,
-        delivery: deliveryForHandover(booking.handover, delivery.value),
-        pickup: pickupForHandover(booking.handover, pickup.value),
-      });
+      const next = await savePreConfirmQuote(
+        buy
+          ? {
+              booking,
+              deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),
+              delivery: deliveryForHandover(booking.handover, delivery.value),
+            }
+          : {
+              booking,
+              deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),
+              pickupDate: calendarDateToBookingIso(pickupDate, pickupTime),
+              days: days ?? 0,
+              delivery: deliveryForHandover(booking.handover, delivery.value),
+              pickup: pickupForHandover(booking.handover, pickup.value),
+            },
+      );
       await onSaved?.(next);
       return next;
     } catch (error) {
@@ -172,6 +192,7 @@ export function BookingQuoteProvider({
         storePickup,
         deliveryTimeId,
         pickupTimeId,
+        deliveryDateId,
         setDeliveryDate,
         setPickupDate,
         setDeliveryTime,
@@ -188,23 +209,33 @@ export function BookingQuoteProvider({
 
 export function BookingQuoteDates() {
   const quote = useQuote();
+  const buy = isBuyBooking(quote.booking);
   return (
     <div className={styles.picker}>
       <p className={catalog.note}>
-        {quote.storePickup
-          ? "Set pickup and dropoff times before confirm. Rental and deposit stay locked."
-          : "Set delivery and pickup times before confirm. Rental and deposit stay locked."}
+        {buy
+          ? "Set delivery time before confirm. Sale stays locked."
+          : quote.storePickup
+            ? "Set pickup and dropoff times before confirm. Rental and deposit stay locked."
+            : "Set delivery and pickup times before confirm. Rental and deposit stay locked."}
       </p>
-      <BookingDates
-        appearance="boxes"
-        handover={quote.booking.handover}
-        start={quote.deliveryDate}
-        end={quote.pickupDate}
-        onChange={(next) => {
-          quote.setDeliveryDate(next.start);
-          quote.setPickupDate(next.end);
-        }}
-      />
+      {buy ? (
+        <label className={catalog.label}>
+          <span id={quote.deliveryDateId}>Delivery</span>
+          <DayPicker labelledBy={quote.deliveryDateId} value={quote.deliveryDate || null} onChange={quote.setDeliveryDate} />
+        </label>
+      ) : (
+        <BookingDates
+          appearance="boxes"
+          handover={quote.booking.handover}
+          start={quote.deliveryDate}
+          end={quote.pickupDate}
+          onChange={(next) => {
+            quote.setDeliveryDate(next.start);
+            quote.setPickupDate(next.end);
+          }}
+        />
+      )}
       <div className={styles.timeRow}>
         <label className={catalog.label}>
           <span id={quote.deliveryTimeId}>Delivery Time</span>
@@ -215,18 +246,20 @@ export function BookingQuoteDates() {
             onChange={quote.setDeliveryTime}
           />
         </label>
-        <label className={catalog.label}>
-          <span id={quote.pickupTimeId}>Pickup Time</span>
-          <BookingTimePicker
-            labelledBy={quote.pickupTimeId}
-            value={quote.pickupTime}
-            disabled={quote.disabled || quote.busy}
-            onChange={quote.setPickupTime}
-          />
-        </label>
+        {buy ? null : (
+          <label className={catalog.label}>
+            <span id={quote.pickupTimeId}>Pickup Time</span>
+            <BookingTimePicker
+              labelledBy={quote.pickupTimeId}
+              value={quote.pickupTime}
+              disabled={quote.disabled || quote.busy}
+              onChange={quote.setPickupTime}
+            />
+          </label>
+        )}
       </div>
       <p className={catalog.note}>Handover {handoverLabel(quote.booking.handover)}. Locked after create.</p>
-      <p className={catalog.note}>{quote.days ? `${quote.days} days` : "Choose dates"}</p>
+      {buy ? null : <p className={catalog.note}>{quote.days ? `${quote.days} days` : "Choose dates"}</p>}
     </div>
   );
 }
@@ -245,8 +278,9 @@ export function BookingQuoteSave() {
 
 export function BookingQuotePrices() {
   const quote = useQuote();
+  const buy = isBuyBooking(quote.booking);
   if (quote.storePickup) {
-    return <p className={catalog.note}>Store pickup has no pickup or dropoff price.</p>;
+    return <p className={catalog.note}>{buy ? "Store pickup has no delivery price." : "Store pickup has no pickup or dropoff price."}</p>;
   }
   return (
     <div className={styles.priceStack}>
@@ -260,16 +294,18 @@ export function BookingQuotePrices() {
           onChange={(event) => quote.setDeliveryDraft(event.target.value)}
         />
       </label>
-      <label className={catalog.label}>
-        Pickup
-        <input
-          className={catalog.input}
-          inputMode="decimal"
-          value={quote.pickupDraft}
-          disabled={quote.disabled || quote.busy}
-          onChange={(event) => quote.setPickupDraft(event.target.value)}
-        />
-      </label>
+      {buy ? null : (
+        <label className={catalog.label}>
+          Pickup
+          <input
+            className={catalog.input}
+            inputMode="decimal"
+            value={quote.pickupDraft}
+            disabled={quote.disabled || quote.busy}
+            onChange={(event) => quote.setPickupDraft(event.target.value)}
+          />
+        </label>
+      )}
     </div>
   );
 }

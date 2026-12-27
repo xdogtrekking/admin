@@ -12,7 +12,10 @@ import {
   bookingsDetailPath,
   handoverEndName,
   handoverLabel,
+  bookingDays,
+  bookingPickupDate,
   handoverStartName,
+  isBuyBooking,
   markOfflineDelivered,
   rupees,
   type BookingDoc,
@@ -147,7 +150,7 @@ export function BookingsPanel() {
       if (statusFilter !== "all" && row.status !== statusFilter) return false;
       if (typeFilter !== "all" && row.type !== typeFilter) return false;
       if (deliveryFilter && row.deliveryDate.slice(0, 10) !== deliveryFilter) return false;
-      if (pickupFilter && row.pickupDate.slice(0, 10) !== pickupFilter) return false;
+      if (pickupFilter && bookingPickupDate(row).slice(0, 10) !== pickupFilter) return false;
       return true;
     });
   }, [rows, statusFilter, typeFilter, deliveryFilter, pickupFilter]);
@@ -303,7 +306,7 @@ export function BookingsPanel() {
                     </span>
                     <span>
                       <span className={styles.cellLabel}>Handover</span>
-                      {handoverLabel(row.handover)}
+                      {handoverLabel(row.handover)} · {row.offer}
                     </span>
                     <span className={styles.statusMark} data-status={row.status}>
                       <BookingStatusIcon status={row.status} />
@@ -316,11 +319,11 @@ export function BookingsPanel() {
                     </span>
                     <span className={styles.listWhen}>
                       <span className={styles.cellLabel}>{handoverEndName(row.handover)}</span>
-                      {bookingTableWhen(row.pickupDate)}
+                      {isBuyBooking(row) ? "—" : bookingTableWhen(bookingPickupDate(row))}
                     </span>
                     <span>
                       <span className={styles.cellLabel}>Days</span>
-                      {row.days}
+                      {bookingDays(row) ?? "—"}
                     </span>
                     <span>
                       <span className={styles.cellLabel}>Total</span>

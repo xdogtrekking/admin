@@ -5,6 +5,7 @@ import {
   cancelRefundSlice,
   confirmOfflineBooking,
   depositRefundSlice,
+  isBuyBooking,
   markOfflineCancelled,
   markOfflineCompleted,
   markOfflineDelivered,
@@ -40,7 +41,7 @@ export function BookingStatusActions({
   onConfirmed?: () => Promise<void>;
   onError: (message: string) => void;
 }) {
-  const next = nextBookingStatus(booking.type, booking.status);
+  const next = nextBookingStatus(booking.type, booking.status, booking.offer);
   const canCancel = booking.status === "requested" || booking.status === "pending" || booking.status === "confirmed";
   const [target, setTarget] = useState<Transition | null>(null);
   const [busy, setBusy] = useState(false);
@@ -159,7 +160,7 @@ export function BookingStatusActions({
           photos,
         });
       } else if (target === "completed") {
-        const amount = booking.totalPrices.security > 0 ? resolveRefundAmount(refundType, refundAmount, depositRefundSlice(booking)) : null;
+        const amount = !isBuyBooking(booking) && booking.totalPrices.security > 0 ? resolveRefundAmount(refundType, refundAmount, depositRefundSlice(booking)) : null;
         await markOfflineCompleted({
           booking,
           recordedBy: staffId,
@@ -210,7 +211,7 @@ export function BookingStatusActions({
   }
 
   const collectRefund =
-    (target === "completed" && booking.totalPrices.security > 0) || (target === "cancelled" && booking.status === "confirmed");
+    (target === "completed" && !isBuyBooking(booking) && booking.totalPrices.security > 0) || (target === "cancelled" && booking.status === "confirmed");
   const showRefundAmount = collectRefund && (refundType === "partial" || refundType === "full");
 
   return (
@@ -219,6 +220,7 @@ export function BookingStatusActions({
         type={booking.type}
         status={booking.status}
         paid={Boolean(booking.payment)}
+        offer={booking.offer}
         next={next}
         onNext={(status) => {
           if (status !== next) return;
@@ -289,7 +291,7 @@ export function BookingStatusActions({
                   ) : null}
                 </>
               ) : null}
-              {target === "completed" && booking.totalPrices.security <= 0 ? (
+              {target === "completed" && !isBuyBooking(booking) && booking.totalPrices.security <= 0 ? (
                 <p className={catalog.note}>No deposit, so the refund type is none.</p>
               ) : null}
               <label className={`${catalog.label} ${catalog.fieldsWide}`}>

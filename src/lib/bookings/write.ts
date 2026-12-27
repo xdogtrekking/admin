@@ -6,17 +6,8 @@ import { getFirebaseFirestore, getFirebaseFunctions, getFirebaseStorage } from "
 import { bookingInvoicePath, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf, type InvoiceRefund } from "./invoice";
 import { bookingHoursRangeLabel, bookingTime, isBookingTime } from "./dates";
 import { deliveryForHandover, isBookingHandover, pickupForHandover } from "./handover";
-import { bookingTotalPrices, parseMoneyInput } from "./parse";
-import type {
-  AuditEventType,
-  BookingDayPrice,
-  BookingDoc,
-  BookingItem,
-  BookingStatus,
-  OfflinePaymentMethod,
-  PendingOfflineWrite,
-  RefundChoice,
-} from "./types";
+import { bookingTotalPrices, buyTotalPrices, parseMoneyInput } from "./parse";
+import { isBuyBooking, type AuditEventType, type BookingDayPrice, type BookingDoc, type BookingItem, type BookingStatus, type OfflinePaymentMethod, type PendingOfflineWrite, type RefundChoice } from "./types";
 
 export function newBookingId(): string {
   return newCatalogId();
@@ -33,27 +24,46 @@ function dayPriceWrite(row: BookingDayPrice): Record<string, number> {
 }
 
 function itemWrite(item: BookingItem): Record<string, unknown> {
-  const row: Record<string, unknown> = { qty: item.qty };
+  const row: Record<string, unknown> = { qty: item.qty, offer: item.offer };
   if (item.productId) row.productId = item.productId;
   if (item.comboId) row.comboId = item.comboId;
   if (item.size) row.size = item.size;
-  if (item.securityDeposit != null) row.securityDeposit = item.securityDeposit;
-  if (item.dayPrices && item.dayPrices.length > 0) {
-    row.dayPrices = item.dayPrices.map(dayPriceWrite);
+  if (item.offer === "rent") {
+    if (item.securityDeposit != null) row.securityDeposit = item.securityDeposit;
+    if (item.dayPrices && item.dayPrices.length > 0) {
+      row.dayPrices = item.dayPrices.map(dayPriceWrite);
+    }
   }
   return row;
 }
 
 export function pendingOfflineBody(input: PendingOfflineWrite): Record<string, unknown> {
   const now = new Date().toISOString();
-  return {
+  const base: Record<string, unknown> = {
     id: input.id,
     type: "offline",
     source: input.source,
     handover: input.handover,
+    offer: input.offer,
     customerId: input.customerId,
     items: input.items.map(itemWrite),
     deliveryDate: input.deliveryDate,
+    status: "pending",
+    createdBy: input.createdBy,
+    createdAt: now,
+    updatedAt: now,
+  };
+  if (input.offer === "buy") {
+    return {
+      ...base,
+      totalPrices: buyTotalPrices({
+        sale: input.totalPrices.sale,
+        delivery: deliveryForHandover(input.handover, input.totalPrices.delivery),
+      }),
+    };
+  }
+  return {
+    ...base,
     pickupDate: input.pickupDate,
     days: input.days,
     totalPrices: bookingTotalPrices({
@@ -62,10 +72,6 @@ export function pendingOfflineBody(input: PendingOfflineWrite): Record<string, u
       pickup: pickupForHandover(input.handover, input.totalPrices.pickup),
       security: input.totalPrices.security,
     }),
-    status: "pending",
-    createdBy: input.createdBy,
-    createdAt: now,
-    updatedAt: now,
   };
 }
 
@@ -73,8 +79,14 @@ export async function createPendingOffline(input: PendingOfflineWrite): Promise<
   if (!isBookingHandover(input.handover)) {
     throw new Error("Choose Home delivery or Store Pickup.");
   }
-  if (!isBookingTime(bookingTime(input.deliveryDate)) || !isBookingTime(bookingTime(input.pickupDate))) {
+  if (!isBookingTime(bookingTime(input.deliveryDate))) {
+    throw new Error(`Choose delivery time from ${bookingHoursRangeLabel()}.`);
+  }
+  if (input.offer === "rent" && !isBookingTime(bookingTime(input.pickupDate))) {
     throw new Error(`Choose delivery and pickup times from ${bookingHoursRangeLabel()}.`);
+  }
+  if (input.items.some((item) => item.offer !== input.offer)) {
+    throw new Error("Every line must match the booking offer.");
   }
   await setDoc(doc(getFirebaseFirestore(), "bookings", input.id), pendingOfflineBody(input));
   await writeStatusAudit({
@@ -160,47 +172,69 @@ function methodFromNotes(notes: string | undefined, fallback: OfflinePaymentMeth
   return fallback;
 }
 
-/** Staff set delivery and pickup while the booking is still requested or pending. Rental and security stay locked. */
+/** Staff set delivery while the booking is still requested or pending. Sale, rental, and security stay locked. */
 export async function savePreConfirmQuote(input: {
   booking: BookingDoc;
   deliveryDate: string;
-  pickupDate: string;
-  days: number;
+  pickupDate?: string;
+  days?: number;
   delivery: number;
-  pickup: number;
+  pickup?: number;
 }): Promise<BookingDoc> {
   if (input.booking.status !== "requested" && input.booking.status !== "pending") {
-    throw new Error("Set delivery and pickup before confirm.");
-  }
-  if (!Number.isInteger(input.days) || input.days < 1) {
-    throw new Error("Days must be a whole number of at least 1.");
+    throw new Error("Set delivery before confirm.");
   }
   if (!Number.isFinite(input.delivery) || input.delivery < 0) {
     throw new Error("Delivery must be zero or more.");
   }
-  if (!Number.isFinite(input.pickup) || input.pickup < 0) {
+  if (!isBookingTime(bookingTime(input.deliveryDate))) {
+    throw new Error(`Choose delivery time from ${bookingHoursRangeLabel()}.`);
+  }
+  if (isBuyBooking(input.booking)) {
+    const totalPrices = buyTotalPrices({
+      sale: input.booking.totalPrices.sale,
+      delivery: deliveryForHandover(input.booking.handover, input.delivery),
+    });
+    await patchBooking(input.booking.id, {
+      deliveryDate: input.deliveryDate,
+      totalPrices,
+    });
+    return {
+      ...input.booking,
+      deliveryDate: input.deliveryDate,
+      totalPrices,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+  const days = input.days ?? 0;
+  const pickupDate = input.pickupDate ?? "";
+  const pickup = input.pickup ?? 0;
+  if (!Number.isInteger(days) || days < 1) {
+    throw new Error("Days must be a whole number of at least 1.");
+  }
+  if (!Number.isFinite(pickup) || pickup < 0) {
     throw new Error("Pickup must be zero or more.");
   }
-  if (!isBookingTime(bookingTime(input.deliveryDate)) || !isBookingTime(bookingTime(input.pickupDate))) {
+  if (!isBookingTime(bookingTime(pickupDate))) {
     throw new Error(`Choose delivery and pickup times from ${bookingHoursRangeLabel()}.`);
   }
   const totalPrices = bookingTotalPrices({
     rental: input.booking.totalPrices.rental,
     delivery: deliveryForHandover(input.booking.handover, input.delivery),
-    pickup: pickupForHandover(input.booking.handover, input.pickup),
+    pickup: pickupForHandover(input.booking.handover, pickup),
     security: input.booking.totalPrices.security,
   });
   await patchBooking(input.booking.id, {
     deliveryDate: input.deliveryDate,
-    pickupDate: input.pickupDate,
-    days: input.days,
+    pickupDate,
+    days,
     totalPrices,
   });
   return {
     ...input.booking,
     deliveryDate: input.deliveryDate,
-    pickupDate: input.pickupDate,
-    days: input.days,
+    pickupDate,
+    days,
     totalPrices,
     updatedAt: new Date().toISOString(),
   };
@@ -414,7 +448,10 @@ export async function markOfflineDelivered(input: {
   if (!input.override && input.booking.status !== "confirmed") {
     throw new Error("Mark delivered from confirmed, or use an admin override.");
   }
-  if (input.override && input.booking.status !== "confirmed" && input.booking.status !== "returned") {
+  if (isBuyBooking(input.booking) && input.override && input.booking.status !== "confirmed") {
+    throw new Error("A buy booking overrides to delivered from confirmed.");
+  }
+  if (!isBuyBooking(input.booking) && input.override && input.booking.status !== "confirmed" && input.booking.status !== "returned") {
     throw new Error("Override to delivered from confirmed or returned.");
   }
   const internalNotes =
@@ -442,6 +479,9 @@ export async function markOfflineReturned(input: {
   photos?: File[];
   override?: boolean;
 }): Promise<void> {
+  if (isBuyBooking(input.booking)) {
+    throw new Error("A buy booking does not return.");
+  }
   if (!input.override && input.booking.status !== "delivered") {
     throw new Error("Return a delivered booking, or use an admin override.");
   }
@@ -488,7 +528,7 @@ export function cancelRefundSlice(booking: BookingDoc): number {
 }
 
 export function depositRefundSlice(booking: BookingDoc): number {
-  return booking.totalPrices.security;
+  return isBuyBooking(booking) ? 0 : booking.totalPrices.security;
 }
 
 export function resolveRefundAmount(choice: RefundChoice, amountRaw: string, slice: number): number | null {
@@ -523,6 +563,27 @@ export async function markOfflineCompleted(input: {
   refundAmount?: number | null;
   refundExternalId?: string;
 }): Promise<void> {
+  if (isBuyBooking(input.booking)) {
+    if (input.booking.status !== "delivered") {
+      throw new Error("Complete a delivered buy booking.");
+    }
+    if (input.refundAmount != null) {
+      throw new Error("A buy booking completes with no refund.");
+    }
+    await writeStatusAudit({
+      bookingId: input.booking.id,
+      eventType: "completed",
+      recordedBy: input.recordedBy,
+      customerNotes: input.customerNotes,
+      internalNotes: input.internalNotes,
+      photos: input.photos,
+    });
+    await patchBooking(input.booking.id, { status: "completed" satisfies BookingStatus });
+    if (input.booking.invoice || input.booking.type === "offline") {
+      await regenerateBookingInvoice({ ...input.booking, status: "completed" });
+    }
+    return;
+  }
   if (input.booking.status !== "returned") {
     throw new Error("Complete a returned booking.");
   }

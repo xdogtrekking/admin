@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { bookingsStatusesPath, type BookingStatus, type BookingType } from "@/lib/bookings";
+import { bookingsStatusesPath, type BookingOffer, type BookingStatus, type BookingType } from "@/lib/bookings";
 import { openAppPath } from "@/lib/appPath";
 import { Icon } from "@/components/Icon";
 import type { DocsIconName } from "@/components/icons";
@@ -18,24 +18,29 @@ const STATUS_ICONS: Record<BookingStatus, DocsIconName> = {
   cancelled: "ban",
 };
 
-const OFFLINE_PATH: BookingStatus[] = ["pending", "confirmed", "delivered", "returned", "completed"];
-const ONLINE_PATH: BookingStatus[] = ["requested", "pending", "confirmed", "delivered", "returned", "completed"];
+const OFFLINE_RENT: BookingStatus[] = ["pending", "confirmed", "delivered", "returned", "completed"];
+const ONLINE_RENT: BookingStatus[] = ["requested", "pending", "confirmed", "delivered", "returned", "completed"];
+const OFFLINE_BUY: BookingStatus[] = ["pending", "confirmed", "delivered", "completed"];
+const ONLINE_BUY: BookingStatus[] = ["requested", "pending", "confirmed", "delivered", "completed"];
 
-function fulfillmentPath(type: BookingType): BookingStatus[] {
-  return type === "online" ? ONLINE_PATH : OFFLINE_PATH;
+function fulfillmentPath(type: BookingType, offer: BookingOffer = "rent"): BookingStatus[] {
+  if (offer === "buy") return type === "online" ? ONLINE_BUY : OFFLINE_BUY;
+  return type === "online" ? ONLINE_RENT : OFFLINE_RENT;
 }
 
 /**
- * Online: requested → pending → confirmed → delivered → returned → completed.
- * Offline: pending → confirmed → delivered → returned → completed.
+ * Rent online: requested → pending → confirmed → delivered → returned → completed.
+ * Rent offline: pending → confirmed → delivered → returned → completed.
+ * Buy online: requested → pending → confirmed → delivered → completed.
+ * Buy offline: pending → confirmed → delivered → completed.
  * cancelled appears on the breadcrumb when that is the current status.
  */
-export function statusSteps(type: BookingType, status: BookingStatus, paid = true): BookingStatus[] {
+export function statusSteps(type: BookingType, status: BookingStatus, paid = true, offer: BookingOffer = "rent"): BookingStatus[] {
   if (status === "cancelled") {
     if (type === "online") return paid ? ["requested", "pending", "confirmed", "cancelled"] : ["requested", "pending", "cancelled"];
     return paid ? ["pending", "confirmed", "cancelled"] : ["pending", "cancelled"];
   }
-  return fulfillmentPath(type);
+  return fulfillmentPath(type, offer);
 }
 
 export function BookingStatusIcon({ status, size = 16 }: { status: BookingStatus; size?: number }) {
@@ -101,15 +106,15 @@ export function CrumbOutline({ place }: { place: CrumbPlace }) {
   );
 }
 
-export function nextBookingStatus(type: BookingType, status: BookingStatus): BookingStatus | null {
-  const path = fulfillmentPath(type);
+export function nextBookingStatus(type: BookingType, status: BookingStatus, offer: BookingOffer = "rent"): BookingStatus | null {
+  const path = fulfillmentPath(type, offer);
   const index = path.indexOf(status);
   if (index < 0 || index >= path.length - 1) return null;
   return path[index + 1] ?? null;
 }
 
-export function nextOfflineStatus(status: BookingStatus): BookingStatus | null {
-  return nextBookingStatus("offline", status);
+export function nextOfflineStatus(status: BookingStatus, offer: BookingOffer = "rent"): BookingStatus | null {
+  return nextBookingStatus("offline", status, offer);
 }
 
 type Branch = { left: number; path: string; width: number; height: number };
@@ -118,6 +123,7 @@ export function BookingStatusStepper({
   type,
   status,
   paid = true,
+  offer = "rent",
   next = null,
   onNext,
   onCancel,
@@ -126,13 +132,14 @@ export function BookingStatusStepper({
   type: BookingType;
   status: BookingStatus;
   paid?: boolean;
+  offer?: BookingOffer;
   next?: BookingStatus | null;
   onNext?: (status: BookingStatus) => void;
   /** When set, a cancelled crumb branches on a second line. */
   onCancel?: () => void;
   busy?: boolean;
 }) {
-  const steps = statusSteps(type, status, paid);
+  const steps = statusSteps(type, status, paid, offer);
   const navRef = useRef<HTMLElement>(null);
   const flowRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLDivElement>(null);

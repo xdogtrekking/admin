@@ -30,10 +30,12 @@ import {
   rupees,
   sizesFromAttributes,
   type BookingItem,
+  type BookingOffer,
   type HandoverChoice,
   type OfflineSource,
 } from "@/lib/bookings";
-import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset, type DayPrice } from "@/lib/catalog";
+import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type BuyPrice, type CatalogAsset, type DayPrice } from "@/lib/catalog";
+import { DayPicker } from "@/components/DayPicker";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { isCartConfigDoc } from "@/lib/customers/cartView";
 import { isIsoDate } from "@/lib/deskDate";
@@ -63,6 +65,9 @@ type DraftLine = {
   securityDeposit: number | null;
   gst: number | null;
   dayPrices: DayPrice[];
+  buy: boolean;
+  rent: boolean;
+  buyPrice: BuyPrice | null;
   assets: CatalogAsset[];
   ogImageUrl: string;
 };
@@ -123,17 +128,48 @@ function lineRental(line: DraftLine, days: number): number | null {
   return Math.round(unit * line.qty * 100) / 100;
 }
 
-function lineToItem(line: DraftLine): BookingItem | null {
+function payableBuy(price: BuyPrice): number {
+  return price.discountedPrice != null && Number.isFinite(price.discountedPrice) ? price.discountedPrice : price.price;
+}
+
+function quotedSale(lines: DraftLine[]): number | null {
+  if (lines.length === 0) return null;
+  let total = 0;
+  for (const line of lines) {
+    if (!line.buyPrice) return null;
+    total += payableBuy(line.buyPrice) * line.qty;
+  }
+  return Math.round(total * 100) / 100;
+}
+
+function quotedBuyGst(lines: DraftLine[]): number | null {
+  if (lines.length === 0) return null;
+  let total = 0;
+  for (const line of lines) {
+    if (!line.buyPrice) return null;
+    total += gstOnAmount(payableBuy(line.buyPrice) * line.qty, line.gst);
+  }
+  return Math.round(total * 100) / 100;
+}
+
+function lineSale(line: DraftLine): number | null {
+  if (!line.buyPrice) return null;
+  return Math.round(payableBuy(line.buyPrice) * line.qty * 100) / 100;
+}
+
+function lineToItem(line: DraftLine, offer: BookingOffer): BookingItem | null {
   if (!line.catalogId || line.qty < 1) return null;
   if (line.kind === "product" && line.sizes.length > 0 && !line.size) return null;
-  const item: BookingItem = { qty: line.qty };
+  const item: BookingItem = { qty: line.qty, offer };
   if (line.kind === "combo") item.comboId = line.catalogId;
   else {
     item.productId = line.catalogId;
     if (line.size) item.size = line.size;
   }
-  if (line.securityDeposit != null) item.securityDeposit = line.securityDeposit;
-  if (line.dayPrices.length > 0) item.dayPrices = line.dayPrices.slice(0, 12);
+  if (offer === "rent") {
+    if (line.securityDeposit != null) item.securityDeposit = line.securityDeposit;
+    if (line.dayPrices.length > 0) item.dayPrices = line.dayPrices.slice(0, 12);
+  }
   return item;
 }
 
@@ -190,6 +226,9 @@ async function catalogLine(kind: "product" | "combo", id: string, qty: number, s
     securityDeposit: moneyFrom(data.securityDeposit),
     gst: parsed.gst,
     dayPrices: parsed.dayPrices,
+    buy: parsed.buy,
+    rent: parsed.rent,
+    buyPrice: parsed.buyPrice,
     assets: parsed.assets,
     ogImageUrl: parsed.ogImageUrl,
   };
@@ -210,6 +249,9 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   const deliveryTimeId = useId();
   const pickupTimeId = useId();
   const handoverId = useId();
+  const offerId = useId();
+  const deliveryDateId = useId();
+  const [offer, setOffer] = useState<BookingOffer>("rent");
   const [handover, setHandover] = useState<HandoverChoice>(HANDOVER_HOME);
   const [daysDraft, setDaysDraft] = useState("");
   const [rentalDraft, setRentalDraft] = useState("");
@@ -224,7 +266,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
 
   const derivedDays = rentalDays(deliveryDate, pickupDate);
   const items = lines.flatMap((line) => {
-    const item = lineToItem(line);
+    const item = lineToItem(line, offer);
     return item ? [item] : [];
   });
   const depositSum = lockedDepositSum(items);
@@ -317,10 +359,15 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   }, [depositSum]);
 
   useEffect(() => {
+    if (offer === "buy") {
+      const amount = quotedSale(lines);
+      setRentalDraft(amount == null ? "" : moneyDraft(amount));
+      return;
+    }
     const days = Number(daysDraft);
     const amount = Number.isInteger(days) && days >= 1 ? quotedRental(lines, days) : null;
     setRentalDraft(amount == null ? "" : moneyDraft(amount));
-  }, [daysDraft, lines]);
+  }, [daysDraft, lines, offer]);
 
   async function searchCustomers(event?: FormEvent) {
     event?.preventDefault();
@@ -369,8 +416,18 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         );
       const [productSnap, comboSnap] = await Promise.all([nameRange("products"), nameRange("combos")]);
       const hits = [
-        ...productSnap.docs.map((row) => catalogHitFrom("product", row.id, row.data() as Record<string, unknown>)),
-        ...comboSnap.docs.map((row) => catalogHitFrom("combo", row.id, row.data() as Record<string, unknown>)),
+        ...productSnap.docs.flatMap((row) => {
+          const data = row.data() as Record<string, unknown>;
+          const parsed = productFromData(row.id, data);
+          if (offer === "buy" ? !parsed.buy : !parsed.rent) return [];
+          return [catalogHitFrom("product", row.id, data)];
+        }),
+        ...comboSnap.docs.flatMap((row) => {
+          const data = row.data() as Record<string, unknown>;
+          const parsed = comboFromData(row.id, data);
+          if (offer === "buy" ? !parsed.buy : !parsed.rent) return [];
+          return [catalogHitFrom("combo", row.id, data)];
+        }),
       ].sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
       setCatalogHits(hits);
     } catch {
@@ -383,6 +440,14 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
     const line = await catalogLine(hit.kind, hit.id, 1, "");
     if (!line) {
       setError("That catalogue record could not be loaded.");
+      return;
+    }
+    if (offer === "buy" && (!line.buy || !line.buyPrice)) {
+      setError("That item has no buy price.");
+      return;
+    }
+    if (offer === "rent" && !line.rent) {
+      setError("That item is not offered for rent.");
       return;
     }
     setLines((current) => {
@@ -404,34 +469,45 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       setError("A booking can hold at most 8 lines.");
       return;
     }
-    if (items.some((item) => (item.dayPrices?.length ?? 0) > 12)) {
+    if (offer === "rent" && items.some((item) => (item.dayPrices?.length ?? 0) > 12)) {
       setError("A line can lock at most 12 day-price rows.");
-      return;
-    }
-    const days = Number(daysDraft);
-    if (!Number.isInteger(days) || days < 1) {
-      setError("Days must be a whole number of at least 1.");
       return;
     }
     const startName = handoverStartName(handover).toLowerCase();
     const endName = handoverEndName(handover).toLowerCase();
-    if (!deliveryDate || !pickupDate || derivedDays == null || !rentalWithinLimit(deliveryDate, pickupDate)) {
-      setError(`Choose ${startName} and ${endName} dates.`);
-      return;
-    }
-    if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
-      setError(`Choose ${startName} and ${endName} times from ${bookingHoursRangeLabel()}.`);
-      return;
-    }
-    if (deliveryDate === pickupDate && pickupTime < deliveryTime) {
-      setError(`${handoverEndName(handover)} time must be on or after ${startName} time.`);
-      return;
+    if (offer === "buy") {
+      if (!deliveryDate) {
+        setError("Choose a delivery date.");
+        return;
+      }
+      if (!isBookingTime(deliveryTime)) {
+        setError(`Choose delivery time from ${bookingHoursRangeLabel()}.`);
+        return;
+      }
+    } else {
+      const days = Number(daysDraft);
+      if (!Number.isInteger(days) || days < 1) {
+        setError("Days must be a whole number of at least 1.");
+        return;
+      }
+      if (!deliveryDate || !pickupDate || derivedDays == null || !rentalWithinLimit(deliveryDate, pickupDate)) {
+        setError(`Choose ${startName} and ${endName} dates.`);
+        return;
+      }
+      if (!isBookingTime(deliveryTime) || !isBookingTime(pickupTime)) {
+        setError(`Choose ${startName} and ${endName} times from ${bookingHoursRangeLabel()}.`);
+        return;
+      }
+      if (deliveryDate === pickupDate && pickupTime < deliveryTime) {
+        setError(`${handoverEndName(handover)} time must be on or after ${startName} time.`);
+        return;
+      }
     }
     const rental = parseMoneyInput(rentalDraft);
     const storePickup = isStorePickup(handover);
     const deliveryCost = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryCostDraft);
-    const pickupCost = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupCostDraft);
-    const deposit = parseMoneyInput(depositDraft);
+    const pickupCost = offer === "buy" || storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupCostDraft);
+    const deposit = offer === "buy" ? { ok: true as const, value: 0 } : parseMoneyInput(depositDraft);
     if (!rental.ok) {
       setError(rental.error);
       return;
@@ -457,23 +533,41 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
     setBusy(true);
     try {
       const id = newBookingId();
-      await createPendingOffline({
-        id,
-        source,
-        handover: handoverValue(handover),
-        customerId: customer.id,
-        items,
-        deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),
-        pickupDate: calendarDateToBookingIso(pickupDate, pickupTime),
-        days,
-        totalPrices: {
-          rental: rental.value,
-          delivery: deliveryForHandover(handover, deliveryCost.value),
-          pickup: pickupForHandover(handover, pickupCost.value),
-          security: deposit.value,
-        },
-        createdBy,
-      });
+      await createPendingOffline(
+        offer === "buy"
+          ? {
+              offer: "buy",
+              id,
+              source,
+              handover: handoverValue(handover),
+              customerId: customer.id,
+              items,
+              deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),
+              totalPrices: {
+                sale: rental.value,
+                delivery: deliveryForHandover(handover, deliveryCost.value),
+              },
+              createdBy,
+            }
+          : {
+              offer: "rent",
+              id,
+              source,
+              handover: handoverValue(handover),
+              customerId: customer.id,
+              items,
+              deliveryDate: calendarDateToBookingIso(deliveryDate, deliveryTime),
+              pickupDate: calendarDateToBookingIso(pickupDate, pickupTime),
+              days: Number(daysDraft),
+              totalPrices: {
+                rental: rental.value,
+                delivery: deliveryForHandover(handover, deliveryCost.value),
+                pickup: pickupForHandover(handover, pickupCost.value),
+                security: deposit.value,
+              },
+              createdBy,
+            },
+      );
       openAppPath(bookingsDetailPath(id));
     } catch {
       setError("Could not create this booking.");
@@ -484,20 +578,25 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   const rentalParsed = parseMoneyInput(rentalDraft);
   const storePickup = isStorePickup(handover);
   const deliveryParsed = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryCostDraft);
-  const pickupParsed = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupCostDraft);
-  const depositParsed = parseMoneyInput(depositDraft);
+  const pickupParsed = offer === "buy" || storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupCostDraft);
+  const depositParsed = offer === "buy" ? { ok: true as const, value: 0 } : parseMoneyInput(depositDraft);
   const totalPreview =
     rentalParsed.ok && deliveryParsed.ok && pickupParsed.ok && depositParsed.ok
       ? rentalParsed.value + deliveryParsed.value + pickupParsed.value + depositParsed.value
       : null;
   const daysCount = Number(daysDraft);
   const daysOk = Number.isInteger(daysCount) && daysCount >= 1;
-  const gstPreview = daysOk ? quotedGst(lines, daysCount) : null;
+  const gstPreview = offer === "buy" ? quotedBuyGst(lines) : daysOk ? quotedGst(lines, daysCount) : null;
 
   if (!ready || gate !== "ready") {
     return (
       <div className={catalog.form} aria-busy="true">
         <h2 className={catalog.formTitle}>{source === "cart" ? "New booking from cart" : "New offline booking"}</h2>
+        <BookingSection title="Offer">
+          <div className={catalog.fields}>
+            <Shimmer className={catalog.input} />
+          </div>
+        </BookingSection>
         <BookingSection title="Customer">
           <div className={styles.chosen}>
             <div className={styles.identity}>
@@ -543,6 +642,26 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
     <div className={catalog.form}>
       <h2 className={catalog.formTitle}>{source === "cart" ? "New booking from cart" : "New offline booking"}</h2>
       {loadMessage ? <p className={catalog.note}>{loadMessage}</p> : null}
+
+      <BookingSection title="Offer">
+        <div className={catalog.fields}>
+          <label className={catalog.label}>
+            <span id={offerId}>Buy or rent</span>
+            <OptionMenu
+              labelledBy={offerId}
+              value={offer === "buy" ? "Buy" : "Rent"}
+              options={["Rent", "Buy"]}
+              onChange={(value) => {
+                const next: BookingOffer = value === "Buy" ? "buy" : "rent";
+                setOffer(next);
+                setLines([]);
+                setCatalogHits([]);
+                setCatalogQuery("");
+              }}
+            />
+          </label>
+        </div>
+      </BookingSection>
 
       <BookingSection title="Customer">
       <div className={catalog.fields}>
@@ -627,31 +746,42 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
 
       <BookingSection title="Dates">
       <div className={styles.picker}>
-        <BookingDates
-          handover={handover}
-          start={deliveryDate}
-          end={pickupDate}
-          onChange={(next) => {
-            setDeliveryDate(next.start);
-            setPickupDate(next.end);
-          }}
-        />
+        {offer === "buy" ? (
+          <label className={catalog.label}>
+            <span id={deliveryDateId}>Delivery</span>
+            <DayPicker labelledBy={deliveryDateId} value={deliveryDate || null} onChange={setDeliveryDate} />
+          </label>
+        ) : (
+          <BookingDates
+            handover={handover}
+            start={deliveryDate}
+            end={pickupDate}
+            onChange={(next) => {
+              setDeliveryDate(next.start);
+              setPickupDate(next.end);
+            }}
+          />
+        )}
         <div className={styles.timeRow}>
           <label className={catalog.label}>
             <span id={deliveryTimeId}>Delivery Time</span>
             <BookingTimePicker labelledBy={deliveryTimeId} value={deliveryTime} onChange={setDeliveryTime} />
           </label>
-          <label className={catalog.label}>
-            <span id={pickupTimeId}>Pickup Time</span>
-            <BookingTimePicker labelledBy={pickupTimeId} value={pickupTime} onChange={setPickupTime} />
-          </label>
+          {offer === "buy" ? null : (
+            <label className={catalog.label}>
+              <span id={pickupTimeId}>Pickup Time</span>
+              <BookingTimePicker labelledBy={pickupTimeId} value={pickupTime} onChange={setPickupTime} />
+            </label>
+          )}
         </div>
-        <div className={catalog.fields}>
-          <label className={catalog.label}>
-            Days
-            <input className={catalog.input} inputMode="numeric" value={daysDraft} onChange={(event) => setDaysDraft(event.target.value)} />
-          </label>
-        </div>
+        {offer === "buy" ? null : (
+          <div className={catalog.fields}>
+            <label className={catalog.label}>
+              Days
+              <input className={catalog.input} inputMode="numeric" value={daysDraft} onChange={(event) => setDaysDraft(event.target.value)} />
+            </label>
+          </div>
+        )}
       </div>
       </BookingSection>
 
@@ -715,7 +845,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
                 <span className={styles.hitName}>{line.name}</span>
                 <p className={styles.hitMeta}>
                   {line.kind} · {line.catalogId}
-                  {line.securityDeposit != null ? ` · deposit ${rupees(line.securityDeposit)}` : ""}
+                  {offer === "rent" && line.securityDeposit != null ? ` · deposit ${rupees(line.securityDeposit)}` : ""}
                 </p>
               </div>
               <div className={styles.itemActions}>
@@ -780,10 +910,13 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       <BookingSection title="Prices & Total">
       <div className={catalog.fields}>
         <label className={catalog.label}>
-          Rental
+          {offer === "buy" ? "Sale" : "Rental"}
           <input className={catalog.input} inputMode="decimal" value={rentalDraft} onChange={(event) => setRentalDraft(event.target.value)} />
         </label>
-        {lines.length > 0 && Number.isInteger(Number(daysDraft)) && Number(daysDraft) >= 1 && quotedRental(lines, Number(daysDraft)) == null ? (
+        {offer === "buy" && lines.length > 0 && quotedSale(lines) == null ? (
+          <p className={`${catalog.note} ${catalog.fieldsWide}`}>No buy price is set for these items.</p>
+        ) : null}
+        {offer === "rent" && lines.length > 0 && Number.isInteger(Number(daysDraft)) && Number(daysDraft) >= 1 && quotedRental(lines, Number(daysDraft)) == null ? (
           <p className={`${catalog.note} ${catalog.fieldsWide}`}>No rental price is set for these days.</p>
         ) : null}
         <label className={catalog.label}>
@@ -808,27 +941,49 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             <input className={catalog.input} inputMode="decimal" value={deliveryCostDraft} onChange={(event) => setDeliveryCostDraft(event.target.value)} />
           </label>
         )}
-        {storePickup ? null : (
+        {offer === "buy" || storePickup ? null : (
           <label className={catalog.label}>
             Pickup cost
             <input className={catalog.input} inputMode="decimal" value={pickupCostDraft} onChange={(event) => setPickupCostDraft(event.target.value)} />
           </label>
         )}
-        <label className={catalog.label}>
-          Security deposit
-          <input className={catalog.input} inputMode="decimal" value={depositDraft} onChange={(event) => setDepositDraft(event.target.value)} />
-        </label>
+        {offer === "buy" ? null : (
+          <label className={catalog.label}>
+            Security deposit
+            <input className={catalog.input} inputMode="decimal" value={depositDraft} onChange={(event) => setDepositDraft(event.target.value)} />
+          </label>
+        )}
       </div>
 
       <div className={styles.breakdown}>
         <p className={styles.breakdownDays}>
-          {daysOk
-            ? `${daysCount} ${daysCount === 1 ? "day" : "days"}`
-            : `Choose ${handoverStartName(handover).toLowerCase()} and ${handoverEndName(handover).toLowerCase()} dates.`}
+          {offer === "buy"
+            ? deliveryDate
+              ? "Buy"
+              : "Choose a delivery date."
+            : daysOk
+              ? `${daysCount} ${daysCount === 1 ? "day" : "days"}`
+              : `Choose ${handoverStartName(handover).toLowerCase()} and ${handoverEndName(handover).toLowerCase()} dates.`}
         </p>
         {lines.length > 0 ? (
           <ul className={styles.breakdownList}>
             {lines.map((line) => {
+              if (offer === "buy") {
+                const amount = lineSale(line);
+                const unit = line.buyPrice ? payableBuy(line.buyPrice) : null;
+                return (
+                  <li key={line.key} className={styles.breakdownLine}>
+                    <p className={styles.breakdownName}>{line.name}</p>
+                    {unit != null && amount != null ? (
+                      <p className={styles.hitMeta}>
+                        {rupees(unit)} × {line.qty} = {rupees(amount)}
+                      </p>
+                    ) : (
+                      <p className={styles.hitMeta}>Line total shows when the item has a buy price.</p>
+                    )}
+                  </li>
+                );
+              }
               const amount = daysOk ? lineRental(line, daysCount) : null;
               const perDay = amount != null && line.qty > 0 ? amount / daysCount / line.qty : null;
               return (
@@ -850,7 +1005,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           </ul>
         ) : null}
         <p className={styles.breakdownRow}>
-          <span>Rental</span>
+          <span>{offer === "buy" ? "Sale" : "Rental"}</span>
           <span>{rentalParsed.ok ? rupees(rentalParsed.value) : "—"}</span>
         </p>
         {deliveryParsed.ok && deliveryParsed.value > 0 ? (
@@ -859,16 +1014,18 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             <span>{rupees(deliveryParsed.value)}</span>
           </p>
         ) : null}
-        {pickupParsed.ok && pickupParsed.value > 0 ? (
+        {offer === "rent" && pickupParsed.ok && pickupParsed.value > 0 ? (
           <p className={styles.breakdownRow}>
             <span>Pickup</span>
             <span>{rupees(pickupParsed.value)}</span>
           </p>
         ) : null}
-        <p className={styles.breakdownRow}>
-          <span>Security deposit</span>
-          <span>{depositParsed.ok ? rupees(depositParsed.value) : "—"}</span>
-        </p>
+        {offer === "buy" ? null : (
+          <p className={styles.breakdownRow}>
+            <span>Security deposit</span>
+            <span>{depositParsed.ok ? rupees(depositParsed.value) : "—"}</span>
+          </p>
+        )}
         <p className={styles.breakdownRow}>
           <span>GST</span>
           <span>{gstPreview != null ? rupees(gstPreview) : "—"}</span>

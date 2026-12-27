@@ -11,6 +11,7 @@ import {
   handoverLabel,
   handoverPairTitle,
   handoverStartName,
+  isBuyBooking,
   isStorePickup,
   invoiceRefundFromBooking,
   latLngFrom,
@@ -22,7 +23,7 @@ import {
   type BookingDoc,
   type BookingSectionId,
 } from "@/lib/bookings";
-import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type CatalogAsset } from "@/lib/catalog";
+import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type BuyPrice, type CatalogAsset } from "@/lib/catalog";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { useStaffGate } from "@/components/StaffShell";
@@ -57,6 +58,7 @@ type LineView = {
   size: string;
   gst: number | null;
   dayPrices: { days: number; price: number; discountedPrice?: number }[];
+  buyPrice: BuyPrice | null;
   assets: CatalogAsset[];
   ogImageUrl: string;
 };
@@ -292,11 +294,26 @@ async function loadLines(booking: BookingDoc): Promise<LineView[]> {
         size: item.size || "",
         gst: parsed?.gst ?? null,
         dayPrices: item.dayPrices ?? parsed?.dayPrices ?? [],
+        buyPrice: parsed?.buyPrice ?? null,
         assets: parsed?.assets ?? [],
         ogImageUrl: parsed?.ogImageUrl ?? "",
       };
     }),
   );
+}
+
+function payableBuy(price: BuyPrice): number {
+  return price.discountedPrice != null && Number.isFinite(price.discountedPrice) ? price.discountedPrice : price.price;
+}
+
+function quotedBuyGst(lines: LineView[]): number | null {
+  if (lines.length === 0) return null;
+  let total = 0;
+  for (const line of lines) {
+    if (!line.buyPrice) return null;
+    total += gstOnAmount(payableBuy(line.buyPrice) * line.qty, line.gst);
+  }
+  return Math.round(total * 100) / 100;
 }
 
 function quotedGst(lines: LineView[], days: number): number | null {
@@ -378,7 +395,11 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
       booking.status !== "completed",
   );
   const showInvoice = Boolean(canGenerate || invoiceExists);
-  const gstPreview = booking ? quotedGst(lines, booking.days) : null;
+  const gstPreview = booking
+    ? isBuyBooking(booking)
+      ? quotedBuyGst(lines)
+      : quotedGst(lines, booking.days)
+    : null;
 
   async function staffId(): Promise<string> {
     if (!user) return "";
@@ -444,6 +465,7 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
       <div className={styles.identityStrip}>
         <span className={styles.hitName}>{booking.id}</span>
         <span className={styles.hitMeta}>{booking.type}</span>
+        <span className={styles.hitMeta}>{booking.offer}</span>
         <span className={styles.hitMeta}>{booking.source}</span>
         <span className={styles.hitMeta}>{handoverLabel(booking.handover)}</span>
         <span className={styles.statusPill} data-status={booking.status}>
@@ -468,13 +490,17 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
                   <span className={styles.dateLabel}>{handoverStartName(booking.handover)}</span>
                   <span className={styles.dateValue}>{bookingDeskDate(booking.deliveryDate)}</span>
                 </div>
-                <span className={styles.dateJoin} aria-hidden>
-                  →
-                </span>
-                <div className={styles.datePoint}>
-                  <span className={styles.dateLabel}>{handoverEndName(booking.handover)}</span>
-                  <span className={styles.dateValue}>{bookingDeskDate(booking.pickupDate)}</span>
-                </div>
+                {isBuyBooking(booking) ? null : (
+                  <>
+                    <span className={styles.dateJoin} aria-hidden>
+                      →
+                    </span>
+                    <div className={styles.datePoint}>
+                      <span className={styles.dateLabel}>{handoverEndName(booking.handover)}</span>
+                      <span className={styles.dateValue}>{bookingDeskDate(booking.pickupDate)}</span>
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </BookingSection>
@@ -486,17 +512,19 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
                 <BookingQuoteSave />
               </>
             ) : isStorePickup(booking.handover) ? (
-              <p className={catalog.note}>Store pickup has no pickup or dropoff price.</p>
+              <p className={catalog.note}>{isBuyBooking(booking) ? "Store pickup has no delivery price." : "Store pickup has no pickup or dropoff price."}</p>
             ) : (
               <div className={styles.priceStack}>
                 <p className={styles.breakdownRow}>
                   <span>Delivery</span>
                   <span>{rupees(booking.totalPrices.delivery)}</span>
                 </p>
-                <p className={styles.breakdownRow}>
-                  <span>Pickup</span>
-                  <span>{rupees(booking.totalPrices.pickup)}</span>
-                </p>
+                {isBuyBooking(booking) ? null : (
+                  <p className={styles.breakdownRow}>
+                    <span>Pickup</span>
+                    <span>{rupees(booking.totalPrices.pickup)}</span>
+                  </p>
+                )}
               </div>
             )}
           </BookingSection>
@@ -558,9 +586,25 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
         <div className={styles.deskMoney}>
           <BookingSection title="Prices & Total" section="prices_total">
             <div className={styles.breakdown}>
-              <p className={styles.breakdownDays}>{booking.days} days</p>
+              <p className={styles.breakdownDays}>{isBuyBooking(booking) ? "Buy" : `${booking.days} days`}</p>
               <ul className={styles.breakdownList}>
                 {lines.map((line) => {
+                  if (isBuyBooking(booking)) {
+                    const unit = line.buyPrice ? payableBuy(line.buyPrice) : null;
+                    const amount = unit == null ? null : Math.round(unit * line.qty * 100) / 100;
+                    return (
+                      <li key={line.key} className={styles.breakdownLine}>
+                        <p className={styles.breakdownName}>{line.name}</p>
+                        {unit != null && amount != null ? (
+                          <p className={styles.hitMeta}>
+                            {rupees(unit)} × {line.qty} = {rupees(amount)}
+                          </p>
+                        ) : (
+                          <p className={styles.hitMeta}>No buy price is set for this item.</p>
+                        )}
+                      </li>
+                    );
+                  }
                   const perDay = rentalAmountForDays(line.dayPrices, booking.days);
                   const amount = perDay == null ? null : Math.round(perDay * line.qty * 100) / 100;
                   return (
@@ -581,13 +625,15 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
                 })}
               </ul>
               <p className={styles.breakdownRow}>
-                <span>Rental</span>
-                <span>{rupees(booking.totalPrices.rental)}</span>
+                <span>{isBuyBooking(booking) ? "Sale" : "Rental"}</span>
+                <span>{rupees(isBuyBooking(booking) ? booking.totalPrices.sale : booking.totalPrices.rental)}</span>
               </p>
-              <p className={styles.breakdownRow}>
-                <span>Security deposit</span>
-                <span>{rupees(booking.totalPrices.security)}</span>
-              </p>
+              {isBuyBooking(booking) ? null : (
+                <p className={styles.breakdownRow}>
+                  <span>Security deposit</span>
+                  <span>{rupees(booking.totalPrices.security)}</span>
+                </p>
+              )}
               <p className={styles.breakdownRow}>
                 <span>GST</span>
                 <span>{gstPreview != null ? rupees(gstPreview) : "—"}</span>
