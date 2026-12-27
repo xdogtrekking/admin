@@ -154,6 +154,8 @@ export function BookingsPanel() {
       return true;
     });
   }, [rows, statusFilter, typeFilter, deliveryFilter, pickupFilter]);
+  const buyRows = visible.filter((row) => isBuyBooking(row));
+  const rentRows = visible.filter((row) => !isBuyBooking(row));
   const confirmedOffline = visible.filter((row) => row.type === "offline" && row.status === "confirmed");
   const filtersOn = statusFilter !== "all" || typeFilter !== "all" || Boolean(deliveryFilter) || Boolean(pickupFilter);
 
@@ -223,34 +225,10 @@ export function BookingsPanel() {
         </div>
       ) : null}
       {status === "loading" ? (
-        <div className={styles.listTable} aria-busy="true">
-          <div className={styles.listHead}>
-            <span>ID</span>
-            <span>Customer</span>
-            <span>Handover</span>
-            <span>Status</span>
-            <span>Delivery</span>
-            <span>Pickup</span>
-            <span>Days</span>
-            <span>Total</span>
-          </div>
-          <ul className={styles.listRows}>
-            {Array.from({ length: 6 }, (_, index) => (
-              <li key={index}>
-                <div className={styles.listRow}>
-                  <Shimmer width="70%" />
-                  <Shimmer width="80%" />
-                  <Shimmer width="50%" />
-                  <Shimmer width="60%" />
-                  <Shimmer width="64%" />
-                  <Shimmer width="64%" />
-                  <Shimmer width="36%" />
-                  <Shimmer width="48%" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <>
+          <BookingsHold title="Buy" />
+          <BookingsHold title="Rent" />
+        </>
       ) : null}
       {status !== "loading" && message ? (
         <p className={status === "ready" ? catalog.note : catalog.error} role={status === "ready" ? "status" : "alert"}>
@@ -261,9 +239,90 @@ export function BookingsPanel() {
         <p className={catalog.note}>No bookings match these filters.</p>
       ) : null}
       {status === "ready" && visible.length > 0 ? (
+        <>
+          <BookingsTable
+            title="Buy"
+            empty="No buy bookings."
+            rows={buyRows}
+            customerNames={customerNames}
+            picked={picked}
+            setPicked={setPicked}
+          />
+          <BookingsTable
+            title="Rent"
+            empty="No rent bookings."
+            rows={rentRows}
+            customerNames={customerNames}
+            picked={picked}
+            setPicked={setPicked}
+          />
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function BookingsHold({ title }: { title: string }) {
+  return (
+    <section className={styles.listGroup} aria-busy="true">
+      <h3 className={styles.sectionTitle}>{title}</h3>
+      <div className={styles.listTable}>
+        <div className={styles.listHead}>
+          <span>ID</span>
+          <span>Customer</span>
+          <span>Handover</span>
+          <span>Status</span>
+          <span>Delivery</span>
+          <span>Pickup</span>
+          <span>Days</span>
+          <span>Total</span>
+        </div>
+        <ul className={styles.listRows}>
+          {Array.from({ length: 3 }, (_, index) => (
+            <li key={index}>
+              <div className={styles.listRow}>
+                <Shimmer width="70%" />
+                <Shimmer width="80%" />
+                <Shimmer width="50%" />
+                <Shimmer width="60%" />
+                <Shimmer width="64%" />
+                <Shimmer width="64%" />
+                <Shimmer width="36%" />
+                <Shimmer width="48%" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+function BookingsTable({
+  title,
+  empty,
+  rows,
+  customerNames,
+  picked,
+  setPicked,
+}: {
+  title: string;
+  empty: string;
+  rows: BookingDoc[];
+  customerNames: Record<string, string>;
+  picked: string[];
+  setPicked: (update: (current: string[]) => string[]) => void;
+}) {
+  const selectable = rows.some((row) => row.type === "offline" && row.status === "confirmed");
+  return (
+    <section className={styles.listGroup}>
+      <h3 className={styles.sectionTitle}>{title}</h3>
+      {rows.length === 0 ? (
+        <p className={catalog.note}>{empty}</p>
+      ) : (
         <div className={styles.listTable}>
-          <div className={`${styles.listHead}${confirmedOffline.length > 0 ? ` ${styles.listHeadPick}` : ""}`}>
-            {confirmedOffline.length > 0 ? <span>Select</span> : null}
+          <div className={`${styles.listHead}${selectable ? ` ${styles.listHeadPick}` : ""}`}>
+            {selectable ? <span>Select</span> : null}
             <span>ID</span>
             <span>Customer</span>
             <span>Handover</span>
@@ -274,10 +333,10 @@ export function BookingsPanel() {
             <span>Total</span>
           </div>
           <ul className={styles.listRows}>
-            {visible.map((row) => (
+            {rows.map((row) => (
               <li key={row.id}>
-                <div className={`${styles.listRow}${confirmedOffline.length > 0 ? ` ${styles.listRowPick}` : ""}`}>
-                  {confirmedOffline.length > 0 ? (
+                <div className={`${styles.listRow}${selectable ? ` ${styles.listRowPick}` : ""}`}>
+                  {selectable ? (
                     row.type === "offline" && row.status === "confirmed" ? (
                       <label className={styles.batchRow}>
                         <input
@@ -335,7 +394,7 @@ export function BookingsPanel() {
             ))}
           </ul>
         </div>
-      ) : null}
-    </div>
+      )}
+    </section>
   );
 }

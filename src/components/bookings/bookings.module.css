@@ -774,6 +774,13 @@ button.datePoint:focus-visible {
   font-weight: var(--font-weight-semibold);
 }
 
+.listGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
 .listTable {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
