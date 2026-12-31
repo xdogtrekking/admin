@@ -1,0 +1,56 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { whatsappHref } from "@/lib/phone";
+import styles from "./BookingWhatsApp.module.css";
+
+const iconBase = process.env.GITHUB_PAGES === "true" ? "/admin" : "";
+const shareIcon = `${iconBase}/icons/whatsapp-fab-icon-outline.png`;
+
+/** Booking-detail only. Opens WhatsApp to the customer's stored phone. */
+export function BookingWhatsApp({ phone }: { phone: string }) {
+  const href = whatsappHref(phone);
+  const shareRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => {
+    if (!href) return;
+    const node = shareRef.current;
+    const viewport = window.visualViewport;
+    if (!node || !viewport) return;
+    const share = node;
+    const view = viewport;
+
+    function place() {
+      const covered = Math.max(0, window.innerHeight - view.height - view.offsetTop);
+      share.style.setProperty("--share-covered", `${covered}px`);
+    }
+
+    place();
+    viewport.addEventListener("resize", place);
+    viewport.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    return () => {
+      viewport.removeEventListener("resize", place);
+      viewport.removeEventListener("scroll", place);
+      window.removeEventListener("resize", place);
+    };
+  }, [href]);
+
+  if (!href) return null;
+
+  return (
+    <>
+      <span className={styles.clearance} aria-hidden="true" />
+      <a
+        ref={shareRef}
+        className={styles.share}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="WhatsApp customer"
+      >
+        <img src={shareIcon} alt="" width={256} height={256} />
+      </a>
+    </>
+  );
+}

@@ -1,0 +1,56 @@
+/* Matches website WhatsAppShare FAB: outline icon, circle, gutters, visual-viewport lift.
+   Floating placement is not in docs design/style.md. Website marks the circle and offsets
+   UNVERIFIED, proposed, pending Avinash's confirmation. Admin copies that website FAB.
+   z-index 40 is the website --header-z (website globals, not shared common.css). */
+.share {
+  --share-circle: calc(var(--space-48) * 1.1);
+  position: fixed;
+  right: var(--space-16);
+  bottom: calc(max(var(--space-16), env(safe-area-inset-bottom)) + var(--share-covered, 0px));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--share-circle);
+  height: var(--share-circle);
+  border: 1px solid var(--color-ink-primary);
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+  box-shadow: none;
+  text-decoration: none;
+  transition: background-color var(--duration-emphasized) var(--ease-standard);
+}
+
+.share:hover {
+  background: var(--color-focus-muted);
+}
+
+.share img {
+  display: block;
+  width: var(--space-32);
+  height: var(--space-32);
+}
+
+.share:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.clearance {
+  display: block;
+  height: calc(var(--space-48) * 1.1 + var(--space-16));
+}
+
+@media (min-width: 744px) {
+  .share {
+    right: var(--space-24);
+    bottom: calc(max(var(--space-24), env(safe-area-inset-bottom)) + var(--share-covered, 0px));
+  }
+}
+
+@media (min-width: 950px) {
+  .share {
+    right: var(--space-32);
+    bottom: calc(max(var(--space-32), env(safe-area-inset-bottom)) + var(--share-covered, 0px));
+  }
+}

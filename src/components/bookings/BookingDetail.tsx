@@ -33,6 +33,7 @@ import { ProductThumb } from "@/components/catalog/shared/ProductThumb";
 import { Shimmer, shimmerClass } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingAudits } from "./BookingAudits";
+import { BookingWhatsApp } from "./BookingWhatsApp";
 import { BookingLifecycle } from "./BookingLifecycle";
 import { BookingQuoteDates, BookingQuotePrices, BookingQuoteProvider, BookingQuoteSave } from "./BookingQuote";
 import { BookingStatusActions } from "./BookingStatusActions";
@@ -683,6 +684,7 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
       <BookingSection title="Events" section="events">
         <BookingAudits id={booking.id} reloadKey={booking.updatedAt} />
       </BookingSection>
+      {customer ? <BookingWhatsApp phone={customer.phone} /> : null}
     </div>
   );
 

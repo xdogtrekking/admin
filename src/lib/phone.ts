@@ -39,6 +39,13 @@ export function telHref(value: string): string | null {
   return null;
 }
 
+/** `https://wa.me/91` + 10 national digits. Null when the stored phone is not a 10-digit Indian mobile. */
+export function whatsappHref(value: string): string | null {
+  const national = nationalNumber(value);
+  if (national.length !== 10) return null;
+  return `https://wa.me/91${national}`;
+}
+
 export function phoneError(national: string): string | null {
   if (!/^\d{10}$/.test(national)) return "Enter the 10-digit mobile number.";
   return null;
