@@ -74,7 +74,7 @@ function BookingSection({ title, section, children }: { title: string; section: 
 }
 
 const HOLD_CRUMBS = ["pending", "confirmed", "delivered", "returned", "completed"] as const;
-const HOLD_AMOUNTS = ["Rental", "Security deposit", "GST"] as const;
+const HOLD_AMOUNTS = ["Rental", "Security deposit", "GST", "Delivery and Pickup"] as const;
 
 export function BookingDetailHold() {
   return (
@@ -638,6 +638,16 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
               <p className={styles.breakdownRow}>
                 <span>GST</span>
                 <span>{gstPreview != null ? rupees(gstPreview) : "—"}</span>
+              </p>
+              <p className={styles.breakdownRow}>
+                <span>Delivery and Pickup</span>
+                <span>
+                  {rupees(
+                    Math.round(
+                      (booking.totalPrices.delivery + (isBuyBooking(booking) ? 0 : booking.totalPrices.pickup)) * 100,
+                    ) / 100,
+                  )}
+                </span>
               </p>
               <p className={styles.breakdownTotal}>
                 <span>Total</span>

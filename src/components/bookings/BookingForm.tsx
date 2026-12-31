@@ -1008,18 +1008,6 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           <span>{offer === "buy" ? "Sale" : "Rental"}</span>
           <span>{rentalParsed.ok ? rupees(rentalParsed.value) : "—"}</span>
         </p>
-        {deliveryParsed.ok && deliveryParsed.value > 0 ? (
-          <p className={styles.breakdownRow}>
-            <span>Delivery</span>
-            <span>{rupees(deliveryParsed.value)}</span>
-          </p>
-        ) : null}
-        {offer === "rent" && pickupParsed.ok && pickupParsed.value > 0 ? (
-          <p className={styles.breakdownRow}>
-            <span>Pickup</span>
-            <span>{rupees(pickupParsed.value)}</span>
-          </p>
-        ) : null}
         {offer === "buy" ? null : (
           <p className={styles.breakdownRow}>
             <span>Security deposit</span>
@@ -1029,6 +1017,14 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         <p className={styles.breakdownRow}>
           <span>GST</span>
           <span>{gstPreview != null ? rupees(gstPreview) : "—"}</span>
+        </p>
+        <p className={styles.breakdownRow}>
+          <span>Delivery and Pickup</span>
+          <span>
+            {deliveryParsed.ok && pickupParsed.ok
+              ? rupees(Math.round((deliveryParsed.value + pickupParsed.value) * 100) / 100)
+              : "—"}
+          </span>
         </p>
         <p className={styles.breakdownTotal}>
           <span>Total</span>
