@@ -16,6 +16,7 @@
   border: 1px solid var(--color-ink-primary);
   border-radius: var(--radius-circle);
   background: var(--bg-card);
+  color: var(--color-ink-primary);
   box-shadow: none;
   text-decoration: none;
   transition: background-color var(--duration-emphasized) var(--ease-standard);
@@ -25,10 +26,12 @@
   background: var(--color-focus-muted);
 }
 
-.share img {
+.share svg {
   display: block;
   width: var(--space-32);
   height: var(--space-32);
+  fill: none;
+  stroke: currentColor;
 }
 
 .share:focus-visible {
