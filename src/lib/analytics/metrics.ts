@@ -9,8 +9,21 @@ import {
 import { bookingFromData, type BookingDoc } from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
 
+/** Top-level collections the admin already reads. Roles live on customers. */
+export const analyticsCollections = [
+  "products",
+  "customers",
+  "bookings",
+  "categories",
+  "tags",
+  "collections",
+  "combos",
+] as const;
+
+export type AnalyticsCollectionId = (typeof analyticsCollections)[number];
+
 /** Slim count ids. Bookings only. */
-export type AnalyticsCountId = "bookingsMonth" | "bookingsTotal";
+export type AnalyticsCountId = "bookingsMonth";
 
 export type AnalyticsMoneyId = "revenueMonth" | "revenueTotal" | "refundedMonth" | "refundedTotal";
 
@@ -24,21 +37,24 @@ export interface AnalyticsCountValue {
   value: number;
 }
 
+export interface AnalyticsCollectionValue {
+  id: AnalyticsCollectionId;
+  value: number | null;
+}
+
 export interface MoneyCard {
   id: AnalyticsMoneyId;
   value: number;
 }
 
 export interface AnalyticsSnapshot {
+  collections: AnalyticsCollectionValue[];
   counts: AnalyticsCountValue[];
   money: MoneyCard[];
 }
 
 /** Named-query registry. Count cards only. */
-export const analyticsCountQueries: AnalyticsCountQuery[] = [
-  { id: "bookingsMonth", collection: "bookings" },
-  { id: "bookingsTotal", collection: "bookings" },
-];
+export const analyticsCountQueries: AnalyticsCountQuery[] = [{ id: "bookingsMonth", collection: "bookings" }];
 
 export const analyticsMoneyIds: AnalyticsMoneyId[] = [
   "revenueMonth",
@@ -47,9 +63,18 @@ export const analyticsMoneyIds: AnalyticsMoneyId[] = [
   "refundedTotal",
 ];
 
-export function countLabel(id: AnalyticsCountId): string {
-  if (id === "bookingsMonth") return "Bookings this month";
-  return "Bookings total";
+export function collectionLabel(id: AnalyticsCollectionId): string {
+  if (id === "products") return "Products";
+  if (id === "customers") return "Customers";
+  if (id === "bookings") return "Bookings";
+  if (id === "categories") return "Categories";
+  if (id === "tags") return "Tags";
+  if (id === "collections") return "Collections";
+  return "Combos";
+}
+
+export function countLabel(_id: AnalyticsCountId): string {
+  return "Bookings this month";
 }
 
 export function moneyLabel(id: AnalyticsMoneyId): string {
@@ -93,8 +118,8 @@ function inMonth(createdAt: string, startIso: string, endIso: string): boolean {
   return createdAt >= startIso && createdAt < endIso;
 }
 
-async function countAll(): Promise<number> {
-  const snap = await getCountFromServer(collection(getFirebaseFirestore(), "bookings"));
+async function countCollection(name: AnalyticsCollectionId): Promise<number> {
+  const snap = await getCountFromServer(collection(getFirebaseFirestore(), name));
   return snap.data().count;
 }
 
@@ -132,11 +157,20 @@ function moneyFrom(bookings: BookingDoc[], startIso: string, endIso: string): Mo
 
 export async function loadAnalytics(): Promise<AnalyticsSnapshot> {
   const { start, end, startIso, endIso } = utcMonthWindow();
-  const [counts, bookingSnap] = await Promise.all([
+  const [collections, counts, bookingSnap] = await Promise.all([
+    Promise.all(
+      analyticsCollections.map(async (id) => {
+        try {
+          return { id, value: await countCollection(id) };
+        } catch {
+          return { id, value: null };
+        }
+      }),
+    ),
     Promise.all(
       analyticsCountQueries.map(async (metric) => ({
         id: metric.id,
-        value: metric.id === "bookingsMonth" ? await countBookingsMonth(start, end, startIso, endIso) : await countAll(),
+        value: await countBookingsMonth(start, end, startIso, endIso),
       })),
     ),
     getDocs(collection(getFirebaseFirestore(), "bookings")),
@@ -146,6 +180,7 @@ export async function loadAnalytics(): Promise<AnalyticsSnapshot> {
     return booking ? [booking] : [];
   });
   return {
+    collections,
     counts,
     money: moneyFrom(bookings, startIso, endIso),
   };
