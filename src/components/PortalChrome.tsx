@@ -6,7 +6,6 @@ import { CatalogNav, CatalogNavMain, CatalogNavShell } from "@/components/catalo
 import { CatalogFormHold } from "@/components/catalog/shared/CatalogFormHold";
 import { CatalogListPending } from "@/components/catalog/shared/CatalogListPending";
 import { StaffShell, useStaffGate } from "@/components/StaffShell";
-import { ShimmerBlock } from "@/components/Shimmer";
 import { openAppPath, useAppPath } from "@/lib/appPath";
 import { bookingsListPath } from "@/lib/bookings";
 import { openCustomerList, recordIdInPath } from "@/lib/customerRoute";
@@ -29,7 +28,6 @@ function ChromeBody({ path, children }: { path: string; children: ReactNode }) {
   }
 
   if (!catalog) {
-    if (pending && path !== "/dashboard" && path !== "/analytics") return <ShimmerBlock />;
     return children;
   }
 
