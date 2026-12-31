@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { collection, doc, getDocs, orderBy, query, updateDoc } from "firebase/firestore";
 import { productFromData, storefrontProductUrl, type ProductDoc, type ProductStatus } from "@/lib/catalog";
 import { openCatalogCreate, openCatalogEdit } from "@/lib/catalog/routes";
@@ -9,6 +9,7 @@ import { CatalogListFrame } from "../shared/CatalogListFrame";
 import { CatalogListHold } from "../shared/CatalogListHold";
 import { CatalogOpenLink } from "../shared/CatalogOpenLink";
 import { ProductThumb } from "../shared/ProductThumb";
+import { Shimmer } from "../../Shimmer";
 import { ConfirmDialog } from "../shared/ConfirmDialog";
 import { nowIso, readError, visibleInList } from "../shared/status";
 import styles from "../shared/catalog.module.css";
@@ -20,6 +21,8 @@ export function ProductsPanel() {
   const [busy, setBusy] = useState(false);
   const [showDeleted, setShowDeleted] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<ProductDoc | null>(null);
+  const [shown, setShown] = useState(25);
+  const sentinel = useRef<HTMLDivElement>(null);
 
   async function reload() {
     setStatus("loading");
@@ -66,6 +69,23 @@ export function ProductsPanel() {
   }
 
   const visible = products.filter((product) => visibleInList(product.status, showDeleted));
+  const more = status === "ready" && shown < visible.length;
+
+  useEffect(() => {
+    setShown(Math.min(25, visible.length));
+  }, [products, showDeleted, visible.length]);
+
+  useEffect(() => {
+    if (!more) return;
+    const node = sentinel.current;
+    if (!node) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      setShown((current) => Math.min(current + 25, visible.length));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [more, shown, visible.length]);
 
   return (
     <CatalogListFrame
@@ -81,7 +101,7 @@ export function ProductsPanel() {
         <p className={styles.note}>No current products. Turn on Show deleted to see deleted records.</p>
       ) : null}
       {status === "ready" && visible.length > 0 ? (
-        <div className={`${styles.table} ${styles.compactTable} ${styles.productTable}`}>
+        <div className={`${styles.table} ${styles.compactTable} ${styles.productTable}`} aria-busy={more}>
           <div className={styles.head}>
             <span>Image</span>
             <span>Name</span>
@@ -90,7 +110,7 @@ export function ProductsPanel() {
             <span>Actions</span>
           </div>
           <ul className={styles.rows}>
-            {visible.map((product) => (
+            {visible.slice(0, shown).map((product) => (
               <li key={product.id}>
                 <div className={product.status === "deleted" ? `${styles.row} ${styles.deletedRow}` : styles.row}>
                   <ProductThumb product={product} />
@@ -128,6 +148,11 @@ export function ProductsPanel() {
               </li>
             ))}
           </ul>
+          {more ? (
+            <div ref={sentinel} className={styles.sentinel} aria-hidden="true">
+              <Shimmer className={styles.hold} />
+            </div>
+          ) : null}
         </div>
       ) : null}
       {confirmDelete ? (

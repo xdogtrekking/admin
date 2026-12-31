@@ -452,18 +452,18 @@ export function CustomerList({
   const [queryText, setQueryText] = useState("");
   const [namePrefix, setNamePrefix] = useState("");
   const [mode, setMode] = useState<"page" | "phone" | "name">("page");
-  const [page, setPage] = useState(0);
   const [hasNext, setHasNext] = useState(false);
   const [pending, setPending] = useState(false);
-  const cursors = useRef<(QueryDocumentSnapshot | null)[]>([null]);
+  const lastDoc = useRef<QueryDocumentSnapshot | null>(null);
+  const sentinel = useRef<HTMLDivElement>(null);
   const request = useRef(0);
 
-  async function loadPage(index: number, prefix?: string) {
+  async function loadBatch(prefix: string | undefined, append: boolean) {
     const ticket = ++request.current;
     setPending(true);
-    setStatus("loading");
+    if (!append) setStatus("loading");
     try {
-      const start = rolesOnly ? null : cursors.current[index];
+      const start = rolesOnly || !append ? null : lastDoc.current;
       const listQuery = query(
         collection(getFirebaseFirestore(), "customers"),
         ...(rolesOnly ? [where("role", "in", [...staffRoles])] : []),
@@ -482,16 +482,14 @@ export function CustomerList({
       if (ticket !== request.current) return;
       const more = !rolesOnly && snap.docs.length > pageSize;
       const docs = more ? snap.docs.slice(0, pageSize) : snap.docs;
-      const nextCursors = cursors.current.slice(0, index + 1);
-      nextCursors[index + 1] = docs.at(-1) ?? null;
-      cursors.current = nextCursors;
-      setCustomers(docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>)));
+      lastDoc.current = docs.at(-1) ?? null;
+      const rows = docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>));
+      setCustomers((current) => (append ? [...current, ...rows] : rows));
       setHasNext(more);
-      setPage(index);
       setNamePrefix(prefix ?? "");
       setMode(prefix ? "name" : "page");
       setMessage(
-        docs.length === 0
+        !append && docs.length === 0
           ? rolesOnly
             ? "No one holds a role other than user."
             : prefix
@@ -503,7 +501,10 @@ export function CustomerList({
     } catch (error) {
       if (ticket !== request.current) return;
       const kind = readError(error);
-      if (kind === "denied") {
+      if (append) {
+        setHasNext(false);
+        setMessage(kind === "denied" ? "This phone cannot read customers." : "Could not load customers.");
+      } else if (kind === "denied") {
         setStatus("denied");
         setMessage("This phone cannot read customers.");
       } else if (kind === "index" && rolesOnly) {
@@ -525,11 +526,11 @@ export function CustomerList({
     if (typed !== queryText) setQueryText(typed);
     const parsed = customerSearchQuery(typed);
     if (parsed.kind === "list") {
-      void loadPage(0);
+      void loadBatch(undefined, false);
       return;
     }
     if (parsed.kind === "prefix") {
-      void loadPage(0, parsed.prefix);
+      void loadBatch(parsed.prefix, false);
       return;
     }
     const ticket = ++request.current;
@@ -545,7 +546,7 @@ export function CustomerList({
       setNamePrefix("");
       setMode("phone");
       setHasNext(false);
-      setPage(0);
+      lastDoc.current = null;
       setMessage(found.length === 0 ? "No customer with that phone." : "");
       setStatus("ready");
     } catch (error) {
@@ -565,10 +566,24 @@ export function CustomerList({
 
   useEffect(() => {
     if (gate !== "ready" || !user) return;
-    void loadPage(0);
-    // The list loads once this phone is allowed in. Later pages use the buttons.
+    void loadBatch(undefined, false);
+    // The list loads once this phone is allowed in. Later batches load when the end is in view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gate, user]);
+
+  useEffect(() => {
+    if (rolesOnly || !hasNext || status !== "ready" || pending) return;
+    const node = sentinel.current;
+    if (!node) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      void loadBatch(mode === "name" ? namePrefix : undefined, true);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+    // loadBatch reads the latest cursor from lastDoc.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasNext, status, pending, rolesOnly, mode, namePrefix]);
 
   return (
     <div className={styles.list}>
@@ -597,7 +612,7 @@ export function CustomerList({
             disabled={pending}
             onClick={() => {
               setQueryText("");
-              void loadPage(0);
+              void loadBatch(undefined, false);
             }}
           >
             <Icon name="close" size={16} />
@@ -669,26 +684,9 @@ export function CustomerList({
       </ul>
     </div>
       ) : null}
-      {!rolesOnly && status !== "denied" && status !== "error" && status !== "index" ? (
-        <div className={styles.pager}>
-          <button
-            type="button"
-            className={styles.toolButton}
-            aria-label="Previous page"
-            disabled={status === "loading" || pending || page === 0}
-            onClick={() => void loadPage(page - 1, mode === "name" ? namePrefix : undefined)}
-          >
-            <Icon name="chevron-left" size={16} />
-          </button>
-          <button
-            type="button"
-            className={styles.toolButton}
-            aria-label="Next page"
-            disabled={status === "loading" || pending || !hasNext}
-            onClick={() => void loadPage(page + 1, mode === "name" ? namePrefix : undefined)}
-          >
-            <Icon name="chevron-right" size={16} />
-          </button>
+      {!rolesOnly && status === "ready" && hasNext ? (
+        <div ref={sentinel} className={styles.sentinel} aria-hidden="true">
+          <Shimmer className={styles.hold} />
         </div>
       ) : null}
     </div>
