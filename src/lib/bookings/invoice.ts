@@ -171,23 +171,57 @@ function fillRect(x: number, y: number, w: number, h: number, color: string): st
   return `${color} rg ${x.toFixed(1)} ${y.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f`;
 }
 
-function tentLogo(x: number, y: number, size: number): string {
-  const pad = size * 0.22;
-  const scale = (size - pad * 2) / 28;
-  const tx = x + pad;
-  const ty = y + pad;
+function logoPt(originX: number, originY: number, size: number, sx: number, sy: number): string {
+  const px = originX + (sx / 260) * size;
+  const py = originY + size - (sy / 260) * size;
+  return `${px.toFixed(1)} ${py.toFixed(1)}`;
+}
+
+function logoCircle(originX: number, originY: number, size: number, sx: number, sy: number, sr: number): string {
+  const k = 0.55228475;
+  const cx = originX + (sx / 260) * size;
+  const cy = originY + size - (sy / 260) * size;
+  const r = (sr / 260) * size;
+  const ox = r * k;
   return [
-    `${TEAL} rg ${x.toFixed(1)} ${y.toFixed(1)} ${size.toFixed(1)} ${size.toFixed(1)} re f`,
-    "1 1 1 RG 1.4 w",
-    `${(tx + 14 * scale).toFixed(1)} ${(ty + (28 - 6) * scale).toFixed(1)} m`,
-    `${(tx + 4.5 * scale).toFixed(1)} ${(ty + (28 - 22.5) * scale).toFixed(1)} l`,
-    `${(tx + 23.5 * scale).toFixed(1)} ${(ty + (28 - 22.5) * scale).toFixed(1)} l h S`,
-    `${(tx + 12 * scale).toFixed(1)} ${(ty + (28 - 3.5) * scale).toFixed(1)} m`,
-    `${(tx + 14 * scale).toFixed(1)} ${(ty + (28 - 6) * scale).toFixed(1)} l`,
-    `${(tx + 16 * scale).toFixed(1)} ${(ty + (28 - 3.5) * scale).toFixed(1)} l S`,
-    `${(tx + 10.5 * scale).toFixed(1)} ${(ty + (28 - 22.5) * scale).toFixed(1)} m`,
-    `${(tx + 14 * scale).toFixed(1)} ${(ty + (28 - 14.5) * scale).toFixed(1)} l`,
-    `${(tx + 17.5 * scale).toFixed(1)} ${(ty + (28 - 22.5) * scale).toFixed(1)} l S`,
+    `${(cx + r).toFixed(1)} ${cy.toFixed(1)} m`,
+    `${(cx + r).toFixed(1)} ${(cy + ox).toFixed(1)} ${(cx + ox).toFixed(1)} ${(cy + r).toFixed(1)} ${cx.toFixed(1)} ${(cy + r).toFixed(1)} c`,
+    `${(cx - ox).toFixed(1)} ${(cy + r).toFixed(1)} ${(cx - r).toFixed(1)} ${(cy + ox).toFixed(1)} ${(cx - r).toFixed(1)} ${cy.toFixed(1)} c`,
+    `${(cx - r).toFixed(1)} ${(cy - ox).toFixed(1)} ${(cx - ox).toFixed(1)} ${(cy - r).toFixed(1)} ${cx.toFixed(1)} ${(cy - r).toFixed(1)} c`,
+    `${(cx + ox).toFixed(1)} ${(cy - r).toFixed(1)} ${(cx + r).toFixed(1)} ${(cy - ox).toFixed(1)} ${(cx + r).toFixed(1)} ${cy.toFixed(1)} c`,
+  ].join(" ");
+}
+
+function xdLogo(x: number, y: number, size: number): string {
+  const p = (sx: number, sy: number) => logoPt(x, y, size, sx, sy);
+  return [
+    `${TEAL} rg`,
+    `${logoCircle(x, y, size, 130, 130, 103)}`,
+    `${logoCircle(x, y, size, 130, 130, 88)} f*`,
+    `${logoCircle(x, y, size, 123, 102, 12.5)} f`,
+    `${logoCircle(x, y, size, 138, 82, 8)} f`,
+    `${logoCircle(x, y, size, 121, 73, 4.3)} f`,
+    `${INK} rg`,
+    `${p(67, 102)} m`,
+    `${p(87, 102)} l`,
+    `${p(99, 118.9)} l`,
+    `${p(107, 107.7)} l`,
+    `${p(119.2, 118.6)} l`,
+    `${p(109, 133)} l`,
+    `${p(120.7, 149.5)} l`,
+    `${p(160, 149.5)} l`,
+    `${p(173, 149.5)} ${p(181, 143)} ${p(181, 133)} c`,
+    `${p(181, 123)} ${p(173, 116.5)} ${p(160, 116.5)} c`,
+    `${p(131.9, 116.5)} l`,
+    `${p(140, 102)} l`,
+    `${p(160, 102)} l`,
+    `${p(184, 102)} ${p(198, 114)} ${p(198, 133)} c`,
+    `${p(198, 152)} ${p(184, 164)} ${p(160, 164)} c`,
+    `${p(111, 164)} l`,
+    `${p(99, 147.1)} l`,
+    `${p(87, 164)} l`,
+    `${p(67, 164)} l`,
+    `${p(89, 133)} l h f`,
   ].join("\n");
 }
 
@@ -266,7 +300,7 @@ export function offlineInvoicePdf(input: {
   const gstLabel = gstPercents.size === 1 ? `GST (${[...gstPercents][0]}%)` : "GST";
 
   const ops: string[] = [];
-  ops.push(tentLogo(MARGIN, PAGE_H - MARGIN - 52, 52));
+  ops.push(xdLogo(MARGIN, PAGE_H - MARGIN - 52, 52));
   ops.push(textRight(PAGE_W - MARGIN, PAGE_H - MARGIN - 14, 10, `Invoice for ${booking.id}`, MUTED));
   const billedMax = qr ? 24 : 34;
   const companyX = MARGIN;

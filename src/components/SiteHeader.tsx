@@ -7,6 +7,7 @@ import { useAuth } from "@/components/AuthProvider";
 import { useStaffWatch } from "@/components/StaffSession";
 import { signOutUser } from "@/lib/phoneAuth";
 import { displayPhone, nationalNumber } from "@/lib/phone";
+import { BrandMark } from "./BrandMark";
 import { Icon } from "./Icon";
 import styles from "./SiteHeader.module.css";
 
@@ -145,7 +146,7 @@ export function SiteHeader({
       <div className={styles.inner}>
         <Link href={homeHref} className={styles.brand} onClick={reloadHome}>
           <span className={styles.mark} aria-hidden>
-            <Icon name="tent" size={64} />
+            <BrandMark size={64} />
           </span>
           <span>OG Admins</span>
         </Link>

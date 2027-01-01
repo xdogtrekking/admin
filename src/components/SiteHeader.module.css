@@ -50,10 +50,10 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  color: var(--color-brand-primary);
 }
 
 .mark svg {
+  display: block;
   width: 64px;
   height: 64px;
 }
