@@ -138,6 +138,25 @@
   color: var(--text-gray);
 }
 
+.booked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-12);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: none;
+}
+
+.bookedMonth {
+  margin: 0;
+  font-size: var(--font-size-12);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-gray);
+}
+
 @media (min-width: 480px) {
   /* --bp-sm */
   .metrics {

@@ -1,5 +1,5 @@
 import { Timestamp, collection, getCountFromServer, getDocs } from "firebase/firestore";
-import { bookingFromData, rupees, type BookingDoc } from "@/lib/bookings";
+import { bookingFromData, type BookingDoc } from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
 
 /** Top-level collections the admin already reads. Roles live on customers. */
@@ -48,6 +48,7 @@ export interface MonthRef {
 export interface DayBookings {
   day: number;
   bookings: number;
+  revenue: number;
 }
 
 export interface MonthReport {
@@ -62,6 +63,7 @@ export interface MonthReport {
   days: DayBookings[];
   peakDay: number | null;
   peakBookings: number;
+  peakRevenue: number;
 }
 
 export const analyticsMoneyIds: AnalyticsMoneyId[] = [
@@ -71,12 +73,7 @@ export const analyticsMoneyIds: AnalyticsMoneyId[] = [
   "refundedTotal",
 ];
 
-export const monthMetricIds = [
-  "number of bookings in that month",
-  "total revenue",
-  "average bookings per day",
-  "projected bookings amount",
-] as const;
+export const monthMetricIds = ["Bookings", "Total Revenue", "Avg Bookings", "Proj Bookings"] as const;
 
 export type MonthMetricId = (typeof monthMetricIds)[number];
 
@@ -202,6 +199,7 @@ export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now 
   const days: DayBookings[] = Array.from({ length: daysInMonth }, (_, index) => ({
     day: index + 1,
     bookings: 0,
+    revenue: 0,
   }));
   let bookingsInMonth = 0;
   let totalRevenue = 0;
@@ -211,7 +209,10 @@ export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now 
     if (booking.paid) totalRevenue += booking.amount;
     const day = new Date(booking.createdAt).getUTCDate();
     const slot = days[day - 1];
-    if (slot) slot.bookings += 1;
+    if (slot) {
+      slot.bookings += 1;
+      if (booking.paid) slot.revenue += booking.amount;
+    }
   }
   const current = utcMonthRef(now);
   const relation = compareMonth(ref, current);
@@ -222,9 +223,11 @@ export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now 
     relation > 0 ? 0 : relation < 0 ? bookingsInMonth : Math.round(averageBookingsPerDay * daysInMonth);
   let peakDay: number | null = null;
   let peakBookings = 0;
+  let peakRevenue = 0;
   for (const row of days) {
-    if (row.bookings > peakBookings) {
-      peakBookings = row.bookings;
+    if (row.bookings > peakBookings) peakBookings = row.bookings;
+    if (row.revenue > peakRevenue) {
+      peakRevenue = row.revenue;
       peakDay = row.day;
     }
   }
@@ -240,13 +243,32 @@ export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now 
     days,
     peakDay,
     peakBookings,
+    peakRevenue,
   };
 }
 
+export function bookedRevenueAmount(amount: number): string {
+  return `₹${amount}`;
+}
+
+export function bookedRevenueMonth(ref: MonthRef): string {
+  return new Date(Date.UTC(ref.year, ref.month, 1))
+    .toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" })
+    .toUpperCase();
+}
+
+export function dayHoverLabel(ref: MonthRef, day: number, revenue: number, bookings: number): string {
+  const weekday = new Date(Date.UTC(ref.year, ref.month, day)).toLocaleDateString("en-US", {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  return `${weekday}, Day ${day}: ${bookedRevenueAmount(revenue)} - ${bookings} Bookings`;
+}
+
 export function monthMetricValue(id: MonthMetricId, report: MonthReport): string {
-  if (id === "number of bookings in that month") return String(report.bookingsInMonth);
-  if (id === "total revenue") return rupees(report.totalRevenue);
-  if (id === "average bookings per day") {
+  if (id === "Bookings") return String(report.bookingsInMonth);
+  if (id === "Total Revenue") return bookedRevenueAmount(report.totalRevenue);
+  if (id === "Avg Bookings") {
     const value = report.averageBookingsPerDay;
     return Number.isInteger(value) ? String(value) : value.toFixed(1);
   }

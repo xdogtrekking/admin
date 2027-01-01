@@ -1,15 +1,14 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { rupees } from "@/lib/bookings";
 import { Shimmer } from "@/components/Shimmer";
 import { useStaffGate } from "@/components/StaffShell";
 import {
   analyticsCollections,
-  analyticsMoneyIds,
+  bookedRevenueAmount,
+  bookedRevenueMonth,
   collectionLabel,
   loadAnalytics,
-  moneyLabel,
   monthMetricIds,
   monthLabel,
   monthMetricValue,
@@ -82,7 +81,6 @@ export function AnalyticsMetrics() {
   const failed = state.status === "error";
   const data = state.status === "ready" ? state.data : null;
   const collections = new Map((data?.collections ?? []).map((row) => [row.id, row.value]));
-  const money = new Map((data?.money ?? []).map((row) => [row.id, row.value]));
   const report = useMemo(() => (data ? monthReport(data.bookings, month) : null), [data, month]);
 
   return (
@@ -121,22 +119,19 @@ export function AnalyticsMetrics() {
         ))}
       </ul>
 
-      <DailyBookingsChart report={report} monthLabel={monthLabel(month)} holding={holding} failed={failed} />
+      <section className={styles.booked} aria-label="Booked revenue" aria-busy={holding ? "true" : undefined}>
+        <p className={styles.label}>Booked revenue</p>
+        {holding ? (
+          <Shimmer className={styles.holdValue} />
+        ) : failed || !report ? (
+          <p className={styles.error}>Could not load this amount.</p>
+        ) : (
+          <p className={styles.value}>{bookedRevenueAmount(report.totalRevenue)}</p>
+        )}
+        <p className={styles.bookedMonth}>{bookedRevenueMonth(month)}</p>
+      </section>
 
-      <ul className={styles.metrics} aria-label="Money" aria-busy={holding ? "true" : undefined}>
-        {analyticsMoneyIds.map((id) => (
-          <li key={id} className={styles.card}>
-            <p className={styles.label}>{moneyLabel(id)}</p>
-            {holding ? (
-              <Shimmer className={styles.holdValue} />
-            ) : failed ? (
-              <p className={styles.error}>Could not load this amount.</p>
-            ) : (
-              <p className={styles.value}>{rupees(money.get(id) ?? 0)}</p>
-            )}
-          </li>
-        ))}
-      </ul>
+      <DailyBookingsChart report={report} monthLabel={monthLabel(month)} holding={holding} failed={failed} />
     </div>
   );
 }
