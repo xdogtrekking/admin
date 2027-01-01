@@ -1,10 +1,13 @@
 import { deleteObject, getDownloadURL, listAll, ref, uploadBytes } from "firebase/storage";
 import { getFirebaseStorage } from "@/lib/firebase";
 
+/** Listing, share, and PDP files are content-addressed by asset key. Cache them for a year. */
+const CATALOG_CACHE_CONTROL = "public, max-age=31536000, immutable";
+
 /** Upload a catalogue object and return its HTTPS download URL. */
 export async function uploadCatalogFile(path: string, data: Blob, contentType: string): Promise<string> {
   const object = ref(getFirebaseStorage(), path);
-  await uploadBytes(object, data, { contentType });
+  await uploadBytes(object, data, { contentType, cacheControl: CATALOG_CACHE_CONTROL });
   return getDownloadURL(object);
 }
 
