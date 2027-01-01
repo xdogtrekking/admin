@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { collection, getDocs } from "firebase/firestore";
 import {
+  auditFromData,
   cancelRefundSlice,
   confirmOfflineBooking,
   depositRefundSlice,
@@ -19,12 +21,15 @@ import {
   type BookingStatus,
   type RefundChoice,
 } from "@/lib/bookings";
+import { getFirebaseFirestore } from "@/lib/firebase";
 import { FilePick } from "@/components/FilePick";
 import { Icon } from "@/components/Icon";
 import { OptionMenu } from "@/components/OptionMenu";
 import catalog from "@/components/catalog/shared/catalog.module.css";
 import { BookingQuote, type BookingQuoteHandle } from "./BookingQuote";
 import { BookingStatusStepper, nextBookingStatus } from "./BookingStatus";
+import { Shimmer } from "@/components/Shimmer";
+import styles from "./bookings.module.css";
 
 type Transition = BookingStatus;
 
@@ -43,6 +48,7 @@ export function BookingStatusActions({
 }) {
   const next = nextBookingStatus(booking.type, booking.status, booking.offer);
   const canCancel = booking.status === "requested" || booking.status === "pending" || booking.status === "confirmed";
+  const [seen, setSeen] = useState<BookingStatus[] | null>(booking.status === "cancelled" ? null : []);
   const [target, setTarget] = useState<Transition | null>(null);
   const [busy, setBusy] = useState(false);
   const [customerNotes, setCustomerNotes] = useState("");
@@ -66,6 +72,31 @@ export function BookingStatusActions({
     setRefundAmount("");
     setRefundExternalId("");
   }, [booking.id, booking.status]);
+
+  useEffect(() => {
+    if (booking.status !== "cancelled") {
+      setSeen([]);
+      return;
+    }
+    let closed = false;
+    setSeen(null);
+    void getDocs(collection(getFirebaseFirestore(), "bookings", booking.id, "audits"))
+      .then((snap) => {
+        if (closed) return;
+        const events = snap.docs.flatMap((row) => {
+          const audit = auditFromData(row.id, row.data() as Record<string, unknown>);
+          if (!audit || audit.eventType === "others" || audit.eventType === "cancelled") return [];
+          return [audit.eventType];
+        });
+        setSeen(events);
+      })
+      .catch(() => {
+        if (!closed) setSeen([]);
+      });
+    return () => {
+      closed = true;
+    };
+  }, [booking.id, booking.status, booking.updatedAt]);
 
   useEffect(() => {
     const urls = photos.map((file) => URL.createObjectURL(file));
@@ -216,11 +247,34 @@ export function BookingStatusActions({
 
   return (
     <>
+      {seen == null ? (
+        <div className={styles.statusTrack} aria-busy="true">
+          <nav aria-label="Booking status">
+            <ol className={styles.breadcrumb}>
+              <li className={styles.crumb} data-place="start">
+                <span className={styles.crumbShape}>
+                  <span className={styles.crumbLabel}>
+                    <Shimmer className={styles.holdCrumb} />
+                  </span>
+                </span>
+              </li>
+              <li className={styles.crumb} data-place="end">
+                <span className={styles.crumbShape}>
+                  <span className={styles.crumbLabel}>
+                    <Shimmer className={styles.holdCrumb} />
+                  </span>
+                </span>
+              </li>
+            </ol>
+          </nav>
+        </div>
+      ) : (
       <BookingStatusStepper
         type={booking.type}
         status={booking.status}
         paid={Boolean(booking.payment)}
         offer={booking.offer}
+        seen={seen}
         next={next}
         onNext={(status) => {
           if (status !== next) return;
@@ -229,6 +283,7 @@ export function BookingStatusActions({
         onCancel={canCancel ? () => setTarget("cancelled") : undefined}
         busy={busy}
       />
+      )}
       {target ? (
         <div
           className={catalog.confirmScrim}

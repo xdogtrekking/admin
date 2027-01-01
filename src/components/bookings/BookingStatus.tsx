@@ -34,11 +34,25 @@ function fulfillmentPath(type: BookingType, offer: BookingOffer = "rent"): Booki
  * Buy online: requested → pending → confirmed → delivered → completed.
  * Buy offline: pending → confirmed → delivered → completed.
  * cancelled appears on the breadcrumb when that is the current status.
+ * Online requested → cancelled is direct. Do not insert pending unless that booking reached pending.
  */
-export function statusSteps(type: BookingType, status: BookingStatus, paid = true, offer: BookingOffer = "rent"): BookingStatus[] {
+export function statusSteps(
+  type: BookingType,
+  status: BookingStatus,
+  paid = true,
+  offer: BookingOffer = "rent",
+  seen: readonly BookingStatus[] = [],
+): BookingStatus[] {
   if (status === "cancelled") {
-    if (type === "online") return paid ? ["requested", "pending", "confirmed", "cancelled"] : ["requested", "pending", "cancelled"];
-    return paid ? ["pending", "confirmed", "cancelled"] : ["pending", "cancelled"];
+    const confirmed = paid || seen.includes("confirmed");
+    const pending = confirmed || seen.includes("pending");
+    if (type === "online") {
+      if (confirmed) return ["requested", "pending", "confirmed", "cancelled"];
+      if (pending) return ["requested", "pending", "cancelled"];
+      return ["requested", "cancelled"];
+    }
+    if (confirmed) return ["pending", "confirmed", "cancelled"];
+    return ["pending", "cancelled"];
   }
   return fulfillmentPath(type, offer);
 }
@@ -124,6 +138,7 @@ export function BookingStatusStepper({
   status,
   paid = true,
   offer = "rent",
+  seen = [],
   next = null,
   onNext,
   onCancel,
@@ -133,20 +148,21 @@ export function BookingStatusStepper({
   status: BookingStatus;
   paid?: boolean;
   offer?: BookingOffer;
+  seen?: readonly BookingStatus[];
   next?: BookingStatus | null;
   onNext?: (status: BookingStatus) => void;
   /** When set, a cancelled crumb branches on a second line. */
   onCancel?: () => void;
   busy?: boolean;
 }) {
-  const steps = statusSteps(type, status, paid, offer);
+  const steps = statusSteps(type, status, paid, offer, seen);
   const navRef = useRef<HTMLElement>(null);
   const flowRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLDivElement>(null);
   const [branch, setBranch] = useState<Branch | null>(null);
   const showCancel = Boolean(onCancel) && (status === "requested" || status === "pending" || status === "confirmed");
   const branchFrom = status === "confirmed" ? "confirmed" : status === "requested" ? "requested" : "pending";
-  const branchUnder = status === "confirmed" ? "delivered" : status === "pending" ? "confirmed" : "pending";
+  const branchUnder = status === "confirmed" ? "delivered" : status === "pending" ? "confirmed" : "requested";
 
   useLayoutEffect(() => {
     const flow = flowRef.current;
