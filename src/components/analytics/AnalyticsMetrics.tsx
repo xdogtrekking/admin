@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { rupees } from "@/lib/bookings";
 import { Shimmer } from "@/components/Shimmer";
 import { useStaffGate } from "@/components/StaffShell";
@@ -10,8 +10,16 @@ import {
   collectionLabel,
   loadAnalytics,
   moneyLabel,
+  monthMetricIds,
+  monthLabel,
+  monthMetricValue,
+  monthReport,
+  utcMonthRef,
   type AnalyticsSnapshot,
+  type MonthRef,
 } from "@/lib/analytics/metrics";
+import { DailyBookingsChart } from "./DailyBookingsChart";
+import { MonthPicker } from "./MonthPicker";
 import styles from "./AnalyticsMetrics.module.css";
 
 type LoadState = { status: "loading" } | { status: "ready"; data: AnalyticsSnapshot } | { status: "error" };
@@ -49,6 +57,8 @@ function CountStory({
 
 export function AnalyticsMetrics() {
   const gate = useStaffGate();
+  const monthLabelId = useId();
+  const [month, setMonth] = useState<MonthRef>(() => utcMonthRef());
   const [state, setState] = useState<LoadState>({ status: "loading" });
 
   useEffect(() => {
@@ -73,6 +83,7 @@ export function AnalyticsMetrics() {
   const data = state.status === "ready" ? state.data : null;
   const collections = new Map((data?.collections ?? []).map((row) => [row.id, row.value]));
   const money = new Map((data?.money ?? []).map((row) => [row.id, row.value]));
+  const report = useMemo(() => (data ? monthReport(data.bookings, month) : null), [data, month]);
 
   return (
     <div className={styles.page}>
@@ -87,6 +98,30 @@ export function AnalyticsMetrics() {
           />
         ))}
       </ul>
+
+      <div className={styles.monthRow}>
+        <p id={monthLabelId} className={styles.monthCaption}>
+          Month
+        </p>
+        <MonthPicker value={month} labelledBy={monthLabelId} onChange={setMonth} />
+      </div>
+
+      <ul className={styles.metrics} aria-label="Month report" aria-busy={holding ? "true" : undefined}>
+        {monthMetricIds.map((id) => (
+          <li key={id} className={styles.card}>
+            <p className={styles.label}>{id}</p>
+            {holding ? (
+              <Shimmer className={styles.holdValue} />
+            ) : failed || !report ? (
+              <p className={styles.error}>Could not load this amount.</p>
+            ) : (
+              <p className={styles.value}>{monthMetricValue(id, report)}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <DailyBookingsChart report={report} monthLabel={monthLabel(month)} holding={holding} failed={failed} />
 
       <ul className={styles.metrics} aria-label="Money" aria-busy={holding ? "true" : undefined}>
         {analyticsMoneyIds.map((id) => (

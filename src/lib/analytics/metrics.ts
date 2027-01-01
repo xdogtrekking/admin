@@ -1,5 +1,5 @@
 import { Timestamp, collection, getCountFromServer, getDocs } from "firebase/firestore";
-import { bookingFromData, type BookingDoc } from "@/lib/bookings";
+import { bookingFromData, rupees, type BookingDoc } from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
 
 /** Top-level collections the admin already reads. Roles live on customers. */
@@ -27,9 +27,41 @@ export interface MoneyCard {
   value: number;
 }
 
+/** Slim booking row for month reports. Amount is `totalPrices.amount`. */
+export interface AnalyticsBookingRow {
+  createdAt: string;
+  paid: boolean;
+  amount: number;
+}
+
 export interface AnalyticsSnapshot {
   collections: AnalyticsCollectionValue[];
   money: MoneyCard[];
+  bookings: AnalyticsBookingRow[];
+}
+
+export interface MonthRef {
+  year: number;
+  month: number;
+}
+
+export interface DayBookings {
+  day: number;
+  bookings: number;
+}
+
+export interface MonthReport {
+  year: number;
+  month: number;
+  monthLabel: string;
+  daysInMonth: number;
+  bookingsInMonth: number;
+  totalRevenue: number;
+  averageBookingsPerDay: number;
+  projectedBookingsAmount: number;
+  days: DayBookings[];
+  peakDay: number | null;
+  peakBookings: number;
 }
 
 export const analyticsMoneyIds: AnalyticsMoneyId[] = [
@@ -38,6 +70,15 @@ export const analyticsMoneyIds: AnalyticsMoneyId[] = [
   "refundedMonth",
   "refundedTotal",
 ];
+
+export const monthMetricIds = [
+  "number of bookings in that month",
+  "total revenue",
+  "average bookings per day",
+  "projected bookings amount",
+] as const;
+
+export type MonthMetricId = (typeof monthMetricIds)[number];
 
 export function collectionLabel(id: AnalyticsCollectionId): string {
   if (id === "products") return "Products";
@@ -68,6 +109,30 @@ export function utcMonthWindow(now = new Date()): {
   const start = new Date(Date.UTC(year, month, 1));
   const end = new Date(Date.UTC(year, month + 1, 1));
   return { start, end, startIso: start.toISOString(), endIso: end.toISOString() };
+}
+
+export function utcMonthRef(now = new Date()): MonthRef {
+  return { year: now.getUTCFullYear(), month: now.getUTCMonth() };
+}
+
+export function monthKey(ref: MonthRef): string {
+  return `${ref.year}-${String(ref.month + 1).padStart(2, "0")}`;
+}
+
+export function monthLabel(ref: MonthRef): string {
+  return new Date(Date.UTC(ref.year, ref.month, 1)).toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+export function daysInUtcMonth(ref: MonthRef): number {
+  return new Date(Date.UTC(ref.year, ref.month + 1, 0)).getUTCDate();
+}
+
+export function compareMonth(a: MonthRef, b: MonthRef): number {
+  return a.year === b.year ? a.month - b.month : a.year - b.year;
 }
 
 function createdAtIso(value: unknown): string {
@@ -116,6 +181,78 @@ function moneyFrom(bookings: BookingDoc[], startIso: string, endIso: string): Mo
   return analyticsMoneyIds.map((id) => ({ id, value: sums[id] }));
 }
 
+function bookingRows(bookings: BookingDoc[]): AnalyticsBookingRow[] {
+  return bookings.map((booking) => ({
+    createdAt: booking.createdAt,
+    paid: Boolean(booking.payment),
+    amount: booking.totalPrices.amount,
+  }));
+}
+
+/**
+ * Month report from booking `createdAt` (UTC).
+ * Average uses days elapsed in the current month, otherwise days in the month.
+ * Projected bookings amount is the run-rate booking count for the month.
+ * Past months equal the actual count. Future months are 0.
+ */
+export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now = new Date()): MonthReport {
+  const daysInMonth = daysInUtcMonth(ref);
+  const startIso = new Date(Date.UTC(ref.year, ref.month, 1)).toISOString();
+  const endIso = new Date(Date.UTC(ref.year, ref.month + 1, 1)).toISOString();
+  const days: DayBookings[] = Array.from({ length: daysInMonth }, (_, index) => ({
+    day: index + 1,
+    bookings: 0,
+  }));
+  let bookingsInMonth = 0;
+  let totalRevenue = 0;
+  for (const booking of bookings) {
+    if (!inMonth(booking.createdAt, startIso, endIso)) continue;
+    bookingsInMonth += 1;
+    if (booking.paid) totalRevenue += booking.amount;
+    const day = new Date(booking.createdAt).getUTCDate();
+    const slot = days[day - 1];
+    if (slot) slot.bookings += 1;
+  }
+  const current = utcMonthRef(now);
+  const relation = compareMonth(ref, current);
+  const elapsed =
+    relation > 0 ? 0 : relation < 0 ? daysInMonth : Math.min(daysInMonth, Math.max(1, now.getUTCDate()));
+  const averageBookingsPerDay = elapsed === 0 ? 0 : bookingsInMonth / elapsed;
+  const projectedBookingsAmount =
+    relation > 0 ? 0 : relation < 0 ? bookingsInMonth : Math.round(averageBookingsPerDay * daysInMonth);
+  let peakDay: number | null = null;
+  let peakBookings = 0;
+  for (const row of days) {
+    if (row.bookings > peakBookings) {
+      peakBookings = row.bookings;
+      peakDay = row.day;
+    }
+  }
+  return {
+    year: ref.year,
+    month: ref.month,
+    monthLabel: monthLabel(ref),
+    daysInMonth,
+    bookingsInMonth,
+    totalRevenue,
+    averageBookingsPerDay,
+    projectedBookingsAmount,
+    days,
+    peakDay,
+    peakBookings,
+  };
+}
+
+export function monthMetricValue(id: MonthMetricId, report: MonthReport): string {
+  if (id === "number of bookings in that month") return String(report.bookingsInMonth);
+  if (id === "total revenue") return rupees(report.totalRevenue);
+  if (id === "average bookings per day") {
+    const value = report.averageBookingsPerDay;
+    return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  }
+  return String(report.projectedBookingsAmount);
+}
+
 export async function loadAnalytics(): Promise<AnalyticsSnapshot> {
   const { startIso, endIso } = utcMonthWindow();
   const [collections, bookingSnap] = await Promise.all([
@@ -137,5 +274,6 @@ export async function loadAnalytics(): Promise<AnalyticsSnapshot> {
   return {
     collections,
     money: moneyFrom(bookings, startIso, endIso),
+    bookings: bookingRows(bookings),
   };
 }
