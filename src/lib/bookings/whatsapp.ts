@@ -1,3 +1,4 @@
+import { STOREFRONT_ORIGIN } from "@/lib/catalog/urls";
 import { bookingDeskDate } from "./dates";
 import { handoverLabel } from "./handover";
 import { rupees } from "./parse";
@@ -12,6 +13,14 @@ function kind(booking: BookingDoc): "rental" | "buy" {
   return isBuyBooking(booking) ? "buy" : "rental";
 }
 
+function customerBookingUrl(id: string): string {
+  return `${STOREFRONT_ORIGIN}/bookings/detail/?id=${encodeURIComponent(id)}`;
+}
+
+function withCustomerLink(body: string, id: string): string {
+  return `${body}\n\n${customerBookingUrl(id)}`;
+}
+
 /** Prefill for the booking-desk WhatsApp control. Staff still taps send. */
 export function bookingWhatsAppText(booking: BookingDoc, billingName: string): string {
   const name = firstName(billingName);
@@ -23,26 +32,38 @@ export function bookingWhatsAppText(booking: BookingDoc, billingName: string): s
 
   switch (booking.status) {
     case "requested":
-      return `Hi ${name}, we received your ${offer} request *${id}*. We’ll confirm after checking product details and dates.`;
+      return withCustomerLink(
+        `Hi ${name}, we received your ${offer} request *${id}*. We’ll confirm after checking product details and dates.`,
+        id,
+      );
     case "pending":
-      return `Hi ${name}, we’ve attached actual photos of the products you requested for ${offer} *${id}*. Please review them, make the payment, and send the screenshot back so we can confirm your booking.`;
+      return withCustomerLink(
+        `Hi ${name}, we’ve attached actual photos of the products you requested for ${offer} *${id}*. Please review them, make the payment, and send the screenshot back so we can confirm your booking.`,
+        id,
+      );
     case "confirmed":
-      return isBuyBooking(booking)
-        ? `Hi ${name}, your buy *${id}* is confirmed. ${handover}. ${delivery}.`
-        : `Hi ${name}, your rental *${id}* is confirmed. ${handover}. Out ${delivery}. Back ${pickup}.`;
+      return withCustomerLink(
+        isBuyBooking(booking)
+          ? `Hi ${name}, your buy *${id}* is confirmed. ${handover}. ${delivery}.`
+          : `Hi ${name}, your rental *${id}* is confirmed. ${handover}. Out ${delivery}. Back ${pickup}.`,
+        id,
+      );
     case "delivered":
-      return isBuyBooking(booking)
-        ? `Hi ${name}, your buy *${id}* has been delivered.`
-        : `Hi ${name}, your rental *${id}* has been delivered. Return on ${pickup}.`;
+      return withCustomerLink(
+        isBuyBooking(booking)
+          ? `Hi ${name}, your buy *${id}* has been delivered.`
+          : `Hi ${name}, your rental *${id}* has been delivered. Return on ${pickup}.`,
+        id,
+      );
     case "returned":
-      return `Hi ${name}, we collected the gear for rental *${id}*. Thank you.`;
+      return withCustomerLink(`Hi ${name}, we collected the gear for rental *${id}*. Thank you.`, id);
     case "completed":
-      return `Hi ${name}, your ${offer} *${id}* is complete. Thank you.`;
+      return withCustomerLink(`Hi ${name}, your ${offer} *${id}* is complete. Thank you.`, id);
     case "cancelled": {
       const base = `Hi ${name}, your ${offer} *${id}* is cancelled.`;
       const refund = booking.refund?.amount;
-      if (refund != null && refund > 0) return `${base} Refund: ${rupees(refund)}.`;
-      return base;
+      const line = refund != null && refund > 0 ? `${base} Refund: ${rupees(refund)}.` : base;
+      return withCustomerLink(line, id);
     }
   }
 }
