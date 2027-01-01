@@ -1,11 +1,4 @@
-import {
-  Timestamp,
-  collection,
-  getCountFromServer,
-  getDocs,
-  query,
-  where,
-} from "firebase/firestore";
+import { Timestamp, collection, getCountFromServer, getDocs } from "firebase/firestore";
 import { bookingFromData, type BookingDoc } from "@/lib/bookings";
 import { getFirebaseFirestore } from "@/lib/firebase";
 
@@ -22,20 +15,7 @@ export const analyticsCollections = [
 
 export type AnalyticsCollectionId = (typeof analyticsCollections)[number];
 
-/** Slim count ids. Bookings only. */
-export type AnalyticsCountId = "bookingsMonth";
-
 export type AnalyticsMoneyId = "revenueMonth" | "revenueTotal" | "refundedMonth" | "refundedTotal";
-
-export interface AnalyticsCountQuery {
-  id: AnalyticsCountId;
-  collection: "bookings";
-}
-
-export interface AnalyticsCountValue {
-  id: AnalyticsCountId;
-  value: number;
-}
 
 export interface AnalyticsCollectionValue {
   id: AnalyticsCollectionId;
@@ -49,12 +29,8 @@ export interface MoneyCard {
 
 export interface AnalyticsSnapshot {
   collections: AnalyticsCollectionValue[];
-  counts: AnalyticsCountValue[];
   money: MoneyCard[];
 }
-
-/** Named-query registry. Count cards only. */
-export const analyticsCountQueries: AnalyticsCountQuery[] = [{ id: "bookingsMonth", collection: "bookings" }];
 
 export const analyticsMoneyIds: AnalyticsMoneyId[] = [
   "revenueMonth",
@@ -71,10 +47,6 @@ export function collectionLabel(id: AnalyticsCollectionId): string {
   if (id === "tags") return "Tags";
   if (id === "collections") return "Collections";
   return "Combos";
-}
-
-export function countLabel(_id: AnalyticsCountId): string {
-  return "Bookings this month";
 }
 
 export function moneyLabel(id: AnalyticsMoneyId): string {
@@ -123,17 +95,6 @@ async function countCollection(name: AnalyticsCollectionId): Promise<number> {
   return snap.data().count;
 }
 
-async function countBookingsMonth(start: Date, end: Date, startIso: string, endIso: string): Promise<number> {
-  const ref = collection(getFirebaseFirestore(), "bookings");
-  const [stamped, iso] = await Promise.all([
-    getCountFromServer(
-      query(ref, where("createdAt", ">=", Timestamp.fromDate(start)), where("createdAt", "<", Timestamp.fromDate(end))),
-    ),
-    getCountFromServer(query(ref, where("createdAt", ">=", startIso), where("createdAt", "<", endIso))),
-  ]);
-  return stamped.data().count + iso.data().count;
-}
-
 function moneyFrom(bookings: BookingDoc[], startIso: string, endIso: string): MoneyCard[] {
   const sums = {
     revenueMonth: 0,
@@ -156,8 +117,8 @@ function moneyFrom(bookings: BookingDoc[], startIso: string, endIso: string): Mo
 }
 
 export async function loadAnalytics(): Promise<AnalyticsSnapshot> {
-  const { start, end, startIso, endIso } = utcMonthWindow();
-  const [collections, counts, bookingSnap] = await Promise.all([
+  const { startIso, endIso } = utcMonthWindow();
+  const [collections, bookingSnap] = await Promise.all([
     Promise.all(
       analyticsCollections.map(async (id) => {
         try {
@@ -167,12 +128,6 @@ export async function loadAnalytics(): Promise<AnalyticsSnapshot> {
         }
       }),
     ),
-    Promise.all(
-      analyticsCountQueries.map(async (metric) => ({
-        id: metric.id,
-        value: await countBookingsMonth(start, end, startIso, endIso),
-      })),
-    ),
     getDocs(collection(getFirebaseFirestore(), "bookings")),
   ]);
   const bookings = bookingSnap.docs.flatMap((row) => {
@@ -181,7 +136,6 @@ export async function loadAnalytics(): Promise<AnalyticsSnapshot> {
   });
   return {
     collections,
-    counts,
     money: moneyFrom(bookings, startIso, endIso),
   };
 }

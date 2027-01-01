@@ -6,10 +6,8 @@ import { Shimmer } from "@/components/Shimmer";
 import { useStaffGate } from "@/components/StaffShell";
 import {
   analyticsCollections,
-  analyticsCountQueries,
   analyticsMoneyIds,
   collectionLabel,
-  countLabel,
   loadAnalytics,
   moneyLabel,
   type AnalyticsSnapshot,
@@ -74,7 +72,6 @@ export function AnalyticsMetrics() {
   const failed = state.status === "error";
   const data = state.status === "ready" ? state.data : null;
   const collections = new Map((data?.collections ?? []).map((row) => [row.id, row.value]));
-  const counts = new Map((data?.counts ?? []).map((row) => [row.id, row.value]));
   const money = new Map((data?.money ?? []).map((row) => [row.id, row.value]));
 
   return (
@@ -87,15 +84,6 @@ export function AnalyticsMetrics() {
             holding={holding}
             failed={failed}
             value={collections.get(id) ?? null}
-          />
-        ))}
-        {analyticsCountQueries.map((query) => (
-          <CountStory
-            key={query.id}
-            label={countLabel(query.id)}
-            holding={holding}
-            failed={failed}
-            value={failed ? null : (counts.get(query.id) ?? 0)}
           />
         ))}
       </ul>

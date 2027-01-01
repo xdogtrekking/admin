@@ -131,6 +131,10 @@
 
 @media (min-width: 744px) {
   /* --bp-md */
+  .counts {
+    justify-content: center;
+  }
+
   .metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
