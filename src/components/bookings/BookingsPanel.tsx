@@ -364,7 +364,7 @@ function BookingsTable({
                     </span>
                     <span>
                       <span className={styles.cellLabel}>Handover</span>
-                      {handoverLabel(row.handover)} · {row.offer}
+                      {handoverLabel(row.handover)}
                     </span>
                     <span>
                       <span className={styles.cellLabel}>Status</span>
