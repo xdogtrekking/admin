@@ -1,53 +1,63 @@
+/* Circle + label matches website CategoryPills. Wrap instead of sideways scroll. */
 .counts {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-8);
+  gap: var(--space-16);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.count {
-  box-sizing: border-box;
+.story {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  /* Four squares per phone row: eight counts wrap to two lines. Square = 1:1. */
-  width: calc((100% - 3 * var(--space-8)) / 4);
-  aspect-ratio: 1 / 1;
+  gap: var(--space-8);
+  width: calc(var(--space-48) + var(--space-24));
   min-width: 0;
-  padding: var(--space-4);
-  overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  box-shadow: none;
+  color: var(--text-dark);
+  text-align: center;
 }
 
-.countLabel {
-  margin: 0;
+.ring {
+  display: grid;
+  place-items: center;
+  width: calc(var(--space-48) + var(--space-8));
+  height: calc(var(--space-48) + var(--space-8));
+  padding: var(--space-2);
+  border: 2px solid transparent;
+  border-radius: var(--radius-circle);
+  background: var(--bg-card);
+}
+
+.circle {
+  width: var(--space-48);
+  height: var(--space-48);
+  border-radius: var(--radius-circle);
+  background: var(--color-brand-soft);
+  display: grid;
+  place-items: center;
+  color: var(--color-ink-secondary);
+}
+
+.storyLabel {
   max-width: 100%;
-  font-size: var(--font-size-11);
+  font-size: var(--font-size-14);
   font-weight: var(--font-weight-medium);
   line-height: var(--line-height-tight);
-  color: var(--text-gray);
-  text-align: center;
+  color: var(--color-ink-primary);
   overflow-wrap: anywhere;
 }
 
 .countValue {
-  margin: 0;
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-tight);
-  color: var(--text-dark);
+  color: var(--color-ink-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .countError {
-  margin: 0;
   font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
   color: var(--error-red);
@@ -114,10 +124,6 @@
 
 @media (min-width: 480px) {
   /* --bp-sm */
-  .count {
-    width: calc((100% - 5 * var(--space-8)) / 6);
-  }
-
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -125,10 +131,6 @@
 
 @media (min-width: 744px) {
   /* --bp-md */
-  .count {
-    width: calc((100% - 7 * var(--space-8)) / 8);
-  }
-
   .metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

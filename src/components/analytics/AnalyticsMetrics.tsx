@@ -18,6 +18,37 @@ import styles from "./AnalyticsMetrics.module.css";
 
 type LoadState = { status: "loading" } | { status: "ready"; data: AnalyticsSnapshot } | { status: "error" };
 
+function CountStory({
+  label,
+  holding,
+  failed,
+  value,
+}: {
+  label: string;
+  holding: boolean;
+  failed: boolean;
+  value: number | null;
+}) {
+  return (
+    <li className={styles.story}>
+      <span className={styles.ring} aria-hidden={holding ? true : undefined}>
+        <span className={styles.circle}>
+          {holding ? (
+            <Shimmer className={styles.holdCount} />
+          ) : failed || value == null ? (
+            <span className={styles.countError} title="Could not load this count.">
+              —
+            </span>
+          ) : (
+            <span className={styles.countValue}>{value}</span>
+          )}
+        </span>
+      </span>
+      <span className={styles.storyLabel}>{label}</span>
+    </li>
+  );
+}
+
 export function AnalyticsMetrics() {
   const gate = useStaffGate();
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -49,41 +80,24 @@ export function AnalyticsMetrics() {
   return (
     <div className={styles.page}>
       <ul className={styles.counts} aria-label="Counts" aria-busy={holding ? "true" : undefined}>
-        {analyticsCollections.map((id) => {
-          const value = collections.get(id);
-          const label = collectionLabel(id);
-          return (
-            <li key={id} className={styles.count}>
-              <p className={styles.countLabel}>{label}</p>
-              {holding ? (
-                <Shimmer className={styles.holdCount} />
-              ) : failed || value == null ? (
-                <p className={styles.countError} title="Could not load this count.">
-                  —
-                </p>
-              ) : (
-                <p className={styles.countValue}>{value}</p>
-              )}
-            </li>
-          );
-        })}
-        {analyticsCountQueries.map((query) => {
-          const label = countLabel(query.id);
-          return (
-            <li key={query.id} className={styles.count}>
-              <p className={styles.countLabel}>{label}</p>
-              {holding ? (
-                <Shimmer className={styles.holdCount} />
-              ) : failed ? (
-                <p className={styles.countError} title="Could not load this count.">
-                  —
-                </p>
-              ) : (
-                <p className={styles.countValue}>{counts.get(query.id) ?? 0}</p>
-              )}
-            </li>
-          );
-        })}
+        {analyticsCollections.map((id) => (
+          <CountStory
+            key={id}
+            label={collectionLabel(id)}
+            holding={holding}
+            failed={failed}
+            value={collections.get(id) ?? null}
+          />
+        ))}
+        {analyticsCountQueries.map((query) => (
+          <CountStory
+            key={query.id}
+            label={countLabel(query.id)}
+            holding={holding}
+            failed={failed}
+            value={failed ? null : (counts.get(query.id) ?? 0)}
+          />
+        ))}
       </ul>
 
       <ul className={styles.metrics} aria-label="Money" aria-busy={holding ? "true" : undefined}>
