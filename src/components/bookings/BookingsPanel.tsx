@@ -29,7 +29,6 @@ import { DayPicker } from "@/components/DayPicker";
 import { OptionMenu } from "@/components/OptionMenu";
 import { Shimmer } from "@/components/Shimmer";
 import catalog from "@/components/catalog/shared/catalog.module.css";
-import { BookingStatusIcon } from "./BookingStatus";
 import styles from "./bookings.module.css";
 
 const STATUS_FILTERS = ["all", ...BOOKING_STATUSES] as const;
@@ -367,10 +366,11 @@ function BookingsTable({
                       <span className={styles.cellLabel}>Handover</span>
                       {handoverLabel(row.handover)} · {row.offer}
                     </span>
-                    <span className={styles.statusMark} data-status={row.status}>
-                      <BookingStatusIcon status={row.status} />
+                    <span>
                       <span className={styles.cellLabel}>Status</span>
-                      <span>{row.status}</span>
+                      <span className={styles.statusPill} data-status={row.status}>
+                        {row.status}
+                      </span>
                     </span>
                     <span className={styles.listWhen}>
                       <span className={styles.cellLabel}>{handoverStartName(row.handover)}</span>

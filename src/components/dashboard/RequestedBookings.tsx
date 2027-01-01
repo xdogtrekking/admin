@@ -1,7 +1,6 @@
 import { openAppPath } from "@/lib/appPath";
 import { bookingDays, bookingPickupDate, bookingTableWhen, bookingsDetailPath, handoverEndName, handoverStartName, isBuyBooking, rupees, type BookingDoc } from "@/lib/bookings";
 import { Shimmer } from "@/components/Shimmer";
-import { BookingStatusIcon } from "@/components/bookings/BookingStatus";
 import list from "@/components/bookings/bookings.module.css";
 import styles from "@/app/dashboard/page.module.css";
 
@@ -79,10 +78,11 @@ function RequestedTable({ rows, names }: { rows: BookingDoc[]; names: Record<str
                   <span className={list.cellLabel}>Customer</span>
                   {names[row.customerId] || row.customerId}
                 </span>
-                <span className={list.statusMark} data-status={row.status}>
-                  <BookingStatusIcon status={row.status} />
+                <span>
                   <span className={list.cellLabel}>Status</span>
-                  <span>{row.status}</span>
+                  <span className={list.statusPill} data-status={row.status}>
+                    {row.status}
+                  </span>
                 </span>
                 <span className={list.listWhen}>
                   <span className={list.cellLabel}>{handoverStartName(row.handover)}</span>
