@@ -1077,3 +1077,14 @@ button.datePoint:focus-visible {
   height: auto;
   object-fit: contain;
 }
+
+.statusConfirm {
+  max-height: calc(100vh - var(--space-32));
+  overflow-y: auto;
+}
+
+.popupNotes {
+  min-height: calc(2 * var(--font-size-14) * var(--line-height-body) + 2 * var(--space-8));
+  overflow: hidden;
+  resize: vertical;
+}

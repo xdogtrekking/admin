@@ -79,6 +79,7 @@ export function BookingQuoteProvider({
   booking,
   disabled = false,
   hideSave = false,
+  hidePrices = false,
   onSaved,
   onError,
   children,
@@ -86,6 +87,7 @@ export function BookingQuoteProvider({
   booking: BookingDoc;
   disabled?: boolean;
   hideSave?: boolean;
+  hidePrices?: boolean;
   onSaved?: (booking: BookingDoc) => Promise<void> | void;
   onError: (message: string) => void;
   children: ReactNode;
@@ -137,9 +139,21 @@ export function BookingQuoteProvider({
       onError(`${handoverEndName(booking.handover)} time must be on or after ${startName} time.`);
       return null;
     }
-    const delivery = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryDraft);
-    const pickup = buy || storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupDraft);
-    const security = buy ? { ok: true as const, value: 0 } : parseMoneyInput(securityDraft);
+    const delivery = hidePrices
+      ? { ok: true as const, value: booking.totalPrices.delivery }
+      : storePickup
+        ? { ok: true as const, value: 0 }
+        : parseMoneyInput(deliveryDraft);
+    const pickup = hidePrices
+      ? { ok: true as const, value: isBuyBooking(booking) ? 0 : booking.totalPrices.pickup }
+      : buy || storePickup
+        ? { ok: true as const, value: 0 }
+        : parseMoneyInput(pickupDraft);
+    const security = hidePrices
+      ? { ok: true as const, value: isBuyBooking(booking) ? 0 : booking.totalPrices.security }
+      : buy
+        ? { ok: true as const, value: 0 }
+        : parseMoneyInput(securityDraft);
     if (!delivery.ok) {
       onError(delivery.error);
       return null;
@@ -343,24 +357,32 @@ export const BookingQuote = forwardRef<
     booking: BookingDoc;
     disabled?: boolean;
     hideSave?: boolean;
+    hidePrices?: boolean;
     onSaved?: (booking: BookingDoc) => Promise<void> | void;
     onError: (message: string) => void;
   }
->(function BookingQuote({ booking, disabled, hideSave, onSaved, onError }, ref) {
+>(function BookingQuote({ booking, disabled, hideSave, hidePrices, onSaved, onError }, ref) {
   return (
-    <BookingQuoteProvider booking={booking} disabled={disabled} hideSave={hideSave} onSaved={onSaved} onError={onError}>
-      <BookingQuoteBody quoteRef={ref} />
+    <BookingQuoteProvider
+      booking={booking}
+      disabled={disabled}
+      hideSave={hideSave}
+      hidePrices={hidePrices}
+      onSaved={onSaved}
+      onError={onError}
+    >
+      <BookingQuoteBody quoteRef={ref} hidePrices={hidePrices} />
     </BookingQuoteProvider>
   );
 });
 
-function BookingQuoteBody({ quoteRef }: { quoteRef: ForwardedRef<BookingQuoteHandle> }) {
+function BookingQuoteBody({ quoteRef, hidePrices = false }: { quoteRef: ForwardedRef<BookingQuoteHandle>; hidePrices?: boolean }) {
   const quote = useQuote();
   useImperativeHandle(quoteRef, () => ({ save: quote.save }));
   return (
     <>
       <BookingQuoteDates />
-      <BookingQuotePrices />
+      {hidePrices ? null : <BookingQuotePrices />}
       <BookingQuoteSave />
     </>
   );

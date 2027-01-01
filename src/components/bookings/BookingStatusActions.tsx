@@ -33,6 +33,11 @@ import styles from "./bookings.module.css";
 
 type Transition = BookingStatus;
 
+function growNotes(field: HTMLTextAreaElement) {
+  field.style.height = "auto";
+  field.style.height = `${field.scrollHeight}px`;
+}
+
 export function BookingStatusActions({
   booking,
   recordedBy,
@@ -291,7 +296,7 @@ export function BookingStatusActions({
             if (event.target === event.currentTarget && !busy) setTarget(null);
           }}
         >
-          <div className={catalog.confirm} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={trap}>
+          <div className={`${catalog.confirm} ${styles.statusConfirm}`} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={trap}>
             <h2 id={titleId} className={catalog.confirmTitle}>
               Move to {target.charAt(0).toUpperCase() + target.slice(1)}
             </h2>
@@ -300,7 +305,7 @@ export function BookingStatusActions({
               <p className={catalog.note}>Check overlapping dates before confirm. The product does not block confirm.</p>
             ) : null}
             {target === "confirmed" ? (
-              <BookingQuote ref={quoteRef} booking={booking} disabled={busy} hideSave onError={onError} />
+              <BookingQuote ref={quoteRef} booking={booking} disabled={busy} hideSave hidePrices onError={onError} />
             ) : null}
             {collectRefund ? <p className={catalog.note}>Refund is none, partial, or full. Amount appears only for partial or full.</p> : null}
             <div className={catalog.fields}>
@@ -352,21 +357,27 @@ export function BookingStatusActions({
               <label className={`${catalog.label} ${catalog.fieldsWide}`}>
                 Customer notes (optional)
                 <textarea
-                  className={catalog.textarea}
+                  className={`${catalog.textarea} ${styles.popupNotes}`}
                   value={customerNotes}
                   disabled={busy}
-                  rows={4}
-                  onChange={(event) => setCustomerNotes(event.target.value)}
+                  rows={2}
+                  onChange={(event) => {
+                    setCustomerNotes(event.target.value);
+                    growNotes(event.currentTarget);
+                  }}
                 />
               </label>
               <label className={`${catalog.label} ${catalog.fieldsWide}`}>
                 Internal notes (optional)
                 <textarea
-                  className={catalog.textarea}
+                  className={`${catalog.textarea} ${styles.popupNotes}`}
                   value={internalNotes}
                   disabled={busy}
-                  rows={4}
-                  onChange={(event) => setInternalNotes(event.target.value)}
+                  rows={2}
+                  onChange={(event) => {
+                    setInternalNotes(event.target.value);
+                    growNotes(event.currentTarget);
+                  }}
                 />
               </label>
               <div className={`${catalog.label} ${catalog.fieldsWide}`}>
