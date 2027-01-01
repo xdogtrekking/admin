@@ -19,7 +19,10 @@ export const metadata: Metadata = {
     telephone: false,
   },
   icons: {
-    icon: [{ url: `${iconBase}/favicon.ico`, sizes: "any" }],
+    icon: [
+      { url: `${iconBase}/favicon.svg`, type: "image/svg+xml" },
+      { url: `${iconBase}/favicon.ico`, sizes: "any" },
+    ],
     apple: [
       { url: `${iconBase}/apple-touch-icon-120x120.png`, sizes: "120x120" },
       { url: `${iconBase}/apple-touch-icon-152x152.png`, sizes: "152x152" },

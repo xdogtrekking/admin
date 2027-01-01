@@ -1,29 +1,28 @@
 #!/usr/bin/env node
 /**
- * White XD mark on a Glacier Teal square.
- * Writes favicon.ico (16, 32, 48) and Apple touch icons (120, 152, 167, 180).
+ * Colour XD mark on white for favicon and Apple touch icons.
+ * Writes favicon.svg, favicon.ico (16, 32, 48), and Apple touch icons (120, 152, 167, 180).
  * Run: node scripts/generate-brand-icons.mjs
  */
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "public");
-const teal = "#0E6F73";
 const source = await readFile(path.join(root, "public/brand/logo.svg"), "utf8");
-const whiteMark = source.replace(/fill="#[0-9A-Fa-f]+"/g, 'fill="#FFFFFF"');
+const white = { r: 255, g: 255, b: 255, alpha: 1 };
 
 const faviconSizes = [16, 32, 48];
 const appleSizes = [120, 152, 167, 180];
 
-async function squarePng(size) {
-  const pad = Math.round(size * 0.12);
+async function colourMark(size, padRatio) {
+  const pad = Math.round(size * padRatio);
   const inner = Math.max(1, size - pad * 2);
-  const mark = await sharp(Buffer.from(whiteMark)).resize(inner, inner).png().toBuffer();
+  const mark = await sharp(Buffer.from(source)).resize(inner, inner).png().toBuffer();
   return sharp({
-    create: { width: size, height: size, channels: 4, background: teal },
+    create: { width: size, height: size, channels: 4, background: white },
   })
     .composite([{ input: mark, left: pad, top: pad }])
     .png()
@@ -53,16 +52,18 @@ function faviconIco(images) {
 }
 
 await mkdir(outDir, { recursive: true });
+await copyFile(path.join(root, "public/brand/logo.svg"), path.join(outDir, "favicon.svg"));
 
 const faviconImages = [];
 for (const size of faviconSizes) {
-  faviconImages.push({ size, buffer: await squarePng(size) });
+  faviconImages.push({ size, buffer: await colourMark(size, 0.04) });
 }
 await writeFile(path.join(outDir, "favicon.ico"), faviconIco(faviconImages));
+console.log("public/favicon.svg");
 console.log("public/favicon.ico");
 
 for (const size of appleSizes) {
   const filePath = path.join(outDir, `apple-touch-icon-${size}x${size}.png`);
-  await writeFile(filePath, await squarePng(size));
+  await writeFile(filePath, await colourMark(size, 0.06));
   console.log(path.relative(root, filePath));
 }
