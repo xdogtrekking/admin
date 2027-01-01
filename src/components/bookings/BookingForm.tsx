@@ -238,6 +238,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   const { user } = useAuth();
   const gate = useStaffGate();
   const [ready, setReady] = useState(false);
+  const [openBreakdown, setOpenBreakdown] = useState(true);
   const [customer, setCustomer] = useState<ChosenCustomer | null>(null);
   const [customerQuery, setCustomerQuery] = useState("");
   const [customerHits, setCustomerHits] = useState<ChosenCustomer[]>([]);
@@ -628,11 +629,23 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
             </div>
           </div>
         </BookingSection>
-        <BookingSection title="Prices & Total">
+        <section className={styles.section}>
+          <div className={styles.breakdownToggle} aria-expanded="true">
+            <span>Breakdown</span>
+            <span className={styles.breakdownChevron} aria-hidden>
+              <Icon name="chevron-down" size={16} />
+            </span>
+          </div>
           <div className={catalog.fields}>
             <Shimmer className={catalog.input} />
             <Shimmer className={catalog.input} />
           </div>
+        </section>
+        <BookingSection title="Total">
+          <p className={styles.breakdownTotal}>
+            <span>Total</span>
+            <Shimmer width="5rem" />
+          </p>
         </BookingSection>
       </div>
     );
@@ -907,130 +920,149 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
       </ul>
       </BookingSection>
 
-      <BookingSection title="Prices & Total">
-      <div className={catalog.fields}>
-        <label className={catalog.label}>
-          {offer === "buy" ? "Sale" : "Rental"}
-          <input className={catalog.input} inputMode="decimal" value={rentalDraft} onChange={(event) => setRentalDraft(event.target.value)} />
-        </label>
-        {offer === "buy" && lines.length > 0 && quotedSale(lines) == null ? (
-          <p className={`${catalog.note} ${catalog.fieldsWide}`}>No buy price is set for these items.</p>
-        ) : null}
-        {offer === "rent" && lines.length > 0 && Number.isInteger(Number(daysDraft)) && Number(daysDraft) >= 1 && quotedRental(lines, Number(daysDraft)) == null ? (
-          <p className={`${catalog.note} ${catalog.fieldsWide}`}>No rental price is set for these days.</p>
-        ) : null}
-        <label className={catalog.label}>
-          <span id={handoverId}>Handover</span>
-          <OptionMenu
-            labelledBy={handoverId}
-            value={handover}
-            options={HANDOVER_OPTIONS}
-            onChange={(value) => {
-              const next = value as HandoverChoice;
-              setHandover(next);
-              if (isStorePickup(next)) {
-                setDeliveryCostDraft("0");
-                setPickupCostDraft("0");
-              }
-            }}
-          />
-        </label>
-        {storePickup ? null : (
-          <label className={catalog.label}>
-            Delivery cost
-            <input className={catalog.input} inputMode="decimal" value={deliveryCostDraft} onChange={(event) => setDeliveryCostDraft(event.target.value)} />
-          </label>
-        )}
-        {offer === "buy" || storePickup ? null : (
-          <label className={catalog.label}>
-            Pickup cost
-            <input className={catalog.input} inputMode="decimal" value={pickupCostDraft} onChange={(event) => setPickupCostDraft(event.target.value)} />
-          </label>
-        )}
-        {offer === "buy" ? null : (
-          <label className={catalog.label}>
-            Security deposit
-            <input className={catalog.input} inputMode="decimal" value={depositDraft} onChange={(event) => setDepositDraft(event.target.value)} />
-          </label>
-        )}
-      </div>
-
-      <div className={styles.breakdown}>
-        <p className={styles.breakdownDays}>
-          {offer === "buy"
-            ? deliveryDate
-              ? "Buy"
-              : "Choose a delivery date."
-            : daysOk
-              ? `${daysCount} ${daysCount === 1 ? "day" : "days"}`
-              : `Choose ${handoverStartName(handover).toLowerCase()} and ${handoverEndName(handover).toLowerCase()} dates.`}
-        </p>
-        {lines.length > 0 ? (
-          <ul className={styles.breakdownList}>
-            {lines.map((line) => {
-              if (offer === "buy") {
-                const amount = lineSale(line);
-                const unit = line.buyPrice ? payableBuy(line.buyPrice) : null;
-                return (
-                  <li key={line.key} className={styles.breakdownLine}>
-                    <p className={styles.breakdownName}>{line.name}</p>
-                    {unit != null && amount != null ? (
-                      <p className={styles.hitMeta}>
-                        {rupees(unit)} × {line.qty} = {rupees(amount)}
-                      </p>
-                    ) : (
-                      <p className={styles.hitMeta}>Line total shows when the item has a buy price.</p>
-                    )}
-                  </li>
-                );
-              }
-              const amount = daysOk ? lineRental(line, daysCount) : null;
-              const perDay = amount != null && line.qty > 0 ? amount / daysCount / line.qty : null;
-              return (
-                <li key={line.key} className={styles.breakdownLine}>
-                  <p className={styles.breakdownName}>{line.name}</p>
-                  {perDay != null && amount != null ? (
-                    <>
-                      <p className={styles.hitMeta}>{rupees(perDay)} per day</p>
-                      <p className={styles.hitMeta}>
-                        {rupees(perDay)} × {daysCount} days × {line.qty} = {rupees(amount)}
-                      </p>
-                    </>
-                  ) : (
-                    <p className={styles.hitMeta}>Line total shows when the dates have a price.</p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        ) : null}
-        <p className={styles.breakdownRow}>
-          <span>{offer === "buy" ? "Sale" : "Rental"}</span>
-          <span>{rentalParsed.ok ? rupees(rentalParsed.value) : "—"}</span>
-        </p>
-        {offer === "buy" ? null : (
-          <p className={styles.breakdownRow}>
-            <span>Security deposit</span>
-            <span>{depositParsed.ok ? rupees(depositParsed.value) : "—"}</span>
-          </p>
-        )}
-        <p className={styles.breakdownRow}>
-          <span>GST</span>
-          <span>{gstPreview != null ? rupees(gstPreview) : "—"}</span>
-        </p>
-        <p className={styles.breakdownRow}>
-          <span>Delivery and Pickup</span>
-          <span>
-            {deliveryParsed.ok && pickupParsed.ok
-              ? rupees(Math.round((deliveryParsed.value + pickupParsed.value) * 100) / 100)
-              : "—"}
+      <section className={styles.section}>
+        <button
+          type="button"
+          className={styles.breakdownToggle}
+          aria-expanded={openBreakdown}
+          aria-controls="booking-form-breakdown-panel"
+          onClick={() => setOpenBreakdown((open) => !open)}
+        >
+          <span>Breakdown</span>
+          <span className={styles.breakdownChevron} aria-hidden>
+            <Icon name="chevron-down" size={16} />
           </span>
-        </p>
+        </button>
+        <div id="booking-form-breakdown-panel" className={styles.fold} data-open={openBreakdown ? "true" : "false"}>
+          <div className={styles.foldInner}>
+            <div className={catalog.fields}>
+              <label className={catalog.label}>
+                {offer === "buy" ? "Sale" : "Rental"}
+                <input className={catalog.input} inputMode="decimal" value={rentalDraft} onChange={(event) => setRentalDraft(event.target.value)} />
+              </label>
+              {offer === "buy" && lines.length > 0 && quotedSale(lines) == null ? (
+                <p className={`${catalog.note} ${catalog.fieldsWide}`}>No buy price is set for these items.</p>
+              ) : null}
+              {offer === "rent" && lines.length > 0 && Number.isInteger(Number(daysDraft)) && Number(daysDraft) >= 1 && quotedRental(lines, Number(daysDraft)) == null ? (
+                <p className={`${catalog.note} ${catalog.fieldsWide}`}>No rental price is set for these days.</p>
+              ) : null}
+              <label className={catalog.label}>
+                <span id={handoverId}>Handover</span>
+                <OptionMenu
+                  labelledBy={handoverId}
+                  value={handover}
+                  options={HANDOVER_OPTIONS}
+                  onChange={(value) => {
+                    const next = value as HandoverChoice;
+                    setHandover(next);
+                    if (isStorePickup(next)) {
+                      setDeliveryCostDraft("0");
+                      setPickupCostDraft("0");
+                    }
+                  }}
+                />
+              </label>
+              {storePickup ? null : (
+                <label className={catalog.label}>
+                  Delivery cost
+                  <input className={catalog.input} inputMode="decimal" value={deliveryCostDraft} onChange={(event) => setDeliveryCostDraft(event.target.value)} />
+                </label>
+              )}
+              {offer === "buy" || storePickup ? null : (
+                <label className={catalog.label}>
+                  Pickup cost
+                  <input className={catalog.input} inputMode="decimal" value={pickupCostDraft} onChange={(event) => setPickupCostDraft(event.target.value)} />
+                </label>
+              )}
+              {offer === "buy" ? null : (
+                <label className={catalog.label}>
+                  Security deposit
+                  <input className={catalog.input} inputMode="decimal" value={depositDraft} onChange={(event) => setDepositDraft(event.target.value)} />
+                </label>
+              )}
+            </div>
+
+            <div className={styles.breakdown}>
+              <p className={styles.breakdownDays}>
+                {offer === "buy"
+                  ? deliveryDate
+                    ? "Buy"
+                    : "Choose a delivery date."
+                  : daysOk
+                    ? `${daysCount} ${daysCount === 1 ? "day" : "days"}`
+                    : `Choose ${handoverStartName(handover).toLowerCase()} and ${handoverEndName(handover).toLowerCase()} dates.`}
+              </p>
+              {lines.length > 0 ? (
+                <ul className={styles.breakdownList}>
+                  {lines.map((line) => {
+                    if (offer === "buy") {
+                      const amount = lineSale(line);
+                      const unit = line.buyPrice ? payableBuy(line.buyPrice) : null;
+                      return (
+                        <li key={line.key} className={styles.breakdownLine}>
+                          <p className={styles.breakdownName}>{line.name}</p>
+                          {unit != null && amount != null ? (
+                            <p className={styles.hitMeta}>
+                              {rupees(unit)} × {line.qty} = {rupees(amount)}
+                            </p>
+                          ) : (
+                            <p className={styles.hitMeta}>Line total shows when the item has a buy price.</p>
+                          )}
+                        </li>
+                      );
+                    }
+                    const amount = daysOk ? lineRental(line, daysCount) : null;
+                    const perDay = amount != null && line.qty > 0 ? amount / daysCount / line.qty : null;
+                    return (
+                      <li key={line.key} className={styles.breakdownLine}>
+                        <p className={styles.breakdownName}>{line.name}</p>
+                        {perDay != null && amount != null ? (
+                          <>
+                            <p className={styles.hitMeta}>{rupees(perDay)} per day</p>
+                            <p className={styles.hitMeta}>
+                              {rupees(perDay)} × {daysCount} days × {line.qty} = {rupees(amount)}
+                            </p>
+                          </>
+                        ) : (
+                          <p className={styles.hitMeta}>Line total shows when the dates have a price.</p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+              <p className={styles.breakdownRow}>
+                <span>{offer === "buy" ? "Sale" : "Rental"}</span>
+                <span>{rentalParsed.ok ? rupees(rentalParsed.value) : "—"}</span>
+              </p>
+              {offer === "buy" ? null : (
+                <p className={styles.breakdownRow}>
+                  <span>Security deposit</span>
+                  <span>{depositParsed.ok ? rupees(depositParsed.value) : "—"}</span>
+                </p>
+              )}
+              <p className={styles.breakdownRow}>
+                <span>GST</span>
+                <span>{gstPreview != null ? rupees(gstPreview) : "—"}</span>
+              </p>
+              <p className={styles.breakdownRow}>
+                <span>Delivery and Pickup</span>
+                <span>
+                  {deliveryParsed.ok && pickupParsed.ok
+                    ? rupees(Math.round((deliveryParsed.value + pickupParsed.value) * 100) / 100)
+                    : "—"}
+                </span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <BookingSection title="Total">
         <p className={styles.breakdownTotal}>
           <span>Total</span>
           <span>{totalPreview == null ? "—" : rupees(totalPreview)}</span>
         </p>
-      </div>
       </BookingSection>
 
       {error ? (

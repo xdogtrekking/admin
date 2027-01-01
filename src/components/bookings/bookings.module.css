@@ -730,6 +730,63 @@ button.datePoint:focus-visible {
   }
 }
 
+.breakdownToggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-16);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--font-size-14);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-dark);
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.breakdownToggle:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+
+.breakdownChevron {
+  display: inline-flex;
+  transition: transform var(--duration-slow) var(--ease-standard);
+}
+
+.breakdownToggle[aria-expanded="true"] .breakdownChevron {
+  transform: rotate(180deg);
+}
+
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--duration-slow) var(--ease-standard);
+}
+
+.fold[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.foldInner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fold,
+  .breakdownChevron {
+    transition: none;
+  }
+}
+
 .breakdown {
   display: flex;
   flex-direction: column;
