@@ -1,3 +1,63 @@
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.count {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  /* Four squares per phone row: eight counts wrap to two lines. Square = 1:1. */
+  width: calc((100% - 3 * var(--space-8)) / 4);
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  padding: var(--space-4);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  box-shadow: none;
+}
+
+.countLabel {
+  margin: 0;
+  max-width: 100%;
+  font-size: var(--font-size-11);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-tight);
+  color: var(--text-gray);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.countValue {
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-tight);
+  color: var(--text-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.countError {
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: var(--font-weight-semibold);
+  color: var(--error-red);
+}
+
+.holdCount {
+  width: var(--space-24);
+  height: calc(var(--font-size-16) * var(--line-height-tight));
+}
+
 .metrics {
   display: grid;
   grid-template-columns: 1fr;
@@ -41,11 +101,6 @@
   color: var(--error-red);
 }
 
-.holdLabel {
-  width: 4.5rem;
-  height: calc(var(--font-size-12) * var(--line-height-body));
-}
-
 .holdValue {
   width: 3rem;
   height: calc(var(--font-size-20) * var(--line-height-tight));
@@ -59,6 +114,10 @@
 
 @media (min-width: 480px) {
   /* --bp-sm */
+  .count {
+    width: calc((100% - 5 * var(--space-8)) / 6);
+  }
+
   .metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -66,6 +125,10 @@
 
 @media (min-width: 744px) {
   /* --bp-md */
+  .count {
+    width: calc((100% - 7 * var(--space-8)) / 8);
+  }
+
   .metrics {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

@@ -48,37 +48,42 @@ export function AnalyticsMetrics() {
 
   return (
     <div className={styles.page}>
-      <ul className={styles.metrics} aria-label="Collections" aria-busy={holding ? "true" : undefined}>
+      <ul className={styles.counts} aria-label="Counts" aria-busy={holding ? "true" : undefined}>
         {analyticsCollections.map((id) => {
           const value = collections.get(id);
+          const label = collectionLabel(id);
           return (
-            <li key={id} className={styles.card}>
-              <p className={styles.label}>{collectionLabel(id)}</p>
+            <li key={id} className={styles.count}>
+              <p className={styles.countLabel}>{label}</p>
               {holding ? (
-                <Shimmer className={styles.holdValue} />
+                <Shimmer className={styles.holdCount} />
               ) : failed || value == null ? (
-                <p className={styles.error}>Could not load this count.</p>
+                <p className={styles.countError} title="Could not load this count.">
+                  —
+                </p>
               ) : (
-                <p className={styles.value}>{value}</p>
+                <p className={styles.countValue}>{value}</p>
               )}
             </li>
           );
         })}
-      </ul>
-
-      <ul className={styles.metrics} aria-label="Bookings" aria-busy={holding ? "true" : undefined}>
-        {analyticsCountQueries.map((query) => (
-          <li key={query.id} className={styles.card}>
-            <p className={styles.label}>{countLabel(query.id)}</p>
-            {holding ? (
-              <Shimmer className={styles.holdValue} />
-            ) : failed ? (
-              <p className={styles.error}>Could not load this count.</p>
-            ) : (
-              <p className={styles.value}>{counts.get(query.id) ?? 0}</p>
-            )}
-          </li>
-        ))}
+        {analyticsCountQueries.map((query) => {
+          const label = countLabel(query.id);
+          return (
+            <li key={query.id} className={styles.count}>
+              <p className={styles.countLabel}>{label}</p>
+              {holding ? (
+                <Shimmer className={styles.holdCount} />
+              ) : failed ? (
+                <p className={styles.countError} title="Could not load this count.">
+                  —
+                </p>
+              ) : (
+                <p className={styles.countValue}>{counts.get(query.id) ?? 0}</p>
+              )}
+            </li>
+          );
+        })}
       </ul>
 
       <ul className={styles.metrics} aria-label="Money" aria-busy={holding ? "true" : undefined}>
