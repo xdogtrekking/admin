@@ -33,7 +33,7 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-4);
   flex-shrink: 0;
   min-width: 0;
   white-space: nowrap;
