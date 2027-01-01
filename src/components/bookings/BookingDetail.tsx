@@ -58,6 +58,7 @@ type LineView = {
   name: string;
   qty: number;
   size: string;
+  securityOverride: number | null;
   gst: number | null;
   dayPrices: { days: number; price: number; discountedPrice?: number }[];
   buyPrice: BuyPrice | null;
@@ -160,6 +161,10 @@ export function BookingDetailHold() {
               </label>
               <label className={catalog.label}>
                 Pickup
+                <Shimmer className={shimmerClass.control} />
+              </label>
+              <label className={catalog.label}>
+                Security deposit
                 <Shimmer className={shimmerClass.control} />
               </label>
             </div>
@@ -294,6 +299,7 @@ async function loadLines(booking: BookingDoc): Promise<LineView[]> {
         name: parsed?.name || catalogId,
         qty: item.qty,
         size: item.size || "",
+        securityOverride: item.securityOverride ?? null,
         gst: parsed?.gst ?? null,
         dayPrices: item.dayPrices ?? parsed?.dayPrices ?? [],
         buyPrice: parsed?.buyPrice ?? null,
@@ -576,6 +582,7 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
                       <span className={styles.hitMeta}>
                         {line.kind} · {line.catalogId}
                         {line.size ? ` · ${line.size}` : ""} · qty {line.qty}
+                        {line.securityOverride != null ? ` · override ${rupees(line.securityOverride)}` : ""}
                       </span>
                     </span>
                   </div>

@@ -93,6 +93,10 @@ function itemFrom(value: unknown, bookingOffer: BookingOffer): BookingItem | nul
   if (offer === "rent") {
     const securityDeposit = money(row.securityDeposit);
     if (securityDeposit != null) item.securityDeposit = securityDeposit;
+    const securityOverride = money(row.securityOverride);
+    if (securityOverride != null && Number.isInteger(securityOverride) && securityOverride >= 0) {
+      item.securityOverride = securityOverride;
+    }
     const dayPrices = dayPricesFrom(row.dayPrices);
     if (dayPrices) item.dayPrices = dayPrices;
   }
@@ -249,10 +253,6 @@ export function bookingPickupDate(booking: BookingDoc): string {
 
 export function bookingDays(booking: BookingDoc): number | null {
   return isBuyBooking(booking) ? null : booking.days;
-}
-
-export function lockedDepositSum(items: BookingItem[]): number {
-  return items.reduce((sum, item) => sum + (item.securityDeposit ?? 0), 0);
 }
 
 export function rupees(amount: number): string {

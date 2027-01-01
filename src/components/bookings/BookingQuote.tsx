@@ -51,6 +51,7 @@ type QuoteState = {
   pickupTime: string;
   deliveryDraft: string;
   pickupDraft: string;
+  securityDraft: string;
   days: number | null;
   storePickup: boolean;
   deliveryTimeId: string;
@@ -62,6 +63,7 @@ type QuoteState = {
   setPickupTime: (value: string) => void;
   setDeliveryDraft: (value: string) => void;
   setPickupDraft: (value: string) => void;
+  setSecurityDraft: (value: string) => void;
   save: () => Promise<BookingDoc | null>;
 };
 
@@ -98,6 +100,7 @@ export function BookingQuoteProvider({
   const [pickupTime, setPickupTime] = useState(buy ? "" : bookingHandoverTime(booking.pickupDate));
   const [deliveryDraft, setDeliveryDraft] = useState(String(booking.totalPrices.delivery));
   const [pickupDraft, setPickupDraft] = useState(buy ? "0" : String(booking.totalPrices.pickup));
+  const [securityDraft, setSecurityDraft] = useState(buy ? "0" : String(booking.totalPrices.security));
   const [busy, setBusy] = useState(false);
   const days = buy ? null : rentalDays(deliveryDate, pickupDate);
   const storePickup = isStorePickup(booking.handover);
@@ -109,6 +112,7 @@ export function BookingQuoteProvider({
     setPickupTime(isBuyBooking(booking) ? "" : bookingHandoverTime(booking.pickupDate));
     setDeliveryDraft(String(booking.totalPrices.delivery));
     setPickupDraft(isBuyBooking(booking) ? "0" : String(booking.totalPrices.pickup));
+    setSecurityDraft(isBuyBooking(booking) ? "0" : String(booking.totalPrices.security));
   }, [booking]);
 
   async function save(): Promise<BookingDoc | null> {
@@ -135,12 +139,17 @@ export function BookingQuoteProvider({
     }
     const delivery = storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(deliveryDraft);
     const pickup = buy || storePickup ? { ok: true as const, value: 0 } : parseMoneyInput(pickupDraft);
+    const security = buy ? { ok: true as const, value: 0 } : parseMoneyInput(securityDraft);
     if (!delivery.ok) {
       onError(delivery.error);
       return null;
     }
     if (!pickup.ok) {
       onError(pickup.error);
+      return null;
+    }
+    if (!security.ok) {
+      onError(security.error);
       return null;
     }
     setBusy(true);
@@ -159,6 +168,7 @@ export function BookingQuoteProvider({
               days: days ?? 0,
               delivery: deliveryForHandover(booking.handover, delivery.value),
               pickup: pickupForHandover(booking.handover, pickup.value),
+              security: security.value,
             },
       );
       await onSaved?.(next);
@@ -188,6 +198,7 @@ export function BookingQuoteProvider({
         pickupTime,
         deliveryDraft,
         pickupDraft,
+        securityDraft,
         days,
         storePickup,
         deliveryTimeId,
@@ -199,6 +210,7 @@ export function BookingQuoteProvider({
         setPickupTime,
         setDeliveryDraft,
         setPickupDraft,
+        setSecurityDraft,
         save,
       }}
     >
@@ -216,8 +228,8 @@ export function BookingQuoteDates() {
         {buy
           ? "Set delivery time before confirm. Sale stays locked."
           : quote.storePickup
-            ? "Set pickup and dropoff times before confirm. Rental and deposit stay locked."
-            : "Set delivery and pickup times before confirm. Rental and deposit stay locked."}
+            ? "Set pickup and dropoff times before confirm. Rental stays locked."
+            : "Set delivery and pickup times before confirm. Rental stays locked."}
       </p>
       {buy ? (
         <label className={catalog.label}>
@@ -266,7 +278,7 @@ export function BookingQuoteDates() {
 
 export function BookingQuoteSave() {
   const quote = useQuote();
-  if (quote.hideSave || quote.storePickup) return null;
+  if (quote.hideSave || (quote.storePickup && isBuyBooking(quote.booking))) return null;
   return (
     <div className={catalog.formActions}>
       <button type="button" className={catalog.ghost} disabled={quote.disabled || quote.busy} onClick={() => void quote.save()}>
@@ -279,30 +291,45 @@ export function BookingQuoteSave() {
 export function BookingQuotePrices() {
   const quote = useQuote();
   const buy = isBuyBooking(quote.booking);
-  if (quote.storePickup) {
-    return <p className={catalog.note}>{buy ? "Store pickup has no delivery price." : "Store pickup has no pickup or dropoff price."}</p>;
-  }
   return (
     <div className={styles.priceStack}>
-      <label className={catalog.label}>
-        Delivery
-        <input
-          className={catalog.input}
-          inputMode="decimal"
-          value={quote.deliveryDraft}
-          disabled={quote.disabled || quote.busy}
-          onChange={(event) => quote.setDeliveryDraft(event.target.value)}
-        />
-      </label>
+      {quote.storePickup ? (
+        <p className={catalog.note}>{buy ? "Store pickup has no delivery price." : "Store pickup has no pickup or dropoff price."}</p>
+      ) : (
+        <>
+          <label className={catalog.label}>
+            Delivery
+            <input
+              className={catalog.input}
+              inputMode="decimal"
+              value={quote.deliveryDraft}
+              disabled={quote.disabled || quote.busy}
+              onChange={(event) => quote.setDeliveryDraft(event.target.value)}
+            />
+          </label>
+          {buy ? null : (
+            <label className={catalog.label}>
+              Pickup
+              <input
+                className={catalog.input}
+                inputMode="decimal"
+                value={quote.pickupDraft}
+                disabled={quote.disabled || quote.busy}
+                onChange={(event) => quote.setPickupDraft(event.target.value)}
+              />
+            </label>
+          )}
+        </>
+      )}
       {buy ? null : (
         <label className={catalog.label}>
-          Pickup
+          Security deposit
           <input
             className={catalog.input}
             inputMode="decimal"
-            value={quote.pickupDraft}
+            value={quote.securityDraft}
             disabled={quote.disabled || quote.busy}
-            onChange={(event) => quote.setPickupDraft(event.target.value)}
+            onChange={(event) => quote.setSecurityDraft(event.target.value)}
           />
         </label>
       )}

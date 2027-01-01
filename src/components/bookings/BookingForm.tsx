@@ -21,8 +21,8 @@ import {
   handoverValue,
   isStorePickup,
   pickupForHandover,
+  chargedSecurity,
   createPendingOffline,
-  lockedDepositSum,
   newBookingId,
   parseMoneyInput,
   rentalDays,
@@ -63,6 +63,7 @@ type DraftLine = {
   size: string;
   sizes: string[];
   securityDeposit: number | null;
+  securityOverride: number | null;
   gst: number | null;
   dayPrices: DayPrice[];
   buy: boolean;
@@ -168,6 +169,7 @@ function lineToItem(line: DraftLine, offer: BookingOffer): BookingItem | null {
   }
   if (offer === "rent") {
     if (line.securityDeposit != null) item.securityDeposit = line.securityDeposit;
+    if (line.securityOverride != null) item.securityOverride = line.securityOverride;
     if (line.dayPrices.length > 0) item.dayPrices = line.dayPrices.slice(0, 12);
   }
   return item;
@@ -224,6 +226,7 @@ async function catalogLine(kind: "product" | "combo", id: string, qty: number, s
     size: sizes.includes(size) ? size : (sizes[0] ?? ""),
     sizes,
     securityDeposit: moneyFrom(data.securityDeposit),
+    securityOverride: null,
     gst: parsed.gst,
     dayPrices: parsed.dayPrices,
     buy: parsed.buy,
@@ -269,7 +272,18 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
     const item = lineToItem(line, offer);
     return item ? [item] : [];
   });
-  const depositSum = lockedDepositSum(items);
+  const daysCountForSecurity = Number(daysDraft);
+  const computedSecurity =
+    offer === "rent" && Number.isInteger(daysCountForSecurity) && daysCountForSecurity >= 1
+      ? chargedSecurity(
+          lines.map((line) => ({
+            rental: lineRental(line, daysCountForSecurity),
+            ...(line.securityOverride != null ? { securityOverride: line.securityOverride } : {}),
+          })),
+        )
+      : offer === "rent" && lines.length === 0
+        ? 0
+        : null;
 
   useEffect(() => {
     if (gate !== "ready") return;
@@ -355,8 +369,12 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
   }, [derivedDays]);
 
   useEffect(() => {
-    setDepositDraft(String(depositSum));
-  }, [depositSum]);
+    if (offer === "buy") {
+      setDepositDraft("0");
+      return;
+    }
+    setDepositDraft(computedSecurity == null ? "" : String(computedSecurity));
+  }, [computedSecurity, offer]);
 
   useEffect(() => {
     if (offer === "buy") {
@@ -854,7 +872,7 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
                 <span className={styles.hitName}>{line.name}</span>
                 <p className={styles.hitMeta}>
                   {line.kind} · {line.catalogId}
-                  {offer === "rent" && line.securityDeposit != null ? ` · deposit ${rupees(line.securityDeposit)}` : ""}
+                  {offer === "rent" && line.securityOverride != null ? ` · override ${rupees(line.securityOverride)}` : ""}
                 </p>
               </div>
               <div className={styles.itemActions}>
@@ -898,17 +916,40 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
                 </div>
               </div>
             </div>
-            {line.sizes.length > 0 ? (
+            {line.sizes.length > 0 || offer === "rent" ? (
               <div className={styles.itemFields}>
-                <label className={catalog.label}>
-                  <span id={`${line.key}-size`}>Size</span>
-                  <OptionMenu
-                    labelledBy={`${line.key}-size`}
-                    value={line.size || line.sizes[0] || ""}
-                    options={line.sizes}
-                    onChange={(size) => setLines((current) => current.map((row) => (row.key === line.key ? { ...row, size } : row)))}
-                  />
-                </label>
+                {line.sizes.length > 0 ? (
+                  <label className={catalog.label}>
+                    <span id={`${line.key}-size`}>Size</span>
+                    <OptionMenu
+                      labelledBy={`${line.key}-size`}
+                      value={line.size || line.sizes[0] || ""}
+                      options={line.sizes}
+                      onChange={(size) => setLines((current) => current.map((row) => (row.key === line.key ? { ...row, size } : row)))}
+                    />
+                  </label>
+                ) : null}
+                {offer === "rent" ? (
+                  <label className={catalog.label}>
+                    Security override
+                    <input
+                      className={catalog.input}
+                      inputMode="numeric"
+                      value={line.securityOverride == null ? "" : String(line.securityOverride)}
+                      onChange={(event) => {
+                        const raw = event.target.value.trim();
+                        const next = raw === "" ? null : Number(raw);
+                        setLines((current) =>
+                          current.map((row) =>
+                            row.key === line.key
+                              ? { ...row, securityOverride: next != null && Number.isInteger(next) && next >= 0 ? next : row.securityOverride }
+                              : row,
+                          ),
+                        );
+                      }}
+                    />
+                  </label>
+                ) : null}
               </div>
             ) : null}
           </li>

@@ -30,6 +30,7 @@ function itemWrite(item: BookingItem): Record<string, unknown> {
   if (item.size) row.size = item.size;
   if (item.offer === "rent") {
     if (item.securityDeposit != null) row.securityDeposit = item.securityDeposit;
+    if (item.securityOverride != null) row.securityOverride = item.securityOverride;
     if (item.dayPrices && item.dayPrices.length > 0) {
       row.dayPrices = item.dayPrices.map(dayPriceWrite);
     }
@@ -172,7 +173,7 @@ function methodFromNotes(notes: string | undefined, fallback: OfflinePaymentMeth
   return fallback;
 }
 
-/** Staff set delivery while the booking is still requested or pending. Sale, rental, and security stay locked. */
+/** Staff set delivery, pickup, and security while the booking is still requested or pending. Sale and rental stay locked. */
 export async function savePreConfirmQuote(input: {
   booking: BookingDoc;
   deliveryDate: string;
@@ -180,6 +181,7 @@ export async function savePreConfirmQuote(input: {
   days?: number;
   delivery: number;
   pickup?: number;
+  security?: number;
 }): Promise<BookingDoc> {
   if (input.booking.status !== "requested" && input.booking.status !== "pending") {
     throw new Error("Set delivery before confirm.");
@@ -215,6 +217,10 @@ export async function savePreConfirmQuote(input: {
   if (!Number.isFinite(pickup) || pickup < 0) {
     throw new Error("Pickup must be zero or more.");
   }
+  const security = input.security ?? input.booking.totalPrices.security;
+  if (!Number.isFinite(security) || security < 0) {
+    throw new Error("Security must be zero or more.");
+  }
   if (!isBookingTime(bookingTime(pickupDate))) {
     throw new Error(`Choose delivery and pickup times from ${bookingHoursRangeLabel()}.`);
   }
@@ -222,7 +228,7 @@ export async function savePreConfirmQuote(input: {
     rental: input.booking.totalPrices.rental,
     delivery: deliveryForHandover(input.booking.handover, input.delivery),
     pickup: pickupForHandover(input.booking.handover, pickup),
-    security: input.booking.totalPrices.security,
+    security,
   });
   await patchBooking(input.booking.id, {
     deliveryDate: input.deliveryDate,

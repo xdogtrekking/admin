@@ -49,6 +49,7 @@ export type BookingItem = {
   offer: BookingOffer;
   size?: string;
   securityDeposit?: number;
+  securityOverride?: number;
   dayPrices?: BookingDayPrice[];
 };
 
