@@ -5,9 +5,9 @@ import { withBasePath } from "@/lib/appPath";
 import { whatsappHref } from "@/lib/phone";
 import styles from "./BookingWhatsApp.module.css";
 
-/** Booking-detail only. Opens WhatsApp to the customer's stored phone. */
-export function BookingWhatsApp({ phone }: { phone: string }) {
-  const href = whatsappHref(phone);
+/** Booking-detail only. Opens WhatsApp to the customer's stored phone with status copy. */
+export function BookingWhatsApp({ phone, text }: { phone: string; text: string }) {
+  const href = whatsappHref(phone, text);
   const shareRef = useRef<HTMLAnchorElement>(null);
   const shareIcon =
     typeof window === "undefined"

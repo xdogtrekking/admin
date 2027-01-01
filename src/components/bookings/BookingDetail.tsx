@@ -6,6 +6,7 @@ import {
   bookingDeskDate,
   bookingFromData,
   bookingInvoiceReady,
+  bookingWhatsAppText,
   invoiceDownloadUrl,
   handoverEndName,
   handoverLabel,
@@ -694,7 +695,9 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
       <BookingSection title="Events" section="events">
         <BookingAudits id={booking.id} reloadKey={booking.updatedAt} />
       </BookingSection>
-      {customer ? <BookingWhatsApp phone={customer.phone} /> : null}
+      {customer ? (
+        <BookingWhatsApp phone={customer.phone} text={bookingWhatsAppText(booking, customer.billingName)} />
+      ) : null}
     </div>
   );
 

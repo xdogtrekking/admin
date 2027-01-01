@@ -33,6 +33,7 @@ export {
   MAX_RENTAL_DAYS,
 } from "./dates";
 export { auditFromData, bookingDays, bookingFromData, bookingPickupDate, bookingTotalPrices, buyTotalPrices, lockedDepositSum, parseMoneyInput, rupees } from "./parse";
+export { bookingWhatsAppText } from "./whatsapp";
 export {
   HANDOVER_HOME,
   HANDOVER_OPTIONS,
