@@ -225,8 +225,8 @@ export function BookingsPanel() {
       ) : null}
       {status === "loading" ? (
         <>
-          <BookingsHold title="Buy" />
-          <BookingsHold title="Rent" />
+          <BookingsHold title="Buy Bookings" />
+          <BookingsHold title="Rent Bookings" />
         </>
       ) : null}
       {status !== "loading" && message ? (
@@ -240,7 +240,7 @@ export function BookingsPanel() {
       {status === "ready" && visible.length > 0 ? (
         <>
           <BookingsTable
-            title="Buy"
+            title="Buy Bookings"
             empty="No buy bookings."
             rows={buyRows}
             customerNames={customerNames}
@@ -248,7 +248,7 @@ export function BookingsPanel() {
             setPicked={setPicked}
           />
           <BookingsTable
-            title="Rent"
+            title="Rent Bookings"
             empty="No rent bookings."
             rows={rentRows}
             customerNames={customerNames}
