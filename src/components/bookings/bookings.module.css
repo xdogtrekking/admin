@@ -856,22 +856,48 @@ button.datePoint:focus-visible {
   color: var(--text-gray);
 }
 
+.listOpen > span,
+.listRow > span,
+.auditRow > span {
+  position: relative;
+}
+
 .cellLabel {
   margin-right: var(--space-4);
 }
 
 @media (min-width: 744px) {
+  /* Column mins match the bookings list at the 1280 layout so a narrower table scrolls instead of tightening fields. */
+  .listHead,
+  .listRows,
+  .listRow {
+    min-width: calc(
+      6.375rem + 11.125rem + 8.75rem + 7.9375rem + 9.75rem + 9.75rem + 3.5rem + 6.375rem + (7 * var(--space-12)) +
+        (2 * var(--space-12))
+    );
+    width: 100%;
+  }
+
+  .listHeadPick,
+  .listRowPick,
+  .listTable:has(.listHeadPick) .listRows {
+    min-width: calc(
+      3.5rem + 6.375rem + 11.125rem + 8.75rem + 7.9375rem + 9.75rem + 9.75rem + 3.5rem + 6.375rem + (8 * var(--space-12)) +
+        (2 * var(--space-12))
+    );
+  }
+
   .listHead,
   .listRow {
     display: grid;
-    grid-template-columns: minmax(4.75rem, 0.8fr) minmax(5rem, 1.4fr) minmax(6.75rem, 1.1fr) minmax(7rem, 1fr) minmax(9.75rem, 1.15fr) minmax(9.75rem, 1.15fr) 3.5rem minmax(4.75rem, 0.8fr);
+    grid-template-columns: minmax(6.375rem, 0.8fr) minmax(11.125rem, 1.4fr) minmax(8.75rem, 1.1fr) minmax(7.9375rem, 1fr) minmax(9.75rem, 1.15fr) minmax(9.75rem, 1.15fr) 3.5rem minmax(6.375rem, 0.8fr);
     align-items: center;
     column-gap: var(--space-12);
   }
 
   .listHeadPick,
   .listRowPick {
-    grid-template-columns: 3.5rem minmax(4.75rem, 0.8fr) minmax(5rem, 1.4fr) minmax(6.75rem, 1.1fr) minmax(7rem, 1fr) minmax(9.75rem, 1.15fr) minmax(9.75rem, 1.15fr) 3.5rem minmax(4.75rem, 0.8fr);
+    grid-template-columns: 3.5rem minmax(6.375rem, 0.8fr) minmax(11.125rem, 1.4fr) minmax(8.75rem, 1.1fr) minmax(7.9375rem, 1fr) minmax(9.75rem, 1.15fr) minmax(9.75rem, 1.15fr) 3.5rem minmax(6.375rem, 0.8fr);
   }
 
   .listOpen {
@@ -985,9 +1011,16 @@ button.datePoint:focus-visible {
 
 @media (min-width: 744px) {
   .auditHead,
+  .auditRow,
+  .listTable:has(.auditHead) .listRows {
+    min-width: max-content;
+    width: 100%;
+  }
+
+  .auditHead,
   .auditRow {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) max-content minmax(0, 0.6fr) minmax(0, 0.6fr);
+    grid-template-columns: minmax(8.75rem, 1.2fr) minmax(6.75rem, 0.9fr) max-content minmax(4.75rem, 0.6fr) minmax(4.75rem, 0.6fr);
     align-items: start;
     column-gap: var(--space-12);
     row-gap: var(--space-8);

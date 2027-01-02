@@ -60,6 +60,7 @@ export interface MonthReport {
   totalRevenue: number;
   averageBookingsPerDay: number;
   projectedBookingsAmount: number;
+  projectedRevenueAmount: number;
   days: DayBookings[];
   peakDay: number | null;
   peakBookings: number;
@@ -73,7 +74,7 @@ export const analyticsMoneyIds: AnalyticsMoneyId[] = [
   "refundedTotal",
 ];
 
-export const monthMetricIds = ["Bookings", "Total Revenue", "Avg Bookings", "Proj Bookings"] as const;
+export const monthMetricIds = ["Bookings", "Total Revenue", "Avg Bookings", "Proj Bookings", "Proj Revenue"] as const;
 
 export type MonthMetricId = (typeof monthMetricIds)[number];
 
@@ -189,8 +190,8 @@ function bookingRows(bookings: BookingDoc[]): AnalyticsBookingRow[] {
 /**
  * Month report from booking `createdAt` (UTC).
  * Average uses days elapsed in the current month, otherwise days in the month.
- * Projected bookings amount is the run-rate booking count for the month.
- * Past months equal the actual count. Future months are 0.
+ * Projected bookings and projected revenue are the run-rate for the month.
+ * Past months equal the actual count and paid revenue. Future months are 0.
  */
 export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now = new Date()): MonthReport {
   const daysInMonth = daysInUtcMonth(ref);
@@ -221,6 +222,8 @@ export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now 
   const averageBookingsPerDay = elapsed === 0 ? 0 : bookingsInMonth / elapsed;
   const projectedBookingsAmount =
     relation > 0 ? 0 : relation < 0 ? bookingsInMonth : Math.round(averageBookingsPerDay * daysInMonth);
+  const projectedRevenueAmount =
+    relation > 0 ? 0 : relation < 0 ? totalRevenue : Math.round((totalRevenue / elapsed) * daysInMonth);
   let peakDay: number | null = null;
   let peakBookings = 0;
   let peakRevenue = 0;
@@ -240,6 +243,7 @@ export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now 
     totalRevenue,
     averageBookingsPerDay,
     projectedBookingsAmount,
+    projectedRevenueAmount,
     days,
     peakDay,
     peakBookings,
@@ -249,12 +253,6 @@ export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now 
 
 export function bookedRevenueAmount(amount: number): string {
   return `₹${amount}`;
-}
-
-export function bookedRevenueMonth(ref: MonthRef): string {
-  return new Date(Date.UTC(ref.year, ref.month, 1))
-    .toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" })
-    .toUpperCase();
 }
 
 export function dayHoverLabel(ref: MonthRef, day: number, revenue: number, bookings: number): string {
@@ -272,7 +270,8 @@ export function monthMetricValue(id: MonthMetricId, report: MonthReport): string
     const value = report.averageBookingsPerDay;
     return Number.isInteger(value) ? String(value) : value.toFixed(1);
   }
-  return String(report.projectedBookingsAmount);
+  if (id === "Proj Bookings") return String(report.projectedBookingsAmount);
+  return bookedRevenueAmount(report.projectedRevenueAmount);
 }
 
 export async function loadAnalytics(): Promise<AnalyticsSnapshot> {

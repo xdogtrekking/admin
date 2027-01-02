@@ -5,8 +5,6 @@ import { Shimmer } from "@/components/Shimmer";
 import { useStaffGate } from "@/components/StaffShell";
 import {
   analyticsCollections,
-  bookedRevenueAmount,
-  bookedRevenueMonth,
   collectionLabel,
   loadAnalytics,
   monthMetricIds,
@@ -118,18 +116,6 @@ export function AnalyticsMetrics() {
           </li>
         ))}
       </ul>
-
-      <section className={styles.booked} aria-label="Booked revenue" aria-busy={holding ? "true" : undefined}>
-        <p className={styles.label}>Booked revenue</p>
-        {holding ? (
-          <Shimmer className={styles.holdValue} />
-        ) : failed || !report ? (
-          <p className={styles.error}>Could not load this amount.</p>
-        ) : (
-          <p className={styles.value}>{bookedRevenueAmount(report.totalRevenue)}</p>
-        )}
-        <p className={styles.bookedMonth}>{bookedRevenueMonth(month)}</p>
-      </section>
 
       <DailyBookingsChart report={report} monthLabel={monthLabel(month)} holding={holding} failed={failed} />
     </div>

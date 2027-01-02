@@ -6,19 +6,16 @@ import { DayPicker } from "@/components/DayPicker";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
 import { useAuth } from "@/components/AuthProvider";
+import { DashboardBookingHold, DashboardBookingTable } from "@/components/dashboard/DashboardBookingTable";
 import { RequestedBookings } from "@/components/dashboard/RequestedBookings";
 import { ModuleRail } from "@/components/nav";
 import { Shimmer } from "@/components/Shimmer";
 import { useStaffGate } from "@/components/StaffShell";
-import { openAppPath } from "@/lib/appPath";
 import {
   bookingDay,
   bookingFromData,
   bookingTime,
-  bookingTableWhen,
-  bookingsDetailPath,
   handoverEndName,
-  handoverLabel,
   handoverStartName,
   isBuyBooking,
   type BookingDoc,
@@ -34,7 +31,6 @@ type BoardRow = {
   booking: BookingDoc;
   when: string;
   name: string;
-  overdue: boolean;
   kind: string;
   urgency: Urgency;
 };
@@ -173,7 +169,7 @@ function DashboardDesk() {
     })
     .map((booking) => {
       if (isBuyBooking(booking)) return toRow(booking, booking.deliveryDate, names, nowStamp, today);
-      return toRow(booking, booking.pickupDate, names, nowStamp, today, bookingStamp(booking.pickupDate) < nowStamp);
+      return toRow(booking, booking.pickupDate, names, nowStamp, today);
     });
 
   const listed = new Set([...deliveries, ...pickups].map((row) => row.booking.id));
@@ -181,19 +177,19 @@ function DashboardDesk() {
     .flatMap((booking) => {
       if (listed.has(booking.id)) return [];
       if (booking.status === "confirmed" && bookingDay(booking.deliveryDate) < today) {
-        return [toRow(booking, booking.deliveryDate, names, nowStamp, today, true, handoverStartName(booking.handover))];
+        return [toRow(booking, booking.deliveryDate, names, nowStamp, today, handoverStartName(booking.handover))];
       }
       if (isBuyBooking(booking)) {
         if (booking.status === "delivered" && bookingDay(booking.deliveryDate) < today) {
-          return [toRow(booking, booking.deliveryDate, names, nowStamp, today, true, "Complete")];
+          return [toRow(booking, booking.deliveryDate, names, nowStamp, today, "Complete")];
         }
         return [];
       }
       if (booking.status === "delivered" && bookingDay(booking.pickupDate) < today) {
-        return [toRow(booking, booking.pickupDate, names, nowStamp, today, true, handoverEndName(booking.handover))];
+        return [toRow(booking, booking.pickupDate, names, nowStamp, today, handoverEndName(booking.handover))];
       }
       if (booking.status === "returned" && bookingDay(booking.pickupDate) < today) {
-        return [toRow(booking, booking.pickupDate, names, nowStamp, today, true, "Return")];
+        return [toRow(booking, booking.pickupDate, names, nowStamp, today, "Return")];
       }
       return [];
     })
@@ -287,14 +283,12 @@ function toRow(
   names: Record<string, string>,
   nowStamp: string,
   today: string,
-  overdue = false,
   kind = "",
 ): BoardRow {
   return {
     booking,
     when,
     name: names[booking.customerId] || booking.customerId,
-    overdue,
     kind,
     urgency: urgencyFor(when, nowStamp, today),
   };
@@ -310,9 +304,7 @@ function BoardHold() {
           <Shimmer className={styles.holdCount} />
         </div>
       </div>
-      <p className={styles.empty}>
-        <Shimmer className={styles.holdSentence} />
-      </p>
+      <DashboardBookingHold rows={1} framed />
     </section>
   );
 }
@@ -347,36 +339,19 @@ function DayColumn({
       {rows.length === 0 ? (
         <p className={styles.empty}>{empty}</p>
       ) : (
-        <ul className={styles.rows}>
-          {rows.map((row) => {
+        <DashboardBookingTable
+          framed
+          rows={rows.map((row) => {
             const left = minutesUntil(bookingStamp(row.when), nowStamp);
-            const label = urgencyLabel(row.urgency, left);
-            return (
-              <li key={row.booking.id}>
-                <button
-                  type="button"
-                  className={styles.row}
-                  onClick={() => openAppPath(bookingsDetailPath(row.booking.id))}
-                >
-                  <span className={styles.rowCopy}>
-                    <span className={styles.rowName}>{row.name}</span>
-                    <span className={styles.rowMeta}>
-                      {row.kind ? `${row.kind} · ` : ""}
-                      {handoverLabel(row.booking.handover)} · {row.booking.id} ·{" "}
-                      <span className={styles.rowWhen}>{bookingTableWhen(row.when)}</span>
-                      {row.overdue ? " · Earlier" : ""}
-                    </span>
-                  </span>
-                  {label ? (
-                    <span className={styles.tag} data-urgency={row.urgency}>
-                      {label}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            );
+            return {
+              booking: row.booking,
+              name: row.name,
+              kind: row.kind,
+              tag: urgencyLabel(row.urgency, left),
+              urgency: row.urgency,
+            };
           })}
-        </ul>
+        />
       )}
     </section>
   );

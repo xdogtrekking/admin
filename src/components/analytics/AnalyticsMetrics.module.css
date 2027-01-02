@@ -1,21 +1,32 @@
-/* Circle + label matches website CategoryPills. Wrap instead of sideways scroll. */
+/* Circle + label matches website CategoryPills: one sideways-scrolling row. */
 .counts {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-16);
+  width: max-content;
+  max-width: 100%;
+  margin-inline: auto;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: var(--space-4);
   list-style: none;
-  margin: 0;
-  padding: 0;
+}
+
+.counts::-webkit-scrollbar {
+  display: none;
 }
 
 .story {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-8);
   /* Wider than the website 72px story so “Collections” stays one line. */
   width: calc(var(--space-48) + var(--space-32));
-  min-width: 0;
   color: var(--text-dark);
   text-align: center;
 }
@@ -71,20 +82,31 @@
 }
 
 .metrics {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-12);
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-8);
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
+.metrics::-webkit-scrollbar {
+  display: none;
+}
+
 .card {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: var(--space-4);
-  min-width: 0;
-  padding: var(--space-12);
+  min-width: max-content;
+  padding: var(--space-8);
   /* Admin panel: docs features/admin-analytics.md Display + design/style.md Panels. */
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -97,14 +119,16 @@
   font-size: var(--font-size-12);
   font-weight: var(--font-weight-medium);
   color: var(--text-gray);
+  white-space: nowrap;
 }
 
 .value {
   margin: 0;
-  font-size: var(--font-size-20);
+  font-size: var(--font-size-16);
   font-weight: var(--font-weight-semibold);
   color: var(--text-dark);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .error {
@@ -115,7 +139,7 @@
 
 .holdValue {
   width: 3rem;
-  height: calc(var(--font-size-20) * var(--line-height-tight));
+  height: calc(var(--font-size-16) * var(--line-height-tight));
 }
 
 .page {
@@ -138,39 +162,3 @@
   color: var(--text-gray);
 }
 
-.booked {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-  padding: var(--space-12);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  box-shadow: none;
-}
-
-.bookedMonth {
-  margin: 0;
-  font-size: var(--font-size-12);
-  font-weight: var(--font-weight-medium);
-  color: var(--text-gray);
-}
-
-@media (min-width: 480px) {
-  /* --bp-sm */
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 744px) {
-  /* --bp-md */
-  .counts {
-    justify-content: center;
-  }
-
-  .metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
