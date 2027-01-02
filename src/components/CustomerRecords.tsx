@@ -68,9 +68,16 @@ const documentTypes = [
 type IdFile = { type: string; file: string };
 
 const customerRoles = ["user", "ops", "editor", "admin", "rider"] as const;
+/** Roles the customer and roles detail menus may assign. Admin is set only on the customer record. */
+const assignableRoles = ["user", "ops", "editor", "rider"] as const;
 const staffRoles = ["ops", "editor", "admin", "rider"] as const;
 type CustomerRole = (typeof customerRoles)[number];
+type AssignableRole = (typeof assignableRoles)[number];
 type StaffRole = (typeof staffRoles)[number];
+
+function isAssignableRole(role: string): role is AssignableRole {
+  return (assignableRoles as readonly string[]).includes(role);
+}
 
 function roleLabel(role: string) {
   return role.charAt(0).toUpperCase() + role.slice(1);
@@ -84,7 +91,7 @@ function RoleTag({ role }: { role: StaffRole }) {
   );
 }
 
-type ConfirmAction = { kind: "enabled"; next: boolean } | { kind: "role"; next: CustomerRole };
+type ConfirmAction = { kind: "enabled"; next: boolean } | { kind: "role"; next: AssignableRole };
 
 function confirmCopy(name: string, action: ConfirmAction, currentRole: string) {
   if (action.kind === "enabled") {
@@ -887,8 +894,8 @@ export function CustomerDetail({ id }: { id: string }) {
   }
 
   function askRole(role: string) {
-    if (!customer || customer.role === "admin" || !isAdmin || !customerRoles.includes(role as CustomerRole) || role === customer.role) return;
-    setConfirm({ kind: "role", next: role as CustomerRole });
+    if (!customer || customer.role === "admin" || !isAdmin || !isAssignableRole(role) || role === customer.role) return;
+    setConfirm({ kind: "role", next: role });
   }
 
   function acceptConfirm() {
@@ -929,8 +936,8 @@ export function CustomerDetail({ id }: { id: string }) {
   }
 
   async function setRole(role: string) {
-    if (!customer || customer.role === "admin" || !isAdmin || !customerRoles.includes(role as CustomerRole) || role === customer.role) return;
-    const next = role as CustomerRole;
+    if (!customer || customer.role === "admin" || !isAdmin || !isAssignableRole(role) || role === customer.role) return;
+    const next = role;
     setPending("role");
     setRowError("");
     try {
@@ -1017,7 +1024,7 @@ export function CustomerDetail({ id }: { id: string }) {
             <OptionMenu
               labelledBy={roleLabelId}
               value={customer.role}
-              options={customerRoles}
+              options={assignableRoles}
               disabled={busy}
               onChange={askRole}
             />
