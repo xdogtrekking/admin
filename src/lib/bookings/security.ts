@@ -1,8 +1,9 @@
 /** Charged rent security from the rental-total table. Inclusive INR, whole rupees. */
 export function tableSecurity(rental: number): number {
-  if (rental >= 6000) return 2000;
-  if (rental >= 3000) return 1000;
-  if (rental >= 1000) return 300;
+  if (rental >= 5001) return 3000;
+  if (rental >= 4001) return 2000;
+  if (rental >= 2501) return 1500;
+  if (rental >= 1) return 1000;
   return 0;
 }
 
