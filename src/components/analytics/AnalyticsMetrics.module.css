@@ -82,30 +82,23 @@
 }
 
 .metrics {
-  display: flex;
-  flex-wrap: nowrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-8);
-  width: max-content;
-  max-width: 100%;
+  width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.metrics::-webkit-scrollbar {
-  display: none;
-}
-
 .card {
   display: flex;
-  flex: 0 0 auto;
   flex-direction: column;
   gap: var(--space-4);
-  min-width: max-content;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
   padding: var(--space-8);
   /* Admin panel: docs features/admin-analytics.md Display + design/style.md Panels. */
   border: 1px solid var(--border-color);
@@ -114,12 +107,18 @@
   box-shadow: none;
 }
 
+@media (min-width: 744px) {
+  /* --bp-md: five equal cards fill the row. Phone stays one card per line. */
+  .metrics {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
 .label {
   margin: 0;
   font-size: var(--font-size-12);
   font-weight: var(--font-weight-medium);
   color: var(--text-gray);
-  white-space: nowrap;
 }
 
 .value {
@@ -128,7 +127,6 @@
   font-weight: var(--font-weight-semibold);
   color: var(--text-dark);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .error {

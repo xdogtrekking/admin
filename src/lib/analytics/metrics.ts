@@ -252,7 +252,7 @@ export function monthReport(bookings: AnalyticsBookingRow[], ref: MonthRef, now 
 }
 
 export function bookedRevenueAmount(amount: number): string {
-  return `₹${amount}`;
+  return `₹${Math.round(amount)}`;
 }
 
 export function dayHoverLabel(ref: MonthRef, day: number, revenue: number, bookings: number): string {
@@ -264,13 +264,10 @@ export function dayHoverLabel(ref: MonthRef, day: number, revenue: number, booki
 }
 
 export function monthMetricValue(id: MonthMetricId, report: MonthReport): string {
-  if (id === "Bookings") return String(report.bookingsInMonth);
+  if (id === "Bookings") return String(Math.round(report.bookingsInMonth));
   if (id === "Total Revenue") return bookedRevenueAmount(report.totalRevenue);
-  if (id === "Avg Bookings") {
-    const value = report.averageBookingsPerDay;
-    return Number.isInteger(value) ? String(value) : value.toFixed(1);
-  }
-  if (id === "Proj Bookings") return String(report.projectedBookingsAmount);
+  if (id === "Avg Bookings") return String(Math.round(report.averageBookingsPerDay));
+  if (id === "Proj Bookings") return String(Math.round(report.projectedBookingsAmount));
   return bookedRevenueAmount(report.projectedRevenueAmount);
 }
 
