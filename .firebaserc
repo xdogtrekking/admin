@@ -1,0 +1,12 @@
+{
+  "projects": {
+    "default": "xdogtrekking-799a1"
+  },
+  "targets": {
+    "xdogtrekking-799a1": {
+      "hosting": {
+        "admin": ["xdogtrekking-admin"]
+      }
+    }
+  }
+}

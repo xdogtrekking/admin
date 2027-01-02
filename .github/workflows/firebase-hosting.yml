@@ -1,0 +1,72 @@
+name: Deploy Firebase Hosting
+
+# Separate from GitHub Pages. Builds the admin export at the site root
+# (no /admin basePath) and deploys only the xdogtrekking-admin Hosting site.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-hosting
+  cancel-in-progress: true
+
+jobs:
+  hosting:
+    name: Build and deploy admin Hosting
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Fetch shared design/common.css from docs (pinned)
+        env:
+          DOCS_READ_TOKEN: ${{ secrets.DOCS_READ_TOKEN }}
+        run: npm run fetch:common-css
+
+      - name: Fetch category icons from docs (pinned)
+        env:
+          DOCS_READ_TOKEN: ${{ secrets.DOCS_READ_TOKEN }}
+        run: npm run fetch:category-icons
+
+      - name: Build static export for Hosting
+        env:
+          DOCS_READ_TOKEN: ${{ secrets.DOCS_READ_TOKEN }}
+        run: npm run build
+
+      - name: Confirm Hosting build has no /admin base path
+        run: |
+          if grep -q '/admin/_next' out/index.html; then
+            echo "::error::Hosting build still references /admin/_next."
+            exit 1
+          fi
+          test -f out/404.html
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Create admin Hosting site if missing
+        run: |
+          if npx --yes firebase-tools@14 hosting:sites:get xdogtrekking-admin --project xdogtrekking-799a1; then
+            echo "Hosting site xdogtrekking-admin already exists."
+          else
+            npx --yes firebase-tools@14 hosting:sites:create xdogtrekking-admin --app 1:371873303948:web:42787e8bca21e6bcb1daa9 --project xdogtrekking-799a1 --non-interactive
+          fi
+
+      - name: Deploy admin Hosting site
+        run: npx --yes firebase-tools@14 deploy --only hosting:admin --project xdogtrekking-799a1 --non-interactive
