@@ -160,6 +160,7 @@ export function bookingFromData(id: string, data: Record<string, unknown>): Book
   const updatedAt = text(data.updatedAt);
   if (!type || !source || !status || !customerId || items.length === 0) return null;
   if (!createdBy || !createdAt || !updatedAt) return null;
+  const km = money(data.km);
   const base = {
     id: text(data.id) || id,
     type,
@@ -167,6 +168,7 @@ export function bookingFromData(id: string, data: Record<string, unknown>): Book
     customerId,
     items,
     deliveryDate: text(data.deliveryDate),
+    ...(km != null ? { km } : {}),
     payment: paymentFrom(data.payment),
     refund: refundFrom(data.refund),
     invoice: invoiceFrom(data.invoice),

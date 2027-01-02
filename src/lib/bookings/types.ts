@@ -110,6 +110,8 @@ type BookingBase = {
   customerId: string;
   items: BookingItem[];
   deliveryDate: string;
+  /** One-way driving km store → customer. Present only for `home_delivery`. */
+  km?: number;
   payment?: BookingPayment;
   refund?: BookingRefund;
   invoice?: string;

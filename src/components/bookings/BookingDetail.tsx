@@ -5,6 +5,7 @@ import { doc, getDoc } from "firebase/firestore";
 import {
   bookingDeskDate,
   bookingFromData,
+  deliveryPickupKmCopy,
   bookingInvoiceReady,
   bookingWhatsAppText,
   invoiceDownloadUrl,
@@ -632,6 +633,17 @@ export function BookingDetail({ id, section = "" }: { id: string; section?: Book
                     </li>
                   );
                 })}
+                {booking.handover === "home_delivery" && booking.km != null ? (
+                  <li className={styles.breakdownLine}>
+                    <p className={styles.breakdownName}>Delivery & Pickup</p>
+                    <p className={styles.hitMeta}>
+                      {deliveryPickupKmCopy(booking.km, isBuyBooking(booking) ? "buy" : "rent")}
+                      {` = ${rupees(
+                        booking.totalPrices.delivery + (isBuyBooking(booking) ? 0 : booking.totalPrices.pickup),
+                      )}`}
+                    </p>
+                  </li>
+                ) : null}
               </ul>
               <p className={styles.breakdownRow}>
                 <span>{isBuyBooking(booking) ? "Sale" : "Rental"}</span>
