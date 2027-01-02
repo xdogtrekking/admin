@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { collection, doc, getDoc, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { openAppPath } from "@/lib/appPath";
 import {
   BOOKING_STATUSES,
@@ -22,6 +22,7 @@ import {
   type BookingStatus,
   type BookingType,
 } from "@/lib/bookings";
+import { readCustomerDisplayDoc } from "@/lib/customers/displayCache";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { useStaffGate } from "@/components/StaffShell";
@@ -79,8 +80,8 @@ export function BookingsPanel() {
         await Promise.all(
           [...new Set(next.map((row) => row.customerId))].map(async (customerId) => {
             try {
-              const customer = await getDoc(doc(getFirebaseFirestore(), "customers", customerId));
-              const billingName = customer.exists() ? customer.data().billingName : "";
+              const customer = await readCustomerDisplayDoc(customerId);
+              const billingName = customer.exists ? customer.data.billingName : "";
               names[customerId] = typeof billingName === "string" && billingName ? billingName : customerId;
             } catch {
               names[customerId] = customerId;

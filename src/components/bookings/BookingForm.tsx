@@ -38,6 +38,7 @@ import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type 
 import { DayPicker } from "@/components/DayPicker";
 import { capitaliseFirstLetter, customerSearchQuery } from "@/lib/customerSearch";
 import { isCartConfigDoc } from "@/lib/customers/cartView";
+import { rememberCustomerSnap } from "@/lib/customers/displayCache";
 import { isIsoDate } from "@/lib/deskDate";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
@@ -177,6 +178,7 @@ function lineToItem(line: DraftLine, offer: BookingOffer): BookingItem | null {
 
 async function loadCustomer(id: string): Promise<ChosenCustomer | null> {
   const snap = await getDoc(doc(getFirebaseFirestore(), "customers", id));
+  rememberCustomerSnap(snap);
   if (!snap.exists()) return null;
   const data = snap.data() as Record<string, unknown>;
   return chosenFromData(snap.id, data);
@@ -398,7 +400,12 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
         const snap = await getDocs(
           query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
         );
-        setCustomerHits(snap.docs.map((row) => chosenFromData(row.id, row.data() as Record<string, unknown>)));
+        setCustomerHits(
+          snap.docs.map((row) => {
+            rememberCustomerSnap(row);
+            return chosenFromData(row.id, row.data() as Record<string, unknown>);
+          }),
+        );
         return;
       }
       const prefix = parsed.kind === "prefix" ? parsed.prefix : "";
@@ -410,7 +417,12 @@ export function BookingForm({ source, customerId }: { source: OfflineSource; cus
           limit(8),
         ),
       );
-      setCustomerHits(snap.docs.map((row) => chosenFromData(row.id, row.data() as Record<string, unknown>)));
+      setCustomerHits(
+        snap.docs.map((row) => {
+          rememberCustomerSnap(row);
+          return chosenFromData(row.id, row.data() as Record<string, unknown>);
+        }),
+      );
     } catch {
       setError("Could not search customers.");
     }

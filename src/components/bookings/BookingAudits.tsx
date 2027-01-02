@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { collection, getDocs } from "firebase/firestore";
 import {
   auditFromData,
   rupees,
@@ -10,6 +10,7 @@ import {
   type BookingAudit,
   type BookingStatus,
 } from "@/lib/bookings";
+import { readCustomerDisplayDoc } from "@/lib/customers/displayCache";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { CustomerPhoto } from "@/components/customers/CustomerPhoto";
 import { Shimmer } from "@/components/Shimmer";
@@ -156,8 +157,8 @@ export function BookingAudits({ id, reloadKey }: { id: string; reloadKey?: strin
         await Promise.all(
           [...new Set(nextAudits.map((audit) => audit.customerId))].map(async (customerId) => {
             try {
-              const customer = await getDoc(doc(getFirebaseFirestore(), "customers", customerId));
-              const data = customer.exists() ? customer.data() : {};
+              const customer = await readCustomerDisplayDoc(customerId);
+              const data = customer.exists ? customer.data : {};
               const billingName = data.billingName;
               const photo = data.photo;
               people[customerId] = {

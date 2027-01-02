@@ -5,6 +5,7 @@ import {
   type ConfirmationResult,
   type User,
 } from "firebase/auth";
+import { clearCustomerDocCache } from "@/lib/customers/displayCache";
 import { getFirebaseAuth } from "@/lib/firebase";
 
 export class PhoneAuthError extends Error {
@@ -106,6 +107,7 @@ export async function verifyPhoneOtp(code: string): Promise<User> {
 
 export async function signOutUser(): Promise<void> {
   confirmation = null;
+  clearCustomerDocCache();
   await resetRecaptcha();
   await signOut(getFirebaseAuth());
 }

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { persistAuthHint } from "@/lib/authHint";
+import { clearCustomerDocCache } from "@/lib/customers/displayCache";
 import { getFirebaseAuth } from "@/lib/firebase";
 
 type AuthState = {
@@ -29,6 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const auth = getFirebaseAuth();
     const unsub = onAuthStateChanged(auth, (next) => {
       persistAuthHint(Boolean(next));
+      if (!next) clearCustomerDocCache();
       setUser(next);
       setReady(true);
     });

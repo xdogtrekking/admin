@@ -2,6 +2,7 @@ import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, setDoc, updat
 import { httpsCallable } from "firebase/functions";
 import { deleteObject, getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { catalogImageExtension, isCatalogImageFile, newCatalogId } from "@/lib/catalog";
+import { rememberCustomerSnap } from "@/lib/customers/displayCache";
 import { getFirebaseFirestore, getFirebaseFunctions, getFirebaseStorage } from "@/lib/firebase";
 import { bookingInvoicePath, invoiceRefundFromBooking, latLngFrom, mapsGoogleUrl, offlineInvoicePdf, type InvoiceRefund } from "./invoice";
 import { bookingHoursRangeLabel, bookingTime, isBookingTime } from "./dates";
@@ -261,6 +262,7 @@ function textField(value: unknown): string {
 async function confirmInvoicePdf(booking: BookingDoc, billedAt: string, refund?: InvoiceRefund): Promise<Uint8Array> {
   const firestore = getFirebaseFirestore();
   const customerSnap = await getDoc(doc(firestore, "customers", booking.customerId));
+  rememberCustomerSnap(customerSnap);
   const customer = customerSnap.exists() ? (customerSnap.data() as Record<string, unknown>) : {};
   const pin = latLngFrom(customer.location);
   const lineNames: Record<string, string> = {};

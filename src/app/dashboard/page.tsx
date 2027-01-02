@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { collection, doc, getDoc, getDocs, orderBy, query } from "firebase/firestore";
+import { collection, getDocs, orderBy, query } from "firebase/firestore";
 import { DayPicker } from "@/components/DayPicker";
 import { Icon } from "@/components/Icon";
 import type { IconName } from "@/components/icons";
@@ -20,6 +20,7 @@ import {
   isBuyBooking,
   type BookingDoc,
 } from "@/lib/bookings";
+import { readCustomerDisplayDoc } from "@/lib/customers/displayCache";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { isRiderRole } from "@/lib/staffAccess";
 import { dayHeading, localStamp, shiftIso, todayIso } from "@/lib/deskDate";
@@ -119,8 +120,8 @@ function DashboardDesk() {
         await Promise.all(
           [...new Set(next.map((row) => row.customerId))].map(async (customerId) => {
             try {
-              const customer = await getDoc(doc(getFirebaseFirestore(), "customers", customerId));
-              const billingName = customer.exists() ? customer.data().billingName : "";
+              const customer = await readCustomerDisplayDoc(customerId);
+              const billingName = customer.exists ? customer.data.billingName : "";
               labels[customerId] = typeof billingName === "string" && billingName ? billingName : customerId;
             } catch {
               labels[customerId] = customerId;

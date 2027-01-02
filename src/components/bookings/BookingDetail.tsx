@@ -26,6 +26,7 @@ import {
   type BookingSectionId,
 } from "@/lib/bookings";
 import { comboFromData, gstOnAmount, productFromData, rentalAmountForDays, type BuyPrice, type CatalogAsset } from "@/lib/catalog";
+import { rememberCustomerSnap } from "@/lib/customers/displayCache";
 import { getFirebaseFirestore } from "@/lib/firebase";
 import { useAuth } from "@/components/AuthProvider";
 import { useStaffGate } from "@/components/StaffShell";
@@ -264,6 +265,7 @@ function text(value: unknown): string {
 
 async function loadCustomer(id: string): Promise<ChosenCustomer | null> {
   const snap = await getDoc(doc(getFirebaseFirestore(), "customers", id));
+  rememberCustomerSnap(snap);
   if (!snap.exists()) return null;
   const data = snap.data() as Record<string, unknown>;
   const pin = latLngFrom(data.location);

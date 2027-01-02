@@ -26,6 +26,7 @@ import {
 } from "@/lib/bookings";
 import { customerDetailPath, openCustomer, type RecordSection } from "@/lib/customerRoute";
 import { isCartConfigDoc, presentCartLines, type CartLineView } from "@/lib/customers/cartView";
+import { evictCustomerDoc, rememberCustomerSnap } from "@/lib/customers/displayCache";
 import { getFirebaseFirestore, storageDownloadUrl } from "@/lib/firebase";
 import { formatStoredPhone, telHref } from "@/lib/phone";
 import { useAuth } from "./AuthProvider";
@@ -490,7 +491,10 @@ export function CustomerList({
       const more = !rolesOnly && snap.docs.length > pageSize;
       const docs = more ? snap.docs.slice(0, pageSize) : snap.docs;
       lastDoc.current = docs.at(-1) ?? null;
-      const rows = docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>));
+      const rows = docs.map((item) => {
+        rememberCustomerSnap(item);
+        return customerFromData(item.id, item.data() as Record<string, unknown>);
+      });
       setCustomers((current) => (append ? [...current, ...rows] : rows));
       setHasNext(more);
       setNamePrefix(prefix ?? "");
@@ -548,7 +552,10 @@ export function CustomerList({
         query(collection(getFirebaseFirestore(), "customers"), where("phone", "==", `+91${parsed.phone}`)),
       );
       if (ticket !== request.current) return;
-      const found = snap.docs.map((item) => customerFromData(item.id, item.data() as Record<string, unknown>));
+      const found = snap.docs.map((item) => {
+        rememberCustomerSnap(item);
+        return customerFromData(item.id, item.data() as Record<string, unknown>);
+      });
       setCustomers(found);
       setNamePrefix("");
       setMode("phone");
@@ -841,6 +848,7 @@ export function CustomerDetail({ id }: { id: string }) {
       try {
         const snap = await getDoc(doc(getFirebaseFirestore(), "customers", id));
         if (cancelled) return;
+        rememberCustomerSnap(snap);
         if (!snap.exists()) {
           setStatus("missing");
           setMessage("No customer with that id.");
@@ -927,6 +935,7 @@ export function CustomerDetail({ id }: { id: string }) {
     setRowError("");
     try {
       await updateDoc(doc(getFirebaseFirestore(), "customers", customer.docId), { enabled });
+      evictCustomerDoc(customer.docId);
       setCustomer({ ...customer, enabled });
     } catch {
       setRowError(`Could not update ${customer.billingName || customer.id}.`);
@@ -942,6 +951,7 @@ export function CustomerDetail({ id }: { id: string }) {
     setRowError("");
     try {
       await updateDoc(doc(getFirebaseFirestore(), "customers", customer.docId), { role: next });
+      evictCustomerDoc(customer.docId);
       setCustomer({ ...customer, role: next });
     } catch {
       setRowError(`Could not update ${customer.billingName || customer.id}.`);
